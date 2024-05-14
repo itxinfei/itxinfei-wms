@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.dto;
 
 import com.itheima.wms.entity.WarehouseEntity;

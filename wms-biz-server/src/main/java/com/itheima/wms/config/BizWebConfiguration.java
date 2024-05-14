@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.config;
 
 import com.itheima.pinda.common.config.BaseConfig;

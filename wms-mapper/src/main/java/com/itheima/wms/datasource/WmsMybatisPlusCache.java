@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.datasource;
 
 import com.itheima.pinda.utils.SpringUtils;

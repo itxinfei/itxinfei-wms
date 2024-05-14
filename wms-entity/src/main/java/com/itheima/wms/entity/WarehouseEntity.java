@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.entity;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;

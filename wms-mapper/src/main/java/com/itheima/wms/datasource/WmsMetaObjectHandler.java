@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.datasource;
 
 import com.baomidou.mybatisplus.core.handlers.MetaObjectHandler;

@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
