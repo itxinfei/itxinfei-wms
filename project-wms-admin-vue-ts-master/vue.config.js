@@ -1,4 +1,4 @@
-58xueke.cn
+
 const path = require('path')
 const name = '元蜂-WMS'
 
