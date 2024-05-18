@@ -1,0 +1,53 @@
+<template>
+  <el-dialog
+    title="拣货完成"
+    :visible.sync="dialogData.iSvisible"
+    width="30%"
+    :before-close="handleClose"
+  >
+    <p :class="dialogData.classTip">{{dialogData.msg}}</p>
+    <div>
+      <p
+        style="padding-top:10px"
+        v-for="(item,index) in dialogData.listData"
+        :key="index"
+      >{{item}}</p>
+    </div>
+    <span
+      slot="footer"
+      class="dialog-footer"
+    >
+      <base-button
+        class="unimportanceButton btnCancle"
+        @click="handleClose"
+      >取 消</base-button>
+      <base-button
+        class="minorImportantButton"
+        type="primary"
+        @click="handleClose"
+      >确 定</base-button>
+    </span>
+  </el-dialog>
+</template>
+<script lang="ts">
+import { Component, Vue, Prop } from 'vue-property-decorator'
+// 公用组件
+// 按钮
+import BaseButton from '@/components/base-button/index.vue'
+@Component({
+  name: 'Dialog',
+  components: {
+    BaseButton
+  }
+})
+export default class extends Vue {
+  @Prop() private dialogData!: any
+
+  // 表单取消
+  private handleClose() {
+    this.$emit('handleclose')
+  }
+}
+</script>
+<style lang="scss">
+</style>

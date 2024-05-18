@@ -1,0 +1,33 @@
+stages:
+  - build
+
+build-develop:
+  stage: build
+  script:
+    - yarn --registry https://registry.npm.taobao.org
+    - yarn build:prod
+    # wms-admin.itheima.net
+    - sudo rm -rf /data/nginx/html/${CI_PROJECT_NAME}/*
+    - sudo cp -rf ./dist/* /data/nginx/html/${CI_PROJECT_NAME}/
+    - sudo chown nginx.nginx -R /data/nginx/html/${CI_PROJECT_NAME}
+    # wms-admin-mock.itheima.net
+    - sudo rm -rf /data/nginx/html/${CI_PROJECT_NAME}-mock/*
+    - sudo cp -rf ./dist/* /data/nginx/html/${CI_PROJECT_NAME}-mock/
+    - sudo chown nginx.nginx -R /data/nginx/html/${CI_PROJECT_NAME}-mock
+  tags:
+    - aliyun-kubernetes
+  only:
+    - develop
+
+# build-master:
+#   stage: build
+#   script:
+#     - yarn --registry https://registry.npm.taobao.org
+#     - yarn build:prod
+#     - sudo rm -rf /data/nginx/html/${CI_PROJECT_NAME}/*
+#     - sudo cp -rf ./dist/* /data/nginx/html/${CI_PROJECT_NAME}/
+#     - sudo chown nginx.nginx -R /data/nginx/html/${CI_PROJECT_NAME}
+#   tags:
+#     - aliyun-kubernetes
+#   only:
+#     - master

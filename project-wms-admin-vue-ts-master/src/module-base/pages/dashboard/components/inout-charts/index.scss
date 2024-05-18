@@ -1,0 +1,22 @@
+.inout-charts {
+  height: 500px;
+  background: #ffffff;
+  box-shadow: 0px 0px 6px 0px rgba(144, 142, 142, 0.17);
+  border-radius: 12px;
+  padding: 25px;
+
+  .subject {
+    font-size: 16px;
+    font-family: PingFangSC-Semibold, PingFang SC;
+    font-weight: 600;
+    color: #332929;
+    line-height: 22px;
+  }
+
+  .bar {
+    text-align: right;
+    .date-picker {
+      margin-left: 20px;
+    }
+  }
+}

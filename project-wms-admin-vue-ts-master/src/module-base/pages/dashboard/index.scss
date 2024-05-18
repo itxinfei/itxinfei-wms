@@ -1,0 +1,28 @@
+.dashboard {
+  padding: 20px 30px 30px 30px;
+  .tasks,
+  .inout-charts,
+  .backlog,
+  .libs {
+    margin-top: 20px;
+  }
+
+  .libs {
+    display: flex;
+    flex-direction: row;
+    // align-items: center;
+    justify-content: space-between;
+  }
+  .divStatic {
+    .divLeft,
+    .divRight {
+      float: left;
+    }
+    .divLeft {
+      width: calc(100% - 261px);
+      padding-right: 30px;
+    }
+    width: 100%;
+    height: 451px;
+  }
+}

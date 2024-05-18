@@ -1,0 +1,37 @@
+.divWarehouse {
+  margin: 20px 30px 30px 30px;
+  .divHead {
+    height: 127px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0px 0px 6px 0px rgba(144, 142, 142, 0.17);
+    .el-select {
+      width: 100%;
+    }
+    padding: 30px;
+    margin-bottom: 20px;
+    .divLable {
+      margin-bottom: 10px;
+      height: 18px;
+    }
+    .divButton {
+      float: right;
+      .btnSearch {
+        margin-right: 20px;
+      }
+    }
+  }
+  .divContent {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0px 0px 6px 0px rgba(144, 142, 142, 0.17);
+    .btnAdd {
+      margin-left: 30px;
+      margin-top: 20px;
+      margin-bottom: 20px;
+    }
+  }
+  .btnCancle {
+    margin-right: 20px;
+  }
+}
