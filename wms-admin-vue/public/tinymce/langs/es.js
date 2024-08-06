@@ -1,4 +1,4 @@
-58xueke.cn
+
 tinymce.addI18n('es',{
 "Redo": "Rehacer",
 "Undo": "Deshacer",

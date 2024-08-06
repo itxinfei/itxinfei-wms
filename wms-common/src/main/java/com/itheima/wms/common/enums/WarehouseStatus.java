@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.common.enums;
 
 import java.util.EnumSet;

@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.factory;
 
 import org.springframework.beans.factory.annotation.Autowired;

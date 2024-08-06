@@ -1,4 +1,4 @@
-```58xueke.cn
+```
 ```
 # Tinymce
 

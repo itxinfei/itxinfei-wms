@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.service.impl;
 
 import com.itheima.wms.common.service.CrudServiceImpl;

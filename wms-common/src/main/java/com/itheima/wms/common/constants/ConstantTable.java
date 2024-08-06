@@ -1,4 +1,4 @@
-58xueke.cn
+
 package com.itheima.wms.common.constants;
 
 import java.util.LinkedHashMap;

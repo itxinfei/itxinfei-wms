@@ -26,7 +26,7 @@ import javax.validation.constraints.NotEmpty;
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true)
 @Accessors(chain = true)
-@SuperBuilder
+//@SuperBuilder
 @TableName("wms_warehouse")
 @ApiModel(value = "Warehouse", description = "仓库")
 public class WarehouseEntity extends Entity<Long> {
