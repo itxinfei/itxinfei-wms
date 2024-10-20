@@ -1,3 +1,6 @@
+## 在线体验
+- https://www-wms-java.itheima.net/#/login?redirect=%2Fdashboard
+
 ## 一、项目简介
 
 ### 1、业务简介
