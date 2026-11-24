@@ -1,0 +1,133 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.base.Save;
+import com.itxinfei.wms.common.base.Update;
+import com.itxinfei.wms.entity.AreaEntity;
+import com.itxinfei.wms.entity.LocationEntity;
+import com.itxinfei.wms.entity.WarehouseEntity;
+import com.itxinfei.wms.service.AreaService;
+import com.itxinfei.wms.service.LocationService;
+import com.itxinfei.wms.service.WarehouseService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 库区
+ */
+@Slf4j
+@RestController
+@RequestMapping("/area")
+@Tag(name = "库区")
+public class AreaController extends BaseController {
+
+    private final AreaService areaService;
+    private final LocationService locationService;
+    private final WarehouseService warehouseService;
+
+    public AreaController(AreaService areaService, LocationService locationService, WarehouseService warehouseService) {
+        this.areaService = areaService;
+        this.locationService = locationService;
+        this.warehouseService = warehouseService;
+    }
+
+    @Operation(summary = "分页查询库区")
+    @GetMapping("/pageDetail")
+    public R<IPage<AreaEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        Page<AreaEntity> page = getPage();
+        IPage<AreaEntity> result = areaService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "不分页查询库区")
+    @GetMapping("/list")
+    public R<List<AreaEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(areaService.list(data));
+    }
+
+    @Operation(summary = "库区详情")
+    @GetMapping("/{id}")
+    public R<AreaEntity> get(@PathVariable Long id) {
+        return success(areaService.getById(id));
+    }
+
+    @Operation(summary = "库区总览")
+    @GetMapping("/overview/{id}")
+    public R<Map<String, Object>> overview(@PathVariable Long id) {
+        AreaEntity area = areaService.getById(id);
+        if (area == null) {
+            throw new BizException("库区不存在");
+        }
+        long total = locationService.lambdaQuery().eq(LocationEntity::getAreaId, id).count();
+        long occupied = locationService.lambdaQuery()
+                .eq(LocationEntity::getAreaId, id)
+                .in(LocationEntity::getStatus, 2, 3)
+                .count();
+        Map<String, Object> result = new HashMap<>();
+        result.put("area", area);
+        result.put("locationCount", total);
+        result.put("occupiedCount", occupied);
+        result.put("occupiedRate", total == 0 ? 0 : Math.round(occupied * 10000.0 / total) / 100.0);
+        result.put("stockNum", 0);
+        return success(result);
+    }
+
+    @Operation(summary = "新增库区")
+    @PostMapping
+    public R<AreaEntity> save(@RequestBody @Validated(Save.class) AreaEntity data) {
+        if (data.getStatus() == null) {
+            data.setStatus(1);
+        }
+        if (data.getIncludedNum() == null) {
+            data.setIncludedNum(0);
+        }
+        areaService.save(data);
+        adjustWarehouseCount(data.getWarehouseId(), 1);
+        return success(data);
+    }
+
+    @Operation(summary = "修改库区")
+    @PutMapping
+    public R<Void> update(@RequestBody @Validated(Update.class) AreaEntity data) {
+        areaService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除库区")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Long id) {
+        AreaEntity area = areaService.getById(id);
+        if (area == null) {
+            return success();
+        }
+        if (area.getIncludedNum() != null && area.getIncludedNum() > 0) {
+            throw new BizException("库区下还有库位，不能删除");
+        }
+        areaService.removeById(id);
+        adjustWarehouseCount(area.getWarehouseId(), -1);
+        return success();
+    }
+
+    private void adjustWarehouseCount(Long warehouseId, int delta) {
+        if (warehouseId == null) {
+            return;
+        }
+        warehouseService.lambdaUpdate()
+                .eq(WarehouseEntity::getId, warehouseId)
+                .setSql("included_num = GREATEST(COALESCE(included_num, 0) + " + delta + ", 0)")
+                .update();
+    }
+}

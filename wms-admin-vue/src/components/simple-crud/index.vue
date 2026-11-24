@@ -1,0 +1,370 @@
+<template>
+  <div class="wms-page">
+    <div class="wms-panel">
+      <div class="wms-toolbar">
+        <template v-for="filter in filters" :key="filter.prop">
+          <el-input
+            v-if="filter.type === 'input'"
+            v-model="query[filter.prop]"
+            :placeholder="filter.placeholder || filter.label"
+            clearable
+            class="filter-item"
+            @keyup.enter="handleSearch"
+          />
+          <el-select
+            v-else-if="filter.type === 'select'"
+            v-model="query[filter.prop]"
+            :placeholder="filter.placeholder || filter.label"
+            clearable
+            class="filter-item"
+          >
+            <el-option
+              v-for="option in filter.options || []"
+              :key="String(option.value)"
+              :label="option.label"
+              :value="option.value"
+            />
+          </el-select>
+        </template>
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
+        <div class="wms-toolbar-right">
+          <el-button v-if="addApi" type="primary" @click="openCreate">新增</el-button>
+        </div>
+      </div>
+    </div>
+
+    <div class="wms-panel">
+      <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
+        <el-table-column
+          v-for="column in columns"
+          :key="column.prop"
+          :prop="column.prop"
+          :label="column.label"
+          :width="column.width"
+          :min-width="column.minWidth"
+          :align="column.align || 'left'"
+          show-overflow-tooltip
+        >
+          <template #default="{ row }">
+            <el-tag v-if="column.type === 'tag'" size="small" effect="plain">
+              {{ column.map ? column.map[row[column.prop]] ?? row[column.prop] : row[column.prop] }}
+            </el-tag>
+            <span v-else-if="column.type === 'time'">{{ formatTime(row[column.prop]) }}</span>
+            <el-switch
+              v-else-if="column.type === 'status'"
+              :model-value="row[column.prop] === 1"
+              :loading="row.__loading"
+              @change="val => toggleStatus(row, Boolean(val))"
+            />
+            <span v-else>{{ row[column.prop] }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column v-if="updateApi || deleteApi" label="操作" width="140" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="updateApi" link type="primary" @click="openEdit(row)">编辑</el-button>
+            <el-button v-if="deleteApi" link type="danger" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="暂无数据" :image-size="80" />
+        </template>
+      </el-table>
+
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="page.current"
+          v-model:page-size="page.size"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          background
+          layout="total, sizes, prev, pager, next"
+          @current-change="loadData"
+          @size-change="handleSearch"
+        />
+      </div>
+    </div>
+
+    <el-dialog
+      v-model="dialog.visible"
+      :title="dialog.mode === 'create' ? `新增${title}` : `编辑${title}`"
+      :width="dialogWidth"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="96px">
+        <el-form-item v-for="field in fields" :key="field.prop" :label="field.label" :prop="field.prop">
+          <el-input
+            v-if="!field.type || field.type === 'input'"
+            v-model="form[field.prop]"
+            :maxlength="field.maxlength"
+            :placeholder="field.placeholder || ''"
+          />
+          <el-input-number
+            v-else-if="field.type === 'number'"
+            v-model="form[field.prop]"
+            :min="0"
+            :precision="field.precision ?? 0"
+            :controls="false"
+            class="w-full"
+          />
+          <el-input
+            v-else-if="field.type === 'textarea'"
+            v-model="form[field.prop]"
+            type="textarea"
+            :rows="2"
+            :maxlength="field.maxlength"
+            show-word-limit
+          />
+          <el-select v-else-if="field.type === 'select'" v-model="form[field.prop]" :placeholder="field.placeholder || '请选择'" class="w-full">
+            <el-option
+              v-for="option in field.options || []"
+              :key="String(option.value)"
+              :label="option.label"
+              :value="option.value"
+            />
+          </el-select>
+          <el-switch
+            v-else-if="field.type === 'switch'"
+            v-model="form[field.prop]"
+            :active-value="1"
+            :inactive-value="0"
+            active-text="启用"
+            inactive-text="停用"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialog.visible = false">取消</el-button>
+        <el-button type="primary" :loading="dialog.saving" @click="submitForm">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import type { FormInstance, FormRules } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+
+export interface CrudColumn {
+  prop: string
+  label: string
+  width?: number
+  minWidth?: number
+  align?: 'left' | 'center' | 'right'
+  type?: 'text' | 'tag' | 'time' | 'status'
+  map?: Record<string, string>
+}
+
+export interface CrudOption {
+  label: string
+  value: any
+}
+
+export interface CrudFilter {
+  prop: string
+  label: string
+  placeholder?: string
+  type: 'input' | 'select'
+  options?: CrudOption[]
+}
+
+export interface CrudField {
+  prop: string
+  label: string
+  type?: 'input' | 'number' | 'select' | 'switch' | 'textarea'
+  options?: CrudOption[]
+  placeholder?: string
+  maxlength?: number
+  precision?: number
+  required?: boolean
+  defaultValue?: any
+}
+
+const props = withDefaults(
+  defineProps<{
+    title: string
+    pageApi: (params: any) => Promise<any>
+    addApi?: (data: any) => Promise<any>
+    updateApi?: (data: any) => Promise<any>
+    deleteApi?: (params: any) => Promise<any>
+    statusApi?: (row: any, enabled: boolean) => Promise<any>
+    columns: CrudColumn[]
+    fields: CrudField[]
+    filters?: CrudFilter[]
+    dialogWidth?: string
+  }>(),
+  {
+    filters: () => [
+      { prop: 'like_code', label: '编码', type: 'input' as const },
+      { prop: 'like_name', label: '名称', type: 'input' as const }
+    ],
+    dialogWidth: '560px'
+  }
+)
+
+const loading = ref(false)
+const rows = ref<any[]>([])
+const total = ref(0)
+const page = reactive({ current: 1, size: 10 })
+const query = reactive<Record<string, any>>({})
+
+props.filters.forEach(filter => {
+  query[filter.prop] = ''
+})
+
+const dialog = reactive<{ visible: boolean; mode: 'create' | 'edit'; saving: boolean }>({
+  visible: false,
+  mode: 'create',
+  saving: false
+})
+
+const formRef = ref<FormInstance>()
+const form = reactive<Record<string, any>>({})
+
+const rules = computed<FormRules>(() => {
+  const result: FormRules = {}
+  props.fields.forEach(field => {
+    if (field.required) {
+      result[field.prop] = [
+        {
+          required: true,
+          message: `请填写${field.label}`,
+          trigger: field.type === 'select' || field.type === 'switch' ? 'change' : 'blur'
+        }
+      ]
+    }
+  })
+  return result
+})
+
+function formatTime(value?: string) {
+  return value ? value.slice(0, 19).replace('T', ' ') : ''
+}
+
+function buildParams() {
+  const params: Record<string, any> = { current: page.current, size: page.size }
+  props.filters.forEach(filter => {
+    const value = query[filter.prop]
+    params[filter.prop] = value === '' || value === null ? undefined : value
+  })
+  return params
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res: any = await props.pageApi(buildParams())
+    rows.value = res.data?.records || []
+    total.value = res.data?.total || 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleSearch() {
+  page.current = 1
+  loadData()
+}
+
+function handleReset() {
+  props.filters.forEach(filter => {
+    query[filter.prop] = filter.type === 'select' ? '' : ''
+  })
+  handleSearch()
+}
+
+function openCreate() {
+  dialog.mode = 'create'
+  Object.keys(form).forEach(key => delete form[key])
+  props.fields.forEach(field => {
+    form[field.prop] = field.defaultValue ?? (field.type === 'switch' ? 1 : '')
+  })
+  dialog.visible = true
+}
+
+function openEdit(row: any) {
+  dialog.mode = 'edit'
+  Object.keys(form).forEach(key => delete form[key])
+  props.fields.forEach(field => {
+    form[field.prop] = row[field.prop] ?? (field.type === 'switch' ? 1 : '')
+  })
+  form.id = row.id
+  dialog.visible = true
+}
+
+async function submitForm() {
+  if (!formRef.value) {
+    return
+  }
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) {
+    return
+  }
+  dialog.saving = true
+  try {
+    if (dialog.mode === 'create') {
+      await props.addApi?.({ ...form })
+      ElMessage.success('新增成功')
+    } else {
+      await props.updateApi?.({ ...form })
+      ElMessage.success('修改成功')
+    }
+    dialog.visible = false
+    loadData()
+  } finally {
+    dialog.saving = false
+  }
+}
+
+async function toggleStatus(row: any, enabled: boolean) {
+  if (!props.statusApi) {
+    return
+  }
+  row.__loading = true
+  try {
+    await props.statusApi(row, enabled)
+    row.status = enabled ? 1 : 0
+    ElMessage.success(enabled ? '已启用' : '已停用')
+  } finally {
+    row.__loading = false
+  }
+}
+
+async function handleDelete(row: any) {
+  try {
+    await ElMessageBox.confirm(`确认删除「${row.name || row.code}」？`, '提示', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  await props.deleteApi?.({ id: row.id })
+  ElMessage.success('已删除')
+  if (rows.value.length === 1 && page.current > 1) {
+    page.current -= 1
+  }
+  loadData()
+}
+
+loadData()
+</script>
+
+<style scoped>
+.filter-item {
+  width: 160px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.w-full {
+  width: 100%;
+}
+</style>

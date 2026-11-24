@@ -54,6 +54,78 @@ export const asyncRoutes: RouteRecordRaw[] = [
         meta: { title: '仓库管理', icon: 'OfficeBuilding' }
       }
     ]
+  },
+  {
+    path: '/area',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'Area',
+        component: () => import('@/module-base/pages/warehouse/area/index.vue'),
+        meta: { title: '库区管理', icon: 'Grid' }
+      }
+    ]
+  },
+  {
+    path: '/location',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'Location',
+        component: () => import('@/module-base/pages/warehouse/location/index.vue'),
+        meta: { title: '库位管理', icon: 'Location' }
+      }
+    ]
+  },
+  {
+    path: '/goodsType',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'GoodsType',
+        component: () => import('@/module-base/pages/goods/goods-type/index.vue'),
+        meta: { title: '货品类型', icon: 'Files' }
+      }
+    ]
+  },
+  {
+    path: '/goods',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'Goods',
+        component: () => import('@/module-base/pages/goods/goods/index.vue'),
+        meta: { title: '货品管理', icon: 'Goods' }
+      }
+    ]
+  },
+  {
+    path: '/owner',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'GoodsOwner',
+        component: () => import('@/module-business/pages/goods-owner/index.vue'),
+        meta: { title: '货主管理', icon: 'User' }
+      }
+    ]
+  },
+  {
+    path: '/carrier',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'Carrier',
+        component: () => import('@/module-business/pages/forwarding-agent/index.vue'),
+        meta: { title: '承运商管理', icon: 'Van' }
+      }
+    ]
   }
 ]
 
