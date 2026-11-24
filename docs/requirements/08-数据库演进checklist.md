@@ -97,3 +97,4 @@
 | --- | --- | --- | --- | --- |
 | 2026-11-24 | 第 1 批（平台与权限） | `V20261124_01_platform.sql` | itxinfei | 已执行：`xfwms` 库建 4 表（sys_tenant / sys_user / sys_role_permission / wms_warehouse），DevInitRunner 生成默认租户与 admin，`tenant_id` 写入正常 |
 | 2026-11-24 | 第 2 批（基础数据） | `V20261124_02_basedata.sql` | itxinfei | 已执行：建 6 表（wms_area / wms_location / wms_goods_type / wms_goods / wms_owner / wms_carrier），均带 `tenant_id` + 审计列 + `logic_del/version`；唯一键全部 `tenant_id` 前缀。六组 CRUD 接口 curl 验证通过，仓库/库区的 `included_num` 汇总回写生效，测试数据已逻辑删除 |
+| 2026-11-24 | 第 3 批（入库业务） | `V20261124_03_inbound.sql` | itxinfei | 已执行：建 4 表（wms_receipt / wms_receipt_list / wms_receiving / wms_grounding）。端到端跑通「建单→提交→分派→收货→完成收货→上架→完成上架」，状态 1→2→4→5→6，实收 10 = 计划 10；超收被拦截（code 400）；取消仅 1/2 状态可执行 |

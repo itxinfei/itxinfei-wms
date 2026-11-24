@@ -1,0 +1,219 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.entity.GroundingEntity;
+import com.itxinfei.wms.entity.ReceiptEntity;
+import com.itxinfei.wms.entity.ReceiptListEntity;
+import com.itxinfei.wms.entity.ReceivingEntity;
+import com.itxinfei.wms.service.GroundingService;
+import com.itxinfei.wms.service.ReceiptListService;
+import com.itxinfei.wms.service.ReceiptService;
+import com.itxinfei.wms.service.ReceivingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 收货任务
+ */
+@Slf4j
+@RestController
+@RequestMapping("/receiving")
+@Tag(name = "收货任务")
+public class ReceivingController extends BaseController {
+
+    private final ReceivingService receivingService;
+    private final ReceiptService receiptService;
+    private final ReceiptListService receiptListService;
+    private final GroundingService groundingService;
+
+    public ReceivingController(ReceivingService receivingService,
+                              ReceiptService receiptService,
+                              ReceiptListService receiptListService,
+                              GroundingService groundingService) {
+        this.receivingService = receivingService;
+        this.receiptService = receiptService;
+        this.receiptListService = receiptListService;
+        this.groundingService = groundingService;
+    }
+
+    @Operation(summary = "分页查询收货任务")
+    @GetMapping("/page")
+    public R<IPage<ReceivingEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<ReceivingEntity> page = getPage();
+        IPage<ReceivingEntity> result = receivingService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询收货任务（含明细）")
+    @GetMapping("/pageDetail")
+    public R<Page<ReceivingEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        Page<ReceivingEntity> page = getPage();
+        IPage<ReceivingEntity> result = receivingService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "不分页查询收货任务")
+    @GetMapping("/list")
+    public R<List<ReceivingEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(receivingService.list(data));
+    }
+
+    @Operation(summary = "收货任务详情")
+    @GetMapping("/{id}")
+    public R<ReceivingEntity> get(@PathVariable Long id) {
+        return success(receivingService.getById(id));
+    }
+
+    @Operation(summary = "分派收货任务")
+    @PostMapping("/distribute")
+    public R<Void> distribute(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        ReceivingEntity task = receivingService.getById(id);
+        if (task == null) {
+            throw new BizException("收货任务不存在");
+        }
+        if (task.getStatus() != 0 && task.getStatus() != 1) {
+            throw new BizException("任务已完成或已取消，不能分派");
+        }
+        ReceivingEntity update = new ReceivingEntity();
+        update.setId(id);
+        update.setStatus(1);
+        if (task.getStartTime() == null) {
+            update.setStartTime(LocalDateTime.now());
+        }
+        if (data.get("operatorName") != null) {
+            update.setOperatorName(String.valueOf(data.get("operatorName")));
+        }
+        if (data.get("operatorId") != null) {
+            update.setOperatorId(Long.valueOf(String.valueOf(data.get("operatorId"))));
+        }
+        if (data.get("areaId") != null) {
+            update.setAreaId(Long.valueOf(String.valueOf(data.get("areaId"))));
+        }
+        receivingService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "录入收货数量")
+    @PostMapping("/receive")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> receive(@RequestBody Map<String, Object> data) {
+        Long receivingId = Long.valueOf(String.valueOf(data.get("receivingId") == null ? data.get("id") : data.get("receivingId")));
+        Long listId = Long.valueOf(String.valueOf(data.get("listId")));
+        int num = Integer.parseInt(String.valueOf(data.get("num")));
+        if (num <= 0) {
+            throw new BizException("收货数量必须大于 0");
+        }
+        ReceivingEntity task = receivingService.getById(receivingId);
+        if (task == null) {
+            throw new BizException("收货任务不存在");
+        }
+        if (task.getStatus() == 3 || task.getStatus() == 2) {
+            throw new BizException("任务已完成或已取消，不能继续收货");
+        }
+        ReceiptListEntity detail = receiptListService.getById(listId);
+        if (detail == null || !detail.getMasterId().equals(task.getReceiptId())) {
+            throw new BizException("明细行不属于该收货任务");
+        }
+        int received = detail.getReceivedNum() == null ? 0 : detail.getReceivedNum();
+        int plan = detail.getPlanNum() == null ? 0 : detail.getPlanNum();
+        if (received + num > plan) {
+            throw new BizException("收货数量超过计划数量，不允许超收");
+        }
+        ReceiptListEntity detailUpdate = new ReceiptListEntity();
+        detailUpdate.setId(listId);
+        detailUpdate.setReceivedNum(received + num);
+        if (data.get("batchNo") != null) {
+            detailUpdate.setBatchNo(String.valueOf(data.get("batchNo")));
+        }
+        receiptListService.updateById(detailUpdate);
+
+        ReceivingEntity taskUpdate = new ReceivingEntity();
+        taskUpdate.setId(receivingId);
+        taskUpdate.setReceivedNum((task.getReceivedNum() == null ? 0 : task.getReceivedNum()) + num);
+        receivingService.updateById(taskUpdate);
+
+        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+        if (receipt != null) {
+            receiptService.lambdaUpdate()
+                    .eq(ReceiptEntity::getId, receipt.getId())
+                    .set(ReceiptEntity::getReceivedNum, (receipt.getReceivedNum() == null ? 0 : receipt.getReceivedNum()) + num)
+                    .update();
+        }
+        return success();
+    }
+
+    @Operation(summary = "完成收货（生成上架任务）")
+    @PostMapping("/complete")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> complete(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id") == null ? data.get("receivingId") : data.get("id")));
+        ReceivingEntity task = receivingService.getById(id);
+        if (task == null) {
+            throw new BizException("收货任务不存在");
+        }
+        if (task.getStatus() == 3) {
+            throw new BizException("任务已取消");
+        }
+        if (task.getStatus() == 2) {
+            return success();
+        }
+        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+        if (receipt == null) {
+            throw new BizException("入库单不存在");
+        }
+        List<ReceiptListEntity> details = receiptListService.lambdaQuery()
+                .eq(ReceiptListEntity::getMasterId, receipt.getId())
+                .list();
+        int seq = 0;
+        for (ReceiptListEntity detail : details) {
+            int receivedNum = detail.getReceivedNum() == null ? 0 : detail.getReceivedNum();
+            if (receivedNum <= 0) {
+                continue;
+            }
+            GroundingEntity grounding = new GroundingEntity();
+            grounding.setCode(receipt.getCode() + "-G" + (++seq));
+            grounding.setReceiptId(receipt.getId());
+            grounding.setReceivingId(id);
+            grounding.setListId(detail.getId());
+            grounding.setGoodsId(detail.getGoodsId());
+            grounding.setGoodsCode(detail.getGoodsCode());
+            grounding.setGoodsName(detail.getGoodsName());
+            grounding.setBatchNo(detail.getBatchNo());
+            grounding.setPlanNum(receivedNum);
+            grounding.setPutNum(0);
+            grounding.setStatus(0);
+            groundingService.save(grounding);
+        }
+        if (seq == 0) {
+            throw new BizException("没有实收数量，不能完成收货");
+        }
+
+        ReceivingEntity taskUpdate = new ReceivingEntity();
+        taskUpdate.setId(id);
+        taskUpdate.setStatus(2);
+        taskUpdate.setEndTime(LocalDateTime.now());
+        receivingService.updateById(taskUpdate);
+
+        ReceiptEntity receiptUpdate = new ReceiptEntity();
+        receiptUpdate.setId(receipt.getId());
+        receiptUpdate.setStatus(4);
+        receiptService.updateById(receiptUpdate);
+        return success();
+    }
+}

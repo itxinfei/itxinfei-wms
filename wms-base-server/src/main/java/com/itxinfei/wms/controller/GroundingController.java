@@ -1,0 +1,181 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.entity.GroundingEntity;
+import com.itxinfei.wms.entity.LocationEntity;
+import com.itxinfei.wms.entity.ReceiptEntity;
+import com.itxinfei.wms.service.GroundingService;
+import com.itxinfei.wms.service.LocationService;
+import com.itxinfei.wms.service.ReceiptService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 上架任务
+ */
+@Slf4j
+@RestController
+@RequestMapping("/grounding")
+@Tag(name = "上架任务")
+public class GroundingController extends BaseController {
+
+    private final GroundingService groundingService;
+    private final ReceiptService receiptService;
+    private final LocationService locationService;
+
+    public GroundingController(GroundingService groundingService,
+                              ReceiptService receiptService,
+                              LocationService locationService) {
+        this.groundingService = groundingService;
+        this.receiptService = receiptService;
+        this.locationService = locationService;
+    }
+
+    @Operation(summary = "分页查询上架任务")
+    @GetMapping("/page")
+    public R<IPage<GroundingEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<GroundingEntity> page = getPage();
+        IPage<GroundingEntity> result = groundingService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询上架任务（含明细）")
+    @GetMapping("/pageDetail")
+    public R<Page<GroundingEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        Page<GroundingEntity> page = getPage();
+        IPage<GroundingEntity> result = groundingService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "不分页查询上架任务")
+    @GetMapping("/list")
+    public R<List<GroundingEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(groundingService.list(data));
+    }
+
+    @Operation(summary = "上架任务详情")
+    @GetMapping("/{id}")
+    public R<GroundingEntity> get(@PathVariable Long id) {
+        return success(groundingService.getById(id));
+    }
+
+    @Operation(summary = "分配库位并开始上架")
+    @PostMapping("/distribute")
+    public R<Void> distribute(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        Long locationId = Long.valueOf(String.valueOf(data.get("locationId")));
+        GroundingEntity task = groundingService.getById(id);
+        if (task == null) {
+            throw new BizException("上架任务不存在");
+        }
+        if (task.getStatus() != 0 && task.getStatus() != 1) {
+            throw new BizException("任务已完成或已取消，不能分派");
+        }
+        LocationEntity location = locationService.getById(locationId);
+        if (location == null) {
+            throw new BizException("库位不存在");
+        }
+        if (location.getStatus() != null && location.getStatus() == 0) {
+            throw new BizException("库位已禁用，不能上架");
+        }
+        GroundingEntity update = new GroundingEntity();
+        update.setId(id);
+        update.setLocationId(locationId);
+        update.setAreaId(location.getAreaId());
+        update.setStatus(1);
+        if (task.getStartTime() == null) {
+            update.setStartTime(LocalDateTime.now());
+        }
+        if (data.get("operatorName") != null) {
+            update.setOperatorName(String.valueOf(data.get("operatorName")));
+        }
+        if (data.get("operatorId") != null) {
+            update.setOperatorId(Long.valueOf(String.valueOf(data.get("operatorId"))));
+        }
+        groundingService.updateById(update);
+
+        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+        if (receipt != null && receipt.getStatus() == 4) {
+            ReceiptEntity receiptUpdate = new ReceiptEntity();
+            receiptUpdate.setId(receipt.getId());
+            receiptUpdate.setStatus(5);
+            receiptService.updateById(receiptUpdate);
+        }
+        return success();
+    }
+
+    @Operation(summary = "完成上架")
+    @PostMapping("/complete")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> complete(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        GroundingEntity task = groundingService.getById(id);
+        if (task == null) {
+            throw new BizException("上架任务不存在");
+        }
+        if (task.getStatus() == 3) {
+            throw new BizException("任务已取消");
+        }
+        if (task.getStatus() == 2) {
+            return success();
+        }
+        if (task.getLocationId() == null) {
+            throw new BizException("请先分配库位");
+        }
+        int plan = task.getPlanNum() == null ? 0 : task.getPlanNum();
+        int put = task.getPutNum() == null ? 0 : task.getPutNum();
+        int num = data.get("num") == null ? plan - put : Integer.parseInt(String.valueOf(data.get("num")));
+        if (num <= 0) {
+            throw new BizException("上架数量必须大于 0");
+        }
+        if (put + num > plan) {
+            throw new BizException("上架数量超过待上架数量");
+        }
+        int nowPut = put + num;
+        GroundingEntity update = new GroundingEntity();
+        update.setId(id);
+        update.setPutNum(nowPut);
+        if (nowPut >= plan) {
+            update.setStatus(2);
+            update.setEndTime(LocalDateTime.now());
+        }
+        groundingService.updateById(update);
+
+        LocationEntity location = locationService.getById(task.getLocationId());
+        if (location != null) {
+            LocationEntity locationUpdate = new LocationEntity();
+            locationUpdate.setId(location.getId());
+            locationUpdate.setStatus(2);
+            locationService.updateById(locationUpdate);
+        }
+
+        if (nowPut >= plan) {
+            long unfinished = groundingService.lambdaQuery()
+                    .eq(GroundingEntity::getReceiptId, task.getReceiptId())
+                    .ne(GroundingEntity::getStatus, 2)
+                    .count();
+            if (unfinished == 0) {
+                ReceiptEntity receiptUpdate = new ReceiptEntity();
+                receiptUpdate.setId(task.getReceiptId());
+                receiptUpdate.setStatus(6);
+                receiptService.updateById(receiptUpdate);
+            }
+        }
+        return success();
+    }
+}

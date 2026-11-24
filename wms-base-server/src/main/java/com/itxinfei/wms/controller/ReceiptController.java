@@ -1,0 +1,244 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.base.Save;
+import com.itxinfei.wms.common.base.Update;
+import com.itxinfei.wms.entity.GoodsEntity;
+import com.itxinfei.wms.entity.GroundingEntity;
+import com.itxinfei.wms.entity.ReceiptEntity;
+import com.itxinfei.wms.entity.ReceiptListEntity;
+import com.itxinfei.wms.entity.ReceivingEntity;
+import com.itxinfei.wms.entity.dto.ReceiptSaveDTO;
+import com.itxinfei.wms.service.GoodsService;
+import com.itxinfei.wms.service.GroundingService;
+import com.itxinfei.wms.service.ReceiptListService;
+import com.itxinfei.wms.service.ReceiptService;
+import com.itxinfei.wms.service.ReceivingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 入库单
+ */
+@Slf4j
+@RestController
+@RequestMapping("/receipt")
+@Tag(name = "入库单")
+public class ReceiptController extends BaseController {
+
+    private static final DateTimeFormatter CODE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final ReceiptService receiptService;
+    private final ReceiptListService receiptListService;
+    private final ReceivingService receivingService;
+    private final GroundingService groundingService;
+    private final GoodsService goodsService;
+
+    public ReceiptController(ReceiptService receiptService,
+                             ReceiptListService receiptListService,
+                             ReceivingService receivingService,
+                             GroundingService groundingService,
+                             GoodsService goodsService) {
+        this.receiptService = receiptService;
+        this.receiptListService = receiptListService;
+        this.receivingService = receivingService;
+        this.groundingService = groundingService;
+        this.goodsService = goodsService;
+    }
+
+    @Operation(summary = "分页查询入库单")
+    @GetMapping("/page")
+    public R<IPage<ReceiptEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<ReceiptEntity> page = getPage();
+        IPage<ReceiptEntity> result = receiptService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询入库单（含明细）")
+    @GetMapping("/pageDetail")
+    public R<Page<ReceiptEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        Page<ReceiptEntity> page = getPage();
+        IPage<ReceiptEntity> result = receiptService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "不分页查询入库单")
+    @GetMapping("/list")
+    public R<List<ReceiptEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(receiptService.list(data));
+    }
+
+    @Operation(summary = "入库单详情")
+    @GetMapping("/{id}")
+    public R<ReceiptEntity> get(@PathVariable Long id) {
+        return success(receiptService.getById(id));
+    }
+
+    @Operation(summary = "新增入库单")
+    @PostMapping
+    @Transactional(rollbackFor = Exception.class)
+    public R<ReceiptEntity> save(@RequestBody @Validated(Save.class) ReceiptSaveDTO data) {
+        if (data.getCode() == null || data.getCode().isBlank()) {
+            data.setCode("RK" + LocalDateTime.now().format(CODE_FORMAT));
+        }
+        data.setStatus(1);
+        data.setReceivedNum(0);
+        receiptService.save(data);
+        saveDetails(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改入库单")
+    @PutMapping
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> update(@RequestBody @Validated(Update.class) ReceiptSaveDTO data) {
+        ReceiptEntity receipt = receiptService.getById(data.getId());
+        if (receipt == null) {
+            throw new BizException("入库单不存在");
+        }
+        if (receipt.getStatus() != 1) {
+            throw new BizException("仅新建状态可修改");
+        }
+        receiptService.updateById(data);
+        if (data.getLists() != null) {
+            receiptListService.lambdaUpdate().eq(ReceiptListEntity::getMasterId, data.getId()).remove();
+            saveDetails(data);
+        }
+        return success();
+    }
+
+    @Operation(summary = "删除入库单")
+    @DeleteMapping
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> delete(@RequestParam Long id) {
+        ReceiptEntity receipt = receiptService.getById(id);
+        if (receipt == null) {
+            return success();
+        }
+        if (receipt.getStatus() != 1 && receipt.getStatus() != 3) {
+            throw new BizException("已产生作业实绩的入库单不能删除");
+        }
+        receiptListService.lambdaUpdate().eq(ReceiptListEntity::getMasterId, id).remove();
+        receiptService.removeById(id);
+        return success();
+    }
+
+    @Operation(summary = "提交入库单（生成收货任务）")
+    @PostMapping("/submit")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> submit(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        ReceiptEntity receipt = receiptService.getById(id);
+        if (receipt == null) {
+            throw new BizException("入库单不存在");
+        }
+        if (receipt.getStatus() != 1) {
+            throw new BizException("仅新建状态可提交");
+        }
+        long active = receivingService.lambdaQuery()
+                .eq(ReceivingEntity::getReceiptId, id)
+                .ne(ReceivingEntity::getStatus, 3)
+                .count();
+        if (active == 0) {
+            ReceivingEntity task = new ReceivingEntity();
+            task.setCode(receipt.getCode() + "-R1");
+            task.setReceiptId(id);
+            task.setWarehouseId(receipt.getWarehouseId());
+            task.setPlanNum(receipt.getPlanNum());
+            task.setReceivedNum(0);
+            task.setStatus(0);
+            receivingService.save(task);
+        }
+        ReceiptEntity update = new ReceiptEntity();
+        update.setId(id);
+        update.setStatus(2);
+        receiptService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "取消入库单")
+    @PostMapping("/cancel")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> cancel(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        ReceiptEntity receipt = receiptService.getById(id);
+        if (receipt == null) {
+            throw new BizException("入库单不存在");
+        }
+        if (receipt.getStatus() != 1 && receipt.getStatus() != 2) {
+            throw new BizException("已开始上架或已完成的入库单不能取消");
+        }
+        ReceiptEntity update = new ReceiptEntity();
+        update.setId(id);
+        update.setStatus(3);
+        update.setCancelReason(data.get("reason") == null ? "手工取消" : String.valueOf(data.get("reason")));
+        update.setCancelTime(LocalDateTime.now());
+        receiptService.updateById(update);
+
+        receivingService.lambdaUpdate()
+                .eq(ReceivingEntity::getReceiptId, id)
+                .ne(ReceivingEntity::getStatus, 2)
+                .set(ReceivingEntity::getStatus, 3)
+                .update();
+        groundingService.lambdaUpdate()
+                .eq(GroundingEntity::getReceiptId, id)
+                .ne(GroundingEntity::getStatus, 2)
+                .set(GroundingEntity::getStatus, 3)
+                .update();
+        return success();
+    }
+
+    @Operation(summary = "生成收货任务（手工重试）")
+    @PostMapping("/receiving")
+    public R<Void> receiving(@RequestBody Map<String, Object> data) {
+        return submit(data);
+    }
+
+    private void saveDetails(ReceiptSaveDTO data) {
+        List<ReceiptListEntity> lists = data.getLists();
+        if (lists == null || lists.isEmpty()) {
+            throw new BizException("入库单至少一行明细");
+        }
+        int planTotal = 0;
+        for (ReceiptListEntity item : lists) {
+            if (item.getGoodsId() == null) {
+                throw new BizException("明细行货品不能为空");
+            }
+            if (item.getPlanNum() == null || item.getPlanNum() <= 0) {
+                throw new BizException("明细行计划数量必须大于 0");
+            }
+            GoodsEntity goods = goodsService.getById(item.getGoodsId());
+            if (goods == null) {
+                throw new BizException("货品不存在：" + item.getGoodsId());
+            }
+            item.setGoodsCode(goods.getCode());
+            item.setGoodsName(goods.getName());
+            item.setMasterId(data.getId());
+            item.setReceivedNum(item.getReceivedNum() == null ? 0 : item.getReceivedNum());
+            planTotal += item.getPlanNum();
+        }
+        receiptListService.saveBatch(lists);
+        data.setPlanNum(planTotal);
+        receiptService.lambdaUpdate()
+                .eq(ReceiptEntity::getId, data.getId())
+                .set(ReceiptEntity::getPlanNum, planTotal)
+                .update();
+    }
+}

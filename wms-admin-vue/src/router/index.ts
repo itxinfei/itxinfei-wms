@@ -126,6 +126,42 @@ export const asyncRoutes: RouteRecordRaw[] = [
         meta: { title: '承运商管理', icon: 'Van' }
       }
     ]
+  },
+  {
+    path: '/receipt',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'ListIn',
+        component: () => import('@/module-storage-in/pages/list-in/index.vue'),
+        meta: { title: '入库单管理', icon: 'Box' }
+      }
+    ]
+  },
+  {
+    path: '/receiving',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'ListInTaskReceive',
+        component: () => import('@/module-storage-in/pages/list-in-task-receive/index.vue'),
+        meta: { title: '收货任务', icon: 'Tickets' }
+      }
+    ]
+  },
+  {
+    path: '/grounding',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'ListInTaskAdd',
+        component: () => import('@/module-storage-in/pages/list-in-task-add/index.vue'),
+        meta: { title: '上架任务', icon: 'Sort' }
+      }
+    ]
   }
 ]
 

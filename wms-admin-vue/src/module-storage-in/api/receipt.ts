@@ -1,0 +1,32 @@
+import request from '@/utils/request'
+
+// 分页查询入库单
+export const getReceiptPage = (params: any) =>
+  request({ url: '/receipt/page', method: 'get', params })
+
+// 入库单详情
+export const getReceipt = (id: any) => request({ url: `/receipt/${id}`, method: 'get' })
+
+// 全部入库单（用于任务页回显单号）
+export const getAllReceipts = (params: any = {}) =>
+  request({ url: '/receipt/list', method: 'get', params })
+
+// 入库单明细
+export const getReceiptList = (masterId: any) =>
+  request({ url: '/receiptList/masterId', method: 'get', params: { masterId } })
+
+// 新增入库单（表头 + lists）
+export const addReceipt = (data: any) => request({ url: '/receipt', method: 'post', data })
+
+// 修改入库单
+export const updateReceipt = (data: any) => request({ url: '/receipt', method: 'put', data })
+
+// 删除入库单
+export const deleteReceipt = (params: any) => request({ url: '/receipt', method: 'delete', params })
+
+// 提交入库单（生成收货任务）
+export const submitReceipt = (id: any) => request({ url: '/receipt/submit', method: 'post', data: { id } })
+
+// 取消入库单
+export const cancelReceipt = (id: any, reason: string) =>
+  request({ url: '/receipt/cancel', method: 'post', data: { id, reason } })
