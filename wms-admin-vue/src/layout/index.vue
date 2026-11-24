@@ -67,6 +67,8 @@ const router = useRouter()
 const activeMenu = computed(() => route.path)
 
 const menus = computed(() => {
+  // 依赖当前路径，保证动态挂载的路由在导航后能刷新菜单
+  void route.path
   return router
     .getRoutes()
     .filter(r => r.meta && r.meta.title && !r.meta.hidden && r.path.startsWith('/'))

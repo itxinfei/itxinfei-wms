@@ -1,4 +1,4 @@
-import router from '@/router'
+import router, { registerAsyncRoutes } from '@/router'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import { UserModule } from '@/store/modules/user'
@@ -20,11 +20,14 @@ router.beforeEach(async (to, _from, next) => {
       try {
         await UserModule.GetUserInfo()
         PermissionModule.GenerateRoutes(UserModule.roles)
+        registerAsyncRoutes()
+        // 路由刚挂上，重新解析当前地址，否则深链会落到 404
+        next({ ...to, replace: true })
       } catch (e) {
         UserModule.ResetToken()
         next(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
-        return
       }
+      return
     }
     next()
   } else if (whiteList.includes(to.path)) {

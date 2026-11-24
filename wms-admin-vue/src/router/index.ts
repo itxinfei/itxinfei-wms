@@ -40,10 +40,22 @@ export const constantRoutes: RouteRecordRaw[] = [
 ]
 
 /**
- * 业务路由（仓库/库区/库位、入库、出库、盘点、系统管理），
- * 页面按批次迁移后在此登记，菜单自动生成。
+ * 业务路由：页面按批次迁移后在此登记，菜单自动生成（父级不写 meta.title 以免重复出现）。
  */
-export const asyncRoutes: RouteRecordRaw[] = []
+export const asyncRoutes: RouteRecordRaw[] = [
+  {
+    path: '/warehouse',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'Warehouse',
+        component: () => import('@/module-base/pages/warehouse/warehouse/index.vue'),
+        meta: { title: '仓库管理', icon: 'OfficeBuilding' }
+      }
+    ]
+  }
+]
 
 const createRouter = () =>
   createRouterInstance()
@@ -57,6 +69,17 @@ function createRouterInstance() {
 }
 
 const router = createRouterInstance()
+
+let asyncRoutesRegistered = false
+
+/** 登录后把业务路由挂到 router 上（只挂一次） */
+export function registerAsyncRoutes() {
+  if (asyncRoutesRegistered) {
+    return
+  }
+  asyncRoutes.forEach(route => router.addRoute(route))
+  asyncRoutesRegistered = true
+}
 
 export function resetRouter() {
   const fresh = createRouterInstance()
