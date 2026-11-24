@@ -36,3 +36,6 @@ third-party/nacos/data/
 third-party/nacos/work/
 
 dump.rdb
+
+### 部署数据导出（含业务数据，不入库） ###
+docs/deployment/*_local_*.sql

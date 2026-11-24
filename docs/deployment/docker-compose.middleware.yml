@@ -1,0 +1,96 @@
+name: xfwms-middleware
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: xfwms-mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: xfwms
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+08:00
+    ports:
+      - "3308:3306"
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: xfwms-redis
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    command: ["redis-server", "--requirepass", "123456", "--appendonly", "yes"]
+    ports:
+      - "6381:6379"
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "123456", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    container_name: xfwms-nacos
+    restart: unless-stopped
+    environment:
+      MODE: standalone
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 512m
+      JVM_XMX: 512m
+      JVM_XMN: 256m
+      TZ: Asia/Shanghai
+    ports:
+      - "8858:8848"
+      - "9858:9848"
+    volumes:
+      - ./data/nacos/logs:/home/nacos/logs
+      - ./data/nacos/data:/home/nacos/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8848/nacos/v1/console/health/readiness"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  emqx:
+    image: emqx/emqx:5.8.4
+    container_name: xfwms-emqx
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      EMQX_NODE_NAME: emqx@node1.xfwms
+      EMQX_CLUSTER__DISCOVERY_STRATEGY: static
+    ports:
+      - "1883:1883"
+      - "8083:8083"
+      - "18083:18083"
+    volumes:
+      - ./data/emqx:/opt/emqx/data
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: xfwms-influxdb
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: "12345678"
+      DOCKER_INFLUXDB_INIT_ORG: xfwms
+      DOCKER_INFLUXDB_INIT_BUCKET: wms
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: xfwms-influx-token-0123456789abcdef
+    ports:
+      - "8086:8086"
+    volumes:
+      - ./data/influxdb:/var/lib/influxdb2
