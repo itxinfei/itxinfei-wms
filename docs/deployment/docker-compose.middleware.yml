@@ -2,7 +2,7 @@ name: xfwms-middleware
 
 services:
   mysql:
-    image: mysql:8.4.11
+    image: mysql:8.4.13
     container_name: xfwms-mysql
     restart: unless-stopped
     environment:
@@ -14,7 +14,7 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
       - --default-time-zone=+08:00
     ports:
-      - "3308:3306"
+      - "3306:3306"
     volumes:
       - ./data/mysql:/var/lib/mysql
     healthcheck:
@@ -31,7 +31,7 @@ services:
       TZ: Asia/Shanghai
     command: ["redis-server", "--requirepass", "123456", "--appendonly", "yes"]
     ports:
-      - "6381:6379"
+      - "6379:6379"
     volumes:
       - ./data/redis:/data
     healthcheck:
@@ -52,8 +52,8 @@ services:
       JVM_XMN: 256m
       TZ: Asia/Shanghai
     ports:
-      - "8858:8848"
-      - "9858:9848"
+      - "8848:8848"
+      - "9848:9848"
     volumes:
       - ./data/nacos/logs:/home/nacos/logs
       - ./data/nacos/data:/home/nacos/data
