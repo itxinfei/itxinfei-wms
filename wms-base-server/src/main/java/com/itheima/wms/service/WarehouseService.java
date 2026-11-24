@@ -1,4 +1,3 @@
-58xueke.cn
 package com.itheima.wms.service;
 
 import com.itheima.wms.common.service.ICrudService;

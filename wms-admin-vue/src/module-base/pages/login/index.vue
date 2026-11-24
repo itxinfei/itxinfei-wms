@@ -11,6 +11,14 @@
           ref="ruleForm"
           @submit.native.prevent
         >
+          <el-form-item prop="tenantCode">
+            <div class="divTenant">
+              <el-input
+                v-model="loginData.tenantCode"
+                placeholder="租户编码，默认 default"
+              ></el-input>
+            </div>
+          </el-form-item>
           <el-form-item prop="user">
             <div class="divUser">
               <div class="divImg"><img src="@/assets/login/mobile.png" /></div>
@@ -73,11 +81,14 @@ export default class extends Vue {
   private loading = false
 
   private loginData = {
-    user: 'demo',
-    pwd: '888itcast.CN764%...'
+    tenantCode: 'default',
+    user: 'admin',
+    pwd: '123456'
   }
 
   private rules = {
+    tenantCode: [
+      { required: true, message: '请输入租户编码', trigger: 'blur' }],
     user: [
       { required: true, validator: validateLoginUser, trigger: 'blur' }],
     pwd: [
@@ -105,21 +116,19 @@ export default class extends Vue {
     (this.$refs.ruleForm as ElForm).validate(async(valid:boolean) => {
       if (valid) {
         this.loading = true
-        await UserModule.Login()
-        if (process.env.NODE_ENV === 'production') {
-          // 生产环境跳转到项目课程简介页
-          const query = encodeURIComponent(`from=${location.origin}/&resource=https://v.itheima.net/project_index_img/8AcQkc.png`)
-          location.href = `https://pmp-preview.itheima.net/j8rXem/?${query}`
-        } else {
-          // 开发环境直接跳转到首页
+        try {
+          await UserModule.Login({
+            user: this.loginData.user,
+            pwd: this.loginData.pwd,
+            tenantCode: this.loginData.tenantCode
+          })
           this.$router.push({
             path: this.redirect || '/',
             query: this.otherQuery
           })
-        }
-        setTimeout(() => {
+        } finally {
           this.loading = false
-        }, 0.5 * 1000)
+        }
       } else {
         return false
       }
@@ -196,8 +205,20 @@ export default class extends Vue {
           float: left;
         }
       }
+      .divTenant {
+        margin-top: 40px;
+        margin-left: 59px;
+        width: 280px;
+        height: 50px;
+        .el-input__inner {
+          width: 280px;
+          height: 50px;
+          background-color: #f8f5f5;
+          border-radius: 8px;
+        }
+      }
       .divUser {
-        margin-top: 50px;
+        margin-top: 22px;
         img {
           width: 25px;
           height: 24px;

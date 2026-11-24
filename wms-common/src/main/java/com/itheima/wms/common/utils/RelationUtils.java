@@ -1,36 +1,30 @@
-
 package com.itheima.wms.common.utils;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.itheima.pinda.exception.BizException;
-import com.itheima.pinda.utils.SpringUtils;
-import io.swagger.annotations.ApiModel;
+import com.itheima.wms.common.base.BizException;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.io.Serializable;
 import java.util.List;
 
+/**
+ * 删除前关联校验。被引用时抛业务异常，提示被哪张表占用。
+ */
 public class RelationUtils {
 
-    /**
-     * 校验是否有关联
-     *
-     * @param id
-     * @param column
-     * @param service
-     */
-    public static void checkRelation(Serializable id, String column, List<Class> service) {
-        BaseMapper baseMapper;
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void checkRelation(Serializable id, String column, List<Class> mappers) {
         QueryWrapper wrapper = new QueryWrapper();
         wrapper.eq(column, id);
         wrapper.last("limit 1");
-        for (Class name : service) {
-            baseMapper = (BaseMapper) SpringUtils.getBean(name);
-            Object entity = baseMapper.selectOne(wrapper);
-            if (null != entity) {
-                Class<? extends Object> clazz = entity.getClass();
-                ApiModel annotation = clazz.getAnnotation(ApiModel.class);
-                throw new BizException(annotation.description() + "占用，无法删除");
+        for (Class mapperClass : mappers) {
+            BaseMapper mapper = (BaseMapper) SpringUtils.getBean(mapperClass);
+            Object entity = mapper.selectOne(wrapper);
+            if (entity != null) {
+                Schema schema = entity.getClass().getAnnotation(Schema.class);
+                String name = schema == null ? "数据" : schema.description();
+                throw new BizException(name + "占用，无法删除");
             }
         }
     }

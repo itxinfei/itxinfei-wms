@@ -3,9 +3,8 @@ import { Message, MessageBox } from 'element-ui'
 import { UserModule } from '@/store/modules/user'
 
 const request = axios.create({
-  // baseURL: process.env.NODE_ENV === 'development' ? '/api' : '/management',
   baseURL: '/api',
-  timeout: 5000
+  timeout: 15000
 })
 
 // Request interceptors
@@ -49,7 +48,21 @@ request.interceptors.response.use(
     }
   },
   error => {
-    const res = error.response.data
+    const status = error.response ? error.response.status : 0
+    const res = (error.response && error.response.data) || {}
+    if (status === 401) {
+      MessageBox.confirm('登录状态已失效，请重新登录', '提示', {
+        confirmButtonText: '重新登录',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        UserModule.ResetToken()
+        location.reload()
+      }).catch(() => {
+        // 用户取消，停留在当前页
+      })
+      return Promise.reject(error)
+    }
     Message({
       message: res.message || error.message,
       type: 'error',

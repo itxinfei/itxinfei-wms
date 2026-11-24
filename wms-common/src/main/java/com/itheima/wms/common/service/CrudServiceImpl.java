@@ -8,8 +8,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.google.common.collect.ImmutableList;
+import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.CollectionUtils;
 
@@ -24,7 +23,7 @@ import java.util.regex.Pattern;
 public class CrudServiceImpl<M extends BaseMapper<T>, T> extends ServiceImpl<M, T> implements ICrudService<T> {
 
     private static String[] queryArray = {"gt_", "ge_", "lt_", "le_", "in_", "like_", "likeRight_", "likeLeft_"};
-    private static List<String> keyIgnore = ImmutableList.of("ascs", "descs", "current", "size", "_t");
+    private static final List<String> KEY_IGNORE = List.of("ascs", "descs", "current", "size", "_t");
 
     protected Wrapper<T> getWrapper(SFunction<T, ?> column, Object value) {
         LambdaQueryWrapper<T> wrapper = new LambdaQueryWrapper<>();
@@ -44,7 +43,7 @@ public class CrudServiceImpl<M extends BaseMapper<T>, T> extends ServiceImpl<M, 
         }
         Class cls = QueryWrapper.class;
         for (String key : params.keySet()) {
-            if (keyIgnore.contains(key)) {
+            if (KEY_IGNORE.contains(key)) {
                 continue;
             }
             Object value = params.get(key);

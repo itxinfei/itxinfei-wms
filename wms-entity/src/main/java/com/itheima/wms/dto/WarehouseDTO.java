@@ -1,17 +1,17 @@
-
 package com.itheima.wms.dto;
 
 import com.itheima.wms.entity.WarehouseEntity;
-import io.swagger.annotations.ApiModel;
-import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
-
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 /**
- * 仓库
+ * 仓库新增/修改入参
  */
 @Data
-@ApiModel(description = "仓库")
+@ToString(callSuper = true)
+@EqualsAndHashCode(callSuper = true)
+@Schema(description = "仓库入参")
 public class WarehouseDTO extends WarehouseEntity {
-
 }

@@ -5,7 +5,7 @@ import {
   Mutation,
   getModule
 } from 'vuex-module-decorators'
-import { getUserInfo } from '@/api/users'
+import { getUserInfo, login, logout } from '@/api/users'
 import { getToken, setToken, removeToken } from '@/utils/cookies'
 import router, { resetRouter } from '@/router'
 import { PermissionModule } from './permission'
@@ -19,6 +19,7 @@ export interface IUserState {
   introduction: string
   roles: string[]
   email: string
+  tenantName: string
 }
 
 @Module({ dynamic: true, store, name: 'user' })
@@ -29,6 +30,7 @@ class User extends VuexModule implements IUserState {
   public introduction = ''
   public roles: string[] = []
   public email = ''
+  public tenantName = ''
 
   @Mutation
   private SET_TOKEN(token: string) {
@@ -60,16 +62,24 @@ class User extends VuexModule implements IUserState {
     this.email = email
   }
 
+  @Mutation
+  private SET_TENANT_NAME(tenantName: string) {
+    this.tenantName = tenantName
+  }
+
   @Action
-  public async Login() {
-  // public async Login(userInfo: { username: string, password: string }) {
-    // let { username, password } = userInfo
-    // username = username.trim()
-    // const { data } = await login({ username, password })
-    const token =
-      'eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiJiNTJlYWUxMS0yYWZiLTQwYjUtODg3NC01OTEwOGU0YjI0NjUiLCJzdWIiOiJ7XCJyb2xlXCI6XCJST0xFX0FETUlOXCIsXCJ0eXBlXCI6XCIyXCIsXCJ1c2VybmFtZVwiOlwiYWRtaW5cIn0iLCJpc3MiOiJhZG1pbiIsImlhdCI6MTYwNjM3MTA3NiwiZXhwIjoxNjA2OTc1ODc2fQ.pCl45pY_v2w8rZU8l60UI4cQx-Ufl7DRw0rZqhY8zeE'
-    setToken(token)
-    this.SET_TOKEN(token)
+  public async Login(userInfo: { user: string, pwd: string, tenantCode: string }) {
+    const { data } = await login({
+      user: userInfo.user.trim(),
+      pwd: userInfo.pwd,
+      tenantCode: userInfo.tenantCode.trim(),
+      loginType: 'pc'
+    })
+    if (!data || !data.token) {
+      throw Error('登录失败：未返回 token')
+    }
+    setToken(data.token)
+    this.SET_TOKEN(data.token)
   }
 
   @Action
@@ -105,33 +115,30 @@ class User extends VuexModule implements IUserState {
     this.SET_AVATAR(avatar)
     this.SET_INTRODUCTION(introduction)
     this.SET_EMAIL(email)
+    this.SET_TENANT_NAME(data.user.tenantName || '')
   }
 
   @Action
   public async ChangeRoles(role: string) {
-    // Dynamically modify permissions
-    const token = role + '-token'
-    this.SET_TOKEN(token)
-    setToken(token)
+    // 后端按用户角色下发权限，切换角色只能由服务端决定，这里仅重新拉取
     await this.GetUserInfo()
     resetRouter()
-    // Generate dynamic accessible routes based on roles
     PermissionModule.GenerateRoutes(this.roles)
-    // Add generated routes
     router.addRoutes(PermissionModule.dynamicRoutes)
-    // Reset visited views and cached views
     TagsViewModule.delAllViews()
   }
 
   @Action
-  public LogOut() {
-    if (this.token === '') {
-      throw Error('LogOut: token is undefined!')
+  public async LogOut() {
+    try {
+      if (this.token !== '') {
+        await logout()
+      }
+    } catch (e) {
+      // 服务端已失效时忽略
     }
     removeToken()
     resetRouter()
-
-    // Reset visited views and cached views
     TagsViewModule.delAllViews()
     this.SET_TOKEN('')
     this.SET_ROLES([])

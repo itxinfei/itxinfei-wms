@@ -1,4 +1,3 @@
-58xueke.cn
 package com.itheima.wms.common.utils;
 
 import org.springframework.data.redis.connection.RedisConnection;
