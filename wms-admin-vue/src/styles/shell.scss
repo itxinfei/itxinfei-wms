@@ -1,0 +1,84 @@
+:root {
+  --wms-primary: #2563eb;
+  --wms-primary-light: #eff4ff;
+  --wms-success: #16a34a;
+  --wms-warning: #d97706;
+  --wms-danger: #dc2626;
+  --wms-text: #1f2937;
+  --wms-text-secondary: #6b7280;
+  --wms-border: #e5e7eb;
+  --wms-bg: #f6f7f9;
+  --wms-panel: #ffffff;
+
+  --el-color-primary: #2563eb;
+  --el-color-success: #16a34a;
+  --el-color-warning: #d97706;
+  --el-color-danger: #dc2626;
+  --el-border-radius-base: 4px;
+  --el-font-size-base: 13px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  color: var(--wms-text);
+  background: var(--wms-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--wms-primary);
+  text-decoration: none;
+}
+
+/* 页面通用骨架：标题 + 工具条 + 内容区，统一 12px 间距 */
+.wms-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  min-height: 100%;
+}
+
+.wms-panel {
+  background: var(--wms-panel);
+  border: 1px solid var(--wms-border);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.wms-page-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  margin: 0;
+}
+
+.wms-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wms-toolbar-right {
+  margin-left: auto;
+}
+
+.wms-muted {
+  color: var(--wms-text-secondary);
+  font-size: 12px;
+  line-height: 20px;
+}

@@ -1,0 +1,92 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.base.Save;
+import com.itxinfei.wms.common.base.Update;
+import com.itxinfei.wms.dto.WarehouseDTO;
+import com.itxinfei.wms.entity.WarehouseEntity;
+import com.itxinfei.wms.service.WarehouseService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 仓库
+ */
+@Slf4j
+@RestController
+@RequestMapping("/warehouse")
+@Tag(name = "仓库")
+public class WarehouseController extends BaseController {
+
+    private final WarehouseService warehouseService;
+
+    public WarehouseController(WarehouseService warehouseService) {
+        this.warehouseService = warehouseService;
+    }
+
+    @Operation(summary = "分页查询仓库")
+    @GetMapping("/page")
+    public R<IPage<WarehouseEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<WarehouseEntity> page = getPage();
+        IPage<WarehouseEntity> result = warehouseService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "不分页查询仓库")
+    @GetMapping("/list")
+    public R<List<WarehouseEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(warehouseService.list(data));
+    }
+
+    @Operation(summary = "仓库详情")
+    @GetMapping("/{id}")
+    public R<WarehouseEntity> get(@PathVariable Long id) {
+        return success(warehouseService.getById(id));
+    }
+
+    @Operation(summary = "新增仓库")
+    @PostMapping
+    public R<WarehouseEntity> save(@RequestBody @Validated(Save.class) WarehouseDTO data) {
+        if (data.getStatus() == null) {
+            data.setStatus(1);
+        }
+        if (data.getIncludedNum() == null) {
+            data.setIncludedNum(0);
+        }
+        warehouseService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改仓库")
+    @PutMapping
+    public R<Void> update(@RequestBody @Validated(Update.class) WarehouseDTO data) {
+        warehouseService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除仓库")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Long id) {
+        warehouseService.removeById(id);
+        return success();
+    }
+}

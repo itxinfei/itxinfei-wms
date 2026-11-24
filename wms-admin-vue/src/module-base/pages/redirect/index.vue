@@ -1,20 +1,25 @@
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator'
+<template>
+  <div v-loading="true" class="redirect" />
+</template>
 
-@Component({
-  name: 'Redirect'
+<script setup lang="ts">
+import { onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+defineOptions({ name: 'Redirect' })
+
+const route = useRoute()
+const router = useRouter()
+
+onMounted(() => {
+  const path = (route.params.path as string) || '/'
+  const query = route.query
+  router.replace({ path: `/${path}`, query })
 })
-export default class extends Vue {
-  created() {
-    const { params, query } = this.$route
-    const { path } = params
-    this.$router.replace({ path: '/' + path, query }).catch(err => {
-      console.warn(err)
-    })
-  }
-
-  render() {
-    // Avoid warning for missing template
-  }
-}
 </script>
+
+<style scoped>
+.redirect {
+  height: 100%;
+}
+</style>

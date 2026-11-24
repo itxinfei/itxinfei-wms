@@ -1,151 +1,223 @@
 <template>
-  <div :class="classObj" class="app-wrapper">
-    <sidebar class="sidebar-container" />
-    <div :class="{hasTagsView: showTagsView}" class="main-container">
-      <div :class="{'fixed-header': fixedHeader}">
-        <tags-view v-if="showTagsView" />
+  <div class="layout">
+    <aside class="layout-aside">
+      <div class="layout-logo">
+        <span class="logo-mark">心</span>
+        <span class="logo-text">心飞 WMS</span>
       </div>
-      <app-main />
+      <el-menu :default-active="activeMenu" class="layout-menu" router>
+        <el-menu-item v-for="menu in menus" :key="menu.path" :index="menu.path">
+          <el-icon v-if="menu.icon"><component :is="menu.icon" /></el-icon>
+          <span>{{ menu.title }}</span>
+        </el-menu-item>      </el-menu>
+    </aside>
+
+    <div class="layout-main">
+      <header class="layout-header">
+        <div class="header-left">
+          <el-icon class="collapse-btn" @click="AppModule.ToggleSideBar()">
+            <Fold />
+          </el-icon>
+          <el-breadcrumb separator="/">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item v-if="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
+          </el-breadcrumb>
+        </div>
+        <div class="header-right">
+          <el-tag v-if="UserModule.tenantName" type="info" effect="plain" size="small">
+            租户：{{ UserModule.tenantName }}
+          </el-tag>
+          <el-dropdown trigger="click" @command="handleCommand">
+            <span class="user-entry">
+              <el-avatar :size="24" class="user-avatar">{{ avatarText }}</el-avatar>
+              <span class="user-name">{{ UserModule.name || '未登录' }}</span>
+              <el-icon><ArrowDown /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+      </header>
+
+      <main class="layout-content">
+        <router-view />
+      </main>
     </div>
   </div>
 </template>
 
-<script lang="ts">
-import { Component } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
-import { DeviceType } from '@/store/modules/app'
-import { SettingsModule } from '@/store/modules/settings'
-import { AppMain, Sidebar, TagsView } from './components'
-import RightPanel from '@/components/RightPanel/index.vue'
-import ResizeMixin from './mixin/resize'
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, type Component } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import * as ElIcons from '@element-plus/icons-vue'
+import { ArrowDown, Fold } from '@element-plus/icons-vue'
+import { UserModule } from '@/store/modules/user'
+import { AppModule, DeviceType } from '@/store/modules/app'
 
-@Component({
-  name: 'Layout',
-  components: {
-    AppMain,
-    RightPanel,
-    Sidebar,
-    TagsView
-  }
+const iconMap = ElIcons as unknown as Record<string, Component>
+
+defineOptions({ name: 'Layout' })
+
+const route = useRoute()
+const router = useRouter()
+
+const activeMenu = computed(() => route.path)
+
+const menus = computed(() => {
+  return router
+    .getRoutes()
+    .filter(r => r.meta && r.meta.title && !r.meta.hidden && r.path.startsWith('/'))
+    .map(r => ({
+      path: r.path,
+      title: r.meta.title as string,
+      icon: iconMap[(r.meta.icon as string) || ''] || null
+    }))
 })
-export default class extends mixins(ResizeMixin) {
-  get classObj() {
-    return {
-      hideSidebar: !this.sidebar.opened,
-      openSidebar: this.sidebar.opened,
-      withoutAnimation: this.sidebar.withoutAnimation,
-      mobile: this.device === DeviceType.Mobile
-    }
-  }
 
-  get showTagsView() {
-    return SettingsModule.showTagsView
-  }
+const currentTitle = computed(() => (route.meta.title as string) || '')
 
-  get fixedHeader() {
-    return SettingsModule.fixedHeader
+const avatarText = computed(() => (UserModule.name || 'U').slice(0, 1))
+
+function handleCommand(command: string) {
+  if (command === 'logout') {
+    UserModule.LogOut().finally(() => router.push('/login'))
   }
 }
+
+function resizeHandler() {
+  AppModule.ToggleDevice(window.innerWidth < 992 ? DeviceType.Mobile : DeviceType.Desktop)
+  if (window.innerWidth < 992) {
+    AppModule.CloseSideBar()
+  }
+}
+
+onMounted(() => {
+  resizeHandler()
+  window.addEventListener('resize', resizeHandler)
+})
+
+onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 </script>
 
-<style lang="scss" scoped>
-.app-wrapper {
-  @include clearfix;
-  position: relative;
+<style scoped>
+.layout {
+  display: flex;
   height: 100%;
-  width: 100%;
 }
 
-.drawer-bg {
-  background: #000;
-  opacity: 0.3;
-  width: 100%;
-  top: 0;
-  height: 100%;
-  position: absolute;
-  z-index: 999;
-}
-
-.main-container {
-  min-height: 100%;
-  transition: margin-left 0.28s;
-  margin-left: $sideBarWidth;
-  position: relative;
-  background-color: #FDFAFA;
-  }
-
-.sidebar-container {
-  transition: width 0.28s;
-  width: $sideBarWidth !important;
-  height: 100%;
-  position: fixed;
-  font-size: 0px;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1001;
-  overflow: hidden;
-
+.layout-aside {
+  width: 208px;
+  flex: 0 0 208px;
   background: #ffffff;
-  box-shadow: 2px 0px 6px 0px rgba(144, 142, 142, 0.13);
+  border-right: 1px solid var(--wms-border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.2s;
 }
 
-.fixed-header {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 9;
-  width: calc(100% - #{$sideBarWidth});
-  transition: width 0.28s;
+.layout-logo {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--wms-border);
 }
 
-.hideSidebar {
-  .main-container {
-    margin-left: 54px;
-  }
-
-  .sidebar-container {
-    width: 54px !important;
-  }
-
-  .fixed-header {
-    width: calc(100% - 54px);
-  }
+.logo-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--wms-primary);
+  color: #fff;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* for mobile response 适配移动端 */
-.mobile {
-  .main-container {
-    margin-left: 0px;
-  }
-
-  .sidebar-container {
-    transition: transform 0.28s;
-    width: $sideBarWidth !important;
-  }
-
-  &.openSidebar {
-    position: fixed;
-    top: 0;
-  }
-
-  &.hideSidebar {
-    .sidebar-container {
-      pointer-events: none;
-      transition-duration: 0.3s;
-      transform: translate3d(-$sideBarWidth, 0, 0);
-    }
-  }
-
-  .fixed-header {
-    width: 100%;
-  }
+.logo-text {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
 
-.withoutAnimation {
-  .main-container,
-  .sidebar-container {
-    transition: none;
+.layout-menu {
+  border-right: none;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.layout-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.layout-header {
+  height: 56px;
+  flex: 0 0 56px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--wms-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  gap: 12px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.collapse-btn {
+  cursor: pointer;
+  color: var(--wms-text-secondary);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.user-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  outline: none;
+}
+
+.user-avatar {
+  background: var(--wms-primary-light);
+  color: var(--wms-primary);
+  font-size: 12px;
+}
+
+.user-name {
+  font-size: 13px;
+  color: var(--wms-text);
+}
+
+.layout-content {
+  flex: 1;
+  overflow: auto;
+  background: var(--wms-bg);
+}
+
+@media (max-width: 992px) {
+  .layout-aside {
+    width: 0;
+    flex: 0 0 0;
+    border-right: none;
   }
 }
 </style>

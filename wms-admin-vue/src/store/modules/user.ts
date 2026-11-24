@@ -1,16 +1,8 @@
-import {
-  VuexModule,
-  Module,
-  Action,
-  Mutation,
-  getModule
-} from 'vuex-module-decorators'
+import { reactive } from 'vue'
 import { getUserInfo, login, logout } from '@/api/users'
-import { getToken, setToken, removeToken } from '@/utils/cookies'
-import router, { resetRouter } from '@/router'
+import { getToken, removeToken, setToken } from '@/utils/cookies'
 import { PermissionModule } from './permission'
 import { TagsViewModule } from './tags-view'
-import store from '@/store'
 
 export interface IUserState {
   token: string
@@ -20,55 +12,52 @@ export interface IUserState {
   roles: string[]
   email: string
   tenantName: string
+  tenantCode: string
 }
 
-@Module({ dynamic: true, store, name: 'user' })
-class User extends VuexModule implements IUserState {
-  public token = getToken() || ''
-  public name = ''
-  public avatar = ''
-  public introduction = ''
-  public roles: string[] = []
-  public email = ''
-  public tenantName = ''
+const state = reactive<IUserState>({
+  token: getToken() || '',
+  name: '',
+  avatar: '',
+  introduction: '',
+  roles: [],
+  email: '',
+  tenantName: '',
+  tenantCode: ''
+})
 
-  @Mutation
-  private SET_TOKEN(token: string) {
-    this.token = token
-  }
+export const UserModule = {
+  get token() {
+    return state.token
+  },
+  get name() {
+    return state.name
+  },
+  get avatar() {
+    return state.avatar
+  },
+  get introduction() {
+    return state.introduction
+  },
+  get roles() {
+    return state.roles
+  },
+  get email() {
+    return state.email
+  },
+  get tenantName() {
+    return state.tenantName
+  },
+  get tenantCode() {
+    return state.tenantCode
+  },
+  Logout() {
+    state.token = ''
+    state.name = ''
+    state.roles = []
+  },
 
-  @Mutation
-  private SET_NAME(name: string) {
-    this.name = name
-  }
-
-  @Mutation
-  private SET_AVATAR(avatar: string) {
-    this.avatar = avatar
-  }
-
-  @Mutation
-  private SET_INTRODUCTION(introduction: string) {
-    this.introduction = introduction
-  }
-
-  @Mutation
-  private SET_ROLES(roles: string[]) {
-    this.roles = roles
-  }
-
-  @Mutation
-  private SET_EMAIL(email: string) {
-    this.email = email
-  }
-
-  @Mutation
-  private SET_TENANT_NAME(tenantName: string) {
-    this.tenantName = tenantName
-  }
-
-  @Action
-  public async Login(userInfo: { user: string, pwd: string, tenantCode: string }) {
+  async Login(userInfo: { user: string; pwd: string; tenantCode: string }) {
     const { data } = await login({
       user: userInfo.user.trim(),
       pwd: userInfo.pwd,
@@ -76,73 +65,69 @@ class User extends VuexModule implements IUserState {
       loginType: 'pc'
     })
     if (!data || !data.token) {
-      throw Error('登录失败：未返回 token')
+      throw new Error('登录失败：未返回 token')
     }
     setToken(data.token)
-    this.SET_TOKEN(data.token)
-  }
+    state.token = data.token
+    if (data.user) {
+      this.applyUser(data.user)
+    }
+  },
 
-  @Action
-  public SetRoles(roles: string[]) {
-    this.SET_ROLES(roles)
-  }
+  SetRoles(roles: string[]) {
+    state.roles = roles
+  },
 
-  @Action
-  public ResetToken() {
+  ResetToken() {
     removeToken()
-    this.SET_TOKEN('')
-    this.SET_ROLES([])
-  }
+    state.token = ''
+    state.roles = []
+  },
 
-  @Action
-  public async GetUserInfo() {
-    if (this.token === '') {
-      throw Error('GetUserInfo: token is undefined!')
+  async GetUserInfo() {
+    if (state.token === '') {
+      throw new Error('GetUserInfo: token is undefined!')
     }
-    const { data } = await getUserInfo({
-      /* Your params here */
-    })
-    if (!data) {
-      throw Error('Verification failed, please Login again.')
+    const { data } = await getUserInfo({})
+    if (!data || !data.user) {
+      throw new Error('Verification failed, please Login again.')
     }
-    const { roles, name, avatar, introduction, email } = data.user
-    // roles must be a non-empty array
+    const { roles } = data.user
     if (!roles || roles.length <= 0) {
-      throw Error('GetUserInfo: roles must be a non-null array!')
+      throw new Error('GetUserInfo: roles must be a non-null array!')
     }
-    this.SET_ROLES(roles)
-    this.SET_NAME(name)
-    this.SET_AVATAR(avatar)
-    this.SET_INTRODUCTION(introduction)
-    this.SET_EMAIL(email)
-    this.SET_TENANT_NAME(data.user.tenantName || '')
-  }
+    this.applyUser(data.user)
+  },
 
-  @Action
-  public async ChangeRoles(role: string) {
-    // 后端按用户角色下发权限，切换角色只能由服务端决定，这里仅重新拉取
+  applyUser(user: any) {
+    state.roles = user.roles || []
+    state.name = user.name || ''
+    state.avatar = user.avatar || ''
+    state.introduction = user.introduction || ''
+    state.email = user.email || ''
+    state.tenantName = user.tenantName || ''
+    state.tenantCode = user.tenantCode || ''
+  },
+
+  async ChangeRoles() {
     await this.GetUserInfo()
-    resetRouter()
-    PermissionModule.GenerateRoutes(this.roles)
-    router.addRoutes(PermissionModule.dynamicRoutes)
+    PermissionModule.GenerateRoutes(state.roles)
     TagsViewModule.delAllViews()
-  }
+  },
 
-  @Action
-  public async LogOut() {
+  async LogOut() {
     try {
-      if (this.token !== '') {
+      if (state.token !== '') {
         await logout()
       }
     } catch (e) {
-      // 服务端已失效时忽略
+      // 服务端会话已失效时忽略
     }
     removeToken()
-    resetRouter()
     TagsViewModule.delAllViews()
-    this.SET_TOKEN('')
-    this.SET_ROLES([])
+    state.token = ''
+    state.roles = []
   }
 }
 
-export const UserModule = getModule(User)
+export default state

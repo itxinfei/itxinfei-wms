@@ -1,6 +1,4 @@
-import { VuexModule, Module, Mutation, Action, getModule } from 'vuex-module-decorators'
-import store from '@/store'
-import elementVariables from '@/styles/element-variables.scss'
+import { reactive } from 'vue'
 import defaultSettings from '@/settings'
 
 export interface ISettingsState {
@@ -12,27 +10,40 @@ export interface ISettingsState {
   sidebarTextTheme: boolean
 }
 
-@Module({ dynamic: true, store, name: 'settings' })
-class Settings extends VuexModule implements ISettingsState {
-  public theme = elementVariables.theme
-  public fixedHeader = defaultSettings.fixedHeader
-  public showSettings = defaultSettings.showSettings
-  public showTagsView = defaultSettings.showTagsView
-  public showSidebarLogo = defaultSettings.showSidebarLogo
-  public sidebarTextTheme = defaultSettings.sidebarTextTheme
+const state = reactive<ISettingsState>({
+  theme: '#2563eb',
+  fixedHeader: defaultSettings.fixedHeader,
+  showSettings: defaultSettings.showSettings,
+  showTagsView: defaultSettings.showTagsView,
+  showSidebarLogo: defaultSettings.showSidebarLogo,
+  sidebarTextTheme: defaultSettings.sidebarTextTheme
+})
 
-  @Mutation
-  private CHANGE_SETTING(payload: { key: string, value: any }) {
+export const SettingsModule = {
+  get theme() {
+    return state.theme
+  },
+  get fixedHeader() {
+    return state.fixedHeader
+  },
+  get showSettings() {
+    return state.showSettings
+  },
+  get showTagsView() {
+    return state.showTagsView
+  },
+  get showSidebarLogo() {
+    return state.showSidebarLogo
+  },
+  get sidebarTextTheme() {
+    return state.sidebarTextTheme
+  },
+  ChangeSetting(payload: { key: keyof ISettingsState; value: any }) {
     const { key, value } = payload
-    if (Object.prototype.hasOwnProperty.call(this, key)) {
-      (this as any)[key] = value
+    if (Object.prototype.hasOwnProperty.call(state, key)) {
+      (state as any)[key] = value
     }
-  }
-
-  @Action
-  public ChangeSetting(payload: { key: string, value: any}) {
-    this.CHANGE_SETTING(payload)
   }
 }
 
-export const SettingsModule = getModule(Settings)
+export default state

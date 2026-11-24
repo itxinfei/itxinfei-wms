@@ -11,7 +11,7 @@
 | 前端 `wms-admin-vue` | Vue2 + TS + Element UI（vue-element-admin 改造）。101 个 `.vue`，基础信息／商务／库内／入库／出库 5 个模块 UI 齐全，`module-*/api` 下 25 个接口文件已写完 |
 | 前端登录 | 假登录。`store/modules/user.ts` 里硬编码一枚 JWT，`Login()` 不调后端，`GetUserInfo()` 调 `/users/info` 但后端没有这个接口 |
 | 后端 | 5 个 Maven 模块，Spring Boot 2.2.2 + Spring Cloud Hoxton + Nacos + Undertow。实际只有 `GET /warehouse/page`、`POST /warehouse` 两条接口，`wms-biz-server` 一个 Controller 都没有 |
-| 依赖 | `com.itheima:pd-tools-*` 全部来自 `http://repo.itheima.net`，该地址现在 502，本机 `.m2` 无缓存 → `mvn` 必挂 |
+| 依赖 | `com.itxinfei:pd-tools-*` 全部来自 `http://repo.itheima.net`，该地址现在 502，本机 `.m2` 无缓存 → `mvn` 必挂 |
 | 运行环境 | JDK 25.0.3 / Maven 3.9.16 / Node 22.23.2；pom 里 `java.version=1.8`、Spring Boot 2.2.2 |
 | 数据库 | `docs/wms.sql` 只有 `wms_warehouse` 一张表，其余全缺 |
 | 接口契约 | 前端已按 `/area`、`/location`、`/goods`、`/goodsType`、`/owner`、`/carrier`、`/receipt`、`/receiving`、`/grounding`、`/outbound`、`/picking`、`/handover`、`/check`、`/checkTask`、`/increaseDecrease`、`/stock`、`/stockRecord`、`/home` 这些前缀写好请求，后端需要按这份契约补齐 |
@@ -29,12 +29,13 @@
 | [07-非功能需求与验收.md](07-非功能需求与验收.md) | 性能容量、安全、可观测、兼容性、DoD 验收清单 | 全员 |
 | [08-数据库演进checklist.md](08-数据库演进checklist.md) | 目标表清单、分批迁移步骤、租户改造 checklist、回滚 | 后端 |
 | [09-M1改造记录.md](09-M1改造记录.md) | M1 实际改动清单、编译/启动/联调结果、中间件版本问题与待办 | 全员 |
+| [10-前端Vue3迁移方案.md](10-前端Vue3迁移方案.md) | Vue2→Vue3 原地升级：构建链、核心层、新 UI 基线、批次计划、清理清单 | 前端 |
 
 ## 三、技术决策（ADR）
 
 | 编号 | 决策 | 理由 | 代价 / 风险 |
 | --- | --- | --- | --- |
-| ADR-01 | 认证授权用 **sa-token 1.46.0**，pd-tools 只替代「认证 + 用户 + JWT」这部分，其余（`R` 统一响应、`BaseController`、`Entity` 基类、分页、XSS、异常、Dozer）改为自研精简 common 模块，不再引任何 `com.itheima` 包 | pd-tools 私服已 502，本地无缓存；其 `javax.servlet` + JWT 体系与 Boot3 不兼容；sa-token 的注解鉴权、Redis 持久化、多端登录正好覆盖需求 | 要自己写约 300 行基础层，接口语义需与前端现有约定（`current/size/ascs/descs`、`like_` 前缀查询）保持一致 |
+| ADR-01 | 认证授权用 **sa-token 1.46.0**，pd-tools 只替代「认证 + 用户 + JWT」这部分，其余（`R` 统一响应、`BaseController`、`Entity` 基类、分页、XSS、异常、Dozer）改为自研精简 common 模块，不再引任何 `com.itxinfei` 包 | pd-tools 私服已 502，本地无缓存；其 `javax.servlet` + JWT 体系与 Boot3 不兼容；sa-token 的注解鉴权、Redis 持久化、多端登录正好覆盖需求 | 要自己写约 300 行基础层，接口语义需与前端现有约定（`current/size/ascs/descs`、`like_` 前缀查询）保持一致 |
 | ADR-02 | **Nacos 延后**。一期每个服务一份 `application.yml` + 环境变量本地配置，配置项收敛到 `@ConfigurationProperties`；部署阶段再挂配置中心 | 本机没装 Nacos，装 Nacos + 导配置的成本大于收益；配置集中化后迁 Nacos 只是换数据源 | 多环境靠文件管理，上线前必须补配置中心或 K8s ConfigMap，否则改配置要重启 |
 | ADR-03 | 运行 **JDK 25 + Spring Boot 4.2.0**（Spring Framework 7.1 / Security 7.2 / Tomcat 11 / Jackson 3），`maven.compiler.release=21` 编译 | 本机就是 JDK 25；Boot 4 是当前最新稳定线，sa-token／springdoc／MyBatis-Plus 都有对应的 boot4 适配包 | Boot 4 去掉了 `spring-boot-starter-aop`、默认不再自动装配 `CacheManager`、HTTP 层从 Jackson 2 切到 Jackson 3；sa-token 内部仍用 Jackson 2（不冲突），升级时要逐项回归 |
 | ADR-04 | 多租户用 **共享库 + `tenant_id` 行级隔离**（MyBatis-Plus `TenantLineInnerInterceptor`），租户上下文用自研 `TenantContext`，不用 sa-token 的「多账号体系」冒充租户 | 单库便于报表与运维；插件可覆盖绝大多数 CRUD SQL | 所有业务表要加 `tenant_id` 并前置索引；原生 SQL／手写 XML 必须显式带租户条件 |
@@ -80,5 +81,6 @@
 | 日期 | 版本 | 变更 |
 | --- | --- | --- |
 | 2026-11-24 | v0.1 | 首版：确立 5 条 ADR、P0–P2 优先级、4 个里程碑、8 份子文档 |
+| 2026-11-24 | v0.4 | 后端包名 `com.itheima.wms` → `com.itxinfei.wms` 全量迁移（含 mapper XML namespace、Maven groupId）；前端原地升级到 Vue3.5 + Vite7 + Element Plus，构建链/核心层/登录/布局/工作台完成并 build 通过；新增 10 前端迁移方案 |
 | 2026-11-24 | v0.3 | 技术栈对齐最新：Spring Boot **4.2.0**、MyBatis-Plus 3.5.18.1（boot4 starter）、sa-token 1.46.0（boot4 starter + redis-jackson）、springdoc 3.2.1；Boot 4 下移除 `spring-boot-starter-aop` 与 `@EnableCaching`；中间件要求 Redis ≥ 6（本机 6379 为 3.0.504，登录会报 `ERR syntax error`） |
 | 2026-11-24 | v0.2 | M1 改造完成：sa-token 登录链路、tenant_id 行级隔离、前端登录去假 token；新增 09 改造记录；补充中间件版本要求 |

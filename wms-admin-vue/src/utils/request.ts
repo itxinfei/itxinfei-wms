@@ -1,5 +1,5 @@
-import axios, { AxiosRequestConfig, Method } from 'axios'
-import { Message, MessageBox } from 'element-ui'
+import axios, { type AxiosRequestConfig, type Method } from 'axios'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { UserModule } from '@/store/modules/user'
 
 const request = axios.create({
@@ -7,70 +7,69 @@ const request = axios.create({
   timeout: 15000
 })
 
-// Request interceptors
 request.interceptors.request.use(
   config => {
-    // Add X-Access-Token header to every request, you can add other custom headers here
     if (UserModule.token) {
       config.headers.Authorization = `Bearer ${UserModule.token}`
     }
     return config
   },
-  error => {
-    Promise.reject(error)
-  }
+  error => Promise.reject(error)
 )
 
-// Response interceptors
+let reloginShowing = false
+
 request.interceptors.response.use(
   response => {
-    const status = response.status
+    // 后端约定：业务失败也是 HTTP 200 + code≠200
     const res = response.data
-    if (status !== 200) {
-      Message({
-        message: res.message || 'Error',
-        type: 'error',
-        duration: 5 * 1000
-      })
-      if (res.code === 401 || res.code === 402 || res.code === 403) {
-        MessageBox.confirm('需要重新登录系统!', '登出', {
-          confirmButtonText: '重新登录',
-          cancelButtonText: '取消',
-          type: 'warning'
-        }).then(() => {
-          UserModule.ResetToken()
-          location.reload() // To prevent bugs from vue-router
-        })
+    if (res && typeof res.code === 'number' && res.code !== 200) {
+      if (res.code === 401) {
+        handleRelogin()
+        return Promise.reject(new Error(res.message || '登录已失效'))
       }
-      return Promise.reject(new Error(res.message || 'Error'))
-    } else {
-      return response.data
+      ElMessage({ message: res.message || '操作失败', type: 'error', duration: 3000 })
+      return Promise.reject(new Error(res.message || '操作失败'))
     }
+    return res
   },
   error => {
     const status = error.response ? error.response.status : 0
-    const res = (error.response && error.response.data) || {}
     if (status === 401) {
-      MessageBox.confirm('登录状态已失效，请重新登录', '提示', {
-        confirmButtonText: '重新登录',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }).then(() => {
-        UserModule.ResetToken()
-        location.reload()
-      }).catch(() => {
-        // 用户取消，停留在当前页
-      })
+      handleRelogin()
       return Promise.reject(error)
     }
-    Message({
-      message: res.message || error.message,
+    const res = (error.response && error.response.data) || {}
+    ElMessage({
+      message: res.message || error.message || '网络异常',
       type: 'error',
-      duration: 5 * 1000
+      duration: 3000
     })
     return Promise.reject(error)
   }
 )
+
+function handleRelogin() {
+  if (reloginShowing) {
+    return
+  }
+  reloginShowing = true
+  ElMessageBox.confirm('登录状态已失效，请重新登录', '提示', {
+    confirmButtonText: '重新登录',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+    .then(() => {
+      UserModule.ResetToken()
+      location.reload()
+    })
+    .catch(() => {
+      /* 用户取消则停留在当前页 */
+    })
+    .finally(() => {
+      reloginShowing = false
+    })
+}
 
 export const createAPI = (
   url: string,
@@ -78,39 +77,23 @@ export const createAPI = (
   params: any = undefined,
   data: any = undefined
 ) => {
-  const config: AxiosRequestConfig = {}
-  config.url = url
-  config.method = method
+  const config: AxiosRequestConfig = { url, method }
   if (params !== undefined) {
     config.params = params
   }
   if (method !== 'get' && data !== undefined) {
     config.data = data
   }
-
   return request(config)
 }
 
 export const createFormAPI = (url: string, method: Method, data: any) => {
-  const config: AxiosRequestConfig = {}
-  config.url = url
-  config.method = method
-  config.data = data
-  config.headers = {
-    'Cache-Control': 'no-cache',
-    // 'Content-Type': 'application/x-www-form-urlencoded'
-    'Content-Type': 'multipart/form-data'
+  const config: AxiosRequestConfig = {
+    url,
+    method,
+    data,
+    headers: { 'Content-Type': 'multipart/form-data' }
   }
-  // config.responseType = 'json'
-  // config.transformRequest = [
-  //   function(data) {
-  //     let ret = ''
-  //     for (let it in data) {
-  //       ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-  //     }
-  //     return ret
-  //   }
-  // ]
   return request(config)
 }
 

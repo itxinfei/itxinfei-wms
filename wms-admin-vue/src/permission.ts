@@ -1,30 +1,41 @@
-import router from './router'
+import router from '@/router'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
-import { Route } from 'vue-router'
 import { UserModule } from '@/store/modules/user'
-import { PermissionModule } from './store/modules/permission'
+import { PermissionModule } from '@/store/modules/permission'
+
 NProgress.configure({ showSpinner: false })
 
 const whiteList = ['/login']
 
-const roles: string[] = []
-PermissionModule.GenerateRoutes(roles)
-router.addRoutes(PermissionModule.dynamicRoutes)
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, _from, next) => {
   NProgress.start()
+
   if (UserModule.token) {
+    if (to.path === '/login') {
+      next({ path: '/' })
+      return
+    }
+    if (!UserModule.name) {
+      try {
+        await UserModule.GetUserInfo()
+        PermissionModule.GenerateRoutes(UserModule.roles)
+      } catch (e) {
+        UserModule.ResetToken()
+        next(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
+        return
+      }
+    }
+    next()
+  } else if (whiteList.includes(to.path)) {
     next()
   } else {
-    if (whiteList.indexOf(to.path) !== -1) {
-      next()
-    } else {
-      next(`/login?redirect=${to.path}`)
-    }
+    next(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
   }
 })
 
-router.afterEach((to: Route) => {
+router.afterEach(to => {
   NProgress.done()
-  document.title = to.meta.title
+  const title = to.meta.title
+  document.title = title ? `${title} - 心飞 WMS` : '心飞 WMS'
 })

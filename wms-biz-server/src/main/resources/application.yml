@@ -58,4 +58,4 @@ security:
 logging:
   level:
     root: info
-    com.itheima.wms: debug
+    com.itxinfei.wms: debug

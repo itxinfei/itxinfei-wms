@@ -1,275 +1,220 @@
 <template>
-  <div class="divLogin">
-    <div class="divContent">
-      <div class="divLeft">
-        <div class="divTitle">
-          <img src="@/assets/login/title.png" />
-        </div>
-        <el-form
-          :model="loginData"
-          :rules="rules"
-          ref="ruleForm"
-          @submit.native.prevent
-        >
-          <el-form-item prop="tenantCode">
-            <div class="divTenant">
-              <el-input
-                v-model="loginData.tenantCode"
-                placeholder="租户编码，默认 default"
-              ></el-input>
-            </div>
+  <div class="login-page">
+    <div class="login-card">
+      <aside class="login-brand">
+        <div class="brand-mark">心</div>
+        <h1 class="brand-title">心飞 WMS</h1>
+        <p class="brand-desc">仓储管理系统 · 多租户 · 移动 PDA</p>
+        <ul class="brand-points">
+          <li>仓库 / 库区 / 库位一体化管理</li>
+          <li>入库、出库、盘点全流程可追溯</li>
+          <li>AI 智能体与 IOT 设备监控</li>
+        </ul>
+      </aside>
+
+      <section class="login-form">
+        <h2 class="form-title">登录</h2>
+        <p class="form-subtitle">请使用租户编码 + 账号密码登录</p>
+
+        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
+          <el-form-item label="租户编码" prop="tenantCode">
+            <el-input v-model="form.tenantCode" placeholder="默认 default" clearable />
           </el-form-item>
-          <el-form-item prop="user">
-            <div class="divUser">
-              <div class="divImg"><img src="@/assets/login/mobile.png" /></div>
-              <div class="divInput">
-                <el-input
-                  v-model="loginData.user"
-                  ref="username"
-                  placeholder="请输入内容"
-                ></el-input>
-              </div>
-            </div>
+          <el-form-item label="登录名" prop="user">
+            <el-input v-model="form.user" placeholder="请输入登录名" clearable>
+              <template #prefix><el-icon><User /></el-icon></template>
+            </el-input>
           </el-form-item>
-          <el-form-item prop="pwd">
-            <div class="divPwd">
-              <div class="divImg"><img src="@/assets/login/pwd.png" /></div>
-              <div class="divInput">
-                <el-input
-                  v-model="loginData.pwd"
-                  ref="password"
-                  placeholder="请输入密码"
-                  show-password
-                  @keyup.enter.native="handleLogin"
-                ></el-input>
-              </div>
-            </div>
+          <el-form-item label="密码" prop="pwd">
+            <el-input
+              v-model="form.pwd"
+              type="password"
+              show-password
+              placeholder="请输入密码"
+              @keyup.enter="handleLogin"
+            >
+              <template #prefix><el-icon><Lock /></el-icon></template>
+            </el-input>
           </el-form-item>
+          <el-checkbox v-model="remember" class="remember">记住租户编码</el-checkbox>
         </el-form>
-        <div class="divCheckBox">
-          <el-checkbox v-model="checked">记住密码</el-checkbox>
-        </div>
-        <div class="divBtnLogin">
-          <el-button :loading="loading" @click.native.prevent="handleLogin"
-            >立即登录</el-button
-          >
-        </div>
-        <div class="gentleReminder">
-            仅用于IT培训教学使用，为保障您的个人信息安全，请勿向平台录入任何个人敏感信息（如手机号、身份证号等）！
-        </div>
-      </div>
-      <div class="divRight"></div>
+
+        <el-button type="primary" class="login-btn" :loading="loading" @click="handleLogin">
+          立即登录
+        </el-button>
+        <p class="login-tip">开发环境默认账号：admin / 123456</p>
+      </section>
     </div>
   </div>
 </template>
-<script lang="ts">
-import { Input } from 'element-ui'
-import { Vue, Component, Watch } from 'vue-property-decorator'
-import { Dictionary, Route } from 'vue-router/types/router'
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import type { FormInstance, FormRules } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import { Lock, User } from '@element-plus/icons-vue'
 import { UserModule } from '@/store/modules/user'
-import { validateLoginPwd, validateLoginUser } from '@/utils/validate'
-import { ElForm } from 'element-ui/types/form'
 
-// 这个是必须的，去掉双向绑定就会失效
-@Component({
-  name: 'Login'
+defineOptions({ name: 'Login' })
+
+const REMEMBER_KEY = 'xfwms_tenant_code'
+
+const router = useRouter()
+const route = useRoute()
+const formRef = ref<FormInstance>()
+const loading = ref(false)
+const remember = ref(true)
+
+const form = reactive({
+  tenantCode: localStorage.getItem(REMEMBER_KEY) || 'default',
+  user: 'admin',
+  pwd: '123456'
 })
-export default class extends Vue {
-  private checked = false
-  private otherQuery: Dictionary<string> = {}
-  private redirect?: string
-  private loading = false
 
-  private loginData = {
-    tenantCode: 'default',
-    user: 'admin',
-    pwd: '123456'
+const rules: FormRules = {
+  tenantCode: [{ required: true, message: '请输入租户编码', trigger: 'blur' }],
+  user: [{ required: true, message: '请输入登录名', trigger: 'blur' }],
+  pwd: [{ required: true, message: '请输入密码', trigger: 'blur' }]
+}
+
+onMounted(() => {
+  formRef.value?.clearValidate()
+})
+
+async function handleLogin() {
+  if (!formRef.value) {
+    return
   }
-
-  private rules = {
-    tenantCode: [
-      { required: true, message: '请输入租户编码', trigger: 'blur' }],
-    user: [
-      { required: true, validator: validateLoginUser, trigger: 'blur' }],
-    pwd: [
-      { required: true, validator: validateLoginPwd, trigger: 'blur' }]
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) {
+    return
   }
-
-  mounted() {
-    if (this.loginData.user === '') {
-      (this.$refs.username as Input).focus()
-    } else if (this.loginData.pwd === '') {
-      (this.$refs.password as Input).focus()
+  loading.value = true
+  try {
+    await UserModule.Login({ user: form.user, pwd: form.pwd, tenantCode: form.tenantCode })
+    if (remember.value) {
+      localStorage.setItem(REMEMBER_KEY, form.tenantCode)
+    } else {
+      localStorage.removeItem(REMEMBER_KEY)
     }
-  }
-
-  @Watch('$route', { immediate: true })
-  private onRouteChange(route: Route) {
-    const query = route.query as Dictionary<string>
-    if (query) {
-      this.redirect = query.redirect
-      this.otherQuery = this.getOtherQuery(query)
-    }
-  }
-
-  private handleLogin() {
-    (this.$refs.ruleForm as ElForm).validate(async(valid:boolean) => {
-      if (valid) {
-        this.loading = true
-        try {
-          await UserModule.Login({
-            user: this.loginData.user,
-            pwd: this.loginData.pwd,
-            tenantCode: this.loginData.tenantCode
-          })
-          this.$router.push({
-            path: this.redirect || '/',
-            query: this.otherQuery
-          })
-        } finally {
-          this.loading = false
-        }
-      } else {
-        return false
-      }
-    })
-  }
-
-  private getOtherQuery(query: Dictionary<string>) {
-    return Object.keys(query).reduce((acc, cur) => {
-      if (cur !== 'redirect') {
-        acc[cur] = query[cur]
-      }
-      return acc
-    }, {} as Dictionary<string>)
+    const redirect = (route.query.redirect as string) || '/'
+    router.push(redirect)
+  } catch (e: any) {
+    ElMessage({ message: e?.message || '登录失败', type: 'error' })
+  } finally {
+    loading.value = false
   }
 }
 </script>
-<style lang="scss">
-.divLogin {
-  .divLeft {
-    .el-input__inner {
-      width: 230px;
-      height: 50px;
-      background-color: #f8f5f5;
-      border-bottom-left-radius: 0;
-      border-top-left-radius: 0;
-    }
+
+<style scoped>
+.login-page {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6f7f9;
+  padding: 24px;
+}
+
+.login-card {
+  width: 880px;
+  min-height: 480px;
+  display: flex;
+  background: #fff;
+  border: 1px solid var(--wms-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.login-brand {
+  width: 400px;
+  background: #0f172a;
+  color: #fff;
+  padding: 48px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
+  background: var(--wms-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.brand-title {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 4px 0 0;
+}
+
+.brand-desc {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.brand-points {
+  margin: 24px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 24px;
+  color: #cbd5e1;
+}
+
+.login-form {
+  flex: 1;
+  padding: 40px 40px 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.form-subtitle {
+  font-size: 12px;
+  color: var(--wms-text-secondary);
+  margin: 4px 0 24px;
+}
+
+.remember {
+  margin-bottom: 12px;
+}
+
+.login-btn {
+  width: 100%;
+  height: 36px;
+}
+
+.login-tip {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--wms-text-secondary);
+}
+
+@media (max-width: 900px) {
+  .login-card {
+    width: 100%;
+    min-height: auto;
+    flex-direction: column;
+  }
+  .login-brand {
+    width: 100%;
+    padding: 24px;
+  }
+  .brand-points {
+    display: none;
   }
 }
-</style>
-<style lang="scss" scoped>
-.divLogin {
-  background: #fdfafa;
-  .divContent {
-    width: 958px;
-    height: 550px;
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    box-shadow: 0 0px 20px #5d5d5d54;
-    background-color: #ffffff;
-    border-radius: 40px;
-    .divLeft {
-      float: left;
-      width: 398px;
-      height: 550px;
-      background: #ffffff;
-      border-radius: 34px 0px 0px 34px;
-      margin: 0 auto;
-      .divTitle {
-        margin-left: 124px;
-        margin-top: 72px;
-        img {
-          width: 150px;
-          height: 64px;
-        }
-      }
-      ::v-deep  .el-form-item__error{
-          margin-left: 110px;
-      }
-      .divUser,
-      .divPwd {
-        margin-left: 59px;
-        width: 280px;
-        height: 50px;
-        .divImg {
-          float: left;
-          width: 50px;
-          height: 50px;
-          background: #eae7e7;
-          border-radius: 8px 0px 0px 8px;
-        }
-        .divInput {
-          float: left;
-        }
-      }
-      .divTenant {
-        margin-top: 40px;
-        margin-left: 59px;
-        width: 280px;
-        height: 50px;
-        .el-input__inner {
-          width: 280px;
-          height: 50px;
-          background-color: #f8f5f5;
-          border-radius: 8px;
-        }
-      }
-      .divUser {
-        margin-top: 22px;
-        img {
-          width: 25px;
-          height: 24px;
-          margin: 12px 13px;
-        }
-      }
-      .divPwd {
-        margin-top: 22px;
-        img {
-          width: 24px;
-          height: 24px;
-          margin: 13px;
-        }
-      }
-      .divCheckBox {
-        margin-top: 22px;
-        margin-left: 60px;
-      }
-      .divBtnLogin {
-        margin-top: 23px;
-        margin-left: 59px;
-        .el-button {
-          width: 280px;
-          height: 50px;
-          background: #ffb200;
-          border-radius: 8px;
-          box-shadow: 0px 2px 9px 1px rgba(255, 178, 0, 0.47);
-          font-size: 16px;
-          font-weight: 600;
-          text-align: center;
-          color: #332929;
-          line-height: 22px;
-        }
-      }
-    }
-    .divRight {
-      float: right;
-      background-image: url(~@/assets/login/contentBg.png);
-      background-position: center;
-      background-repeat: no-repeat;
-      background-size: cover;
-      width: 560px;
-      height: 516px;
-    }
-  }
-}
-.gentleReminder{
-    line-height: 20px;
-    font-size: 14px;
-    color: #FD3333;
-    padding: 20px 60px 0;
-    text-align: justify;
-  }
 </style>

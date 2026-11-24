@@ -1,17 +1,5 @@
-import {
-  VuexModule,
-  Module,
-  Mutation,
-  Action,
-  getModule
-} from 'vuex-module-decorators'
-import {
-  getSidebarStatus,
-  getSize,
-  setSidebarStatus,
-  setSize
-} from '@/utils/cookies'
-import store from '@/store'
+import { reactive } from 'vue'
+import { getSidebarStatus, getSize, setSidebarStatus, setSize } from '@/utils/cookies'
 
 export enum DeviceType {
   Mobile,
@@ -27,64 +15,50 @@ export interface IAppState {
   size: string
 }
 
-@Module({ dynamic: true, store, name: 'app' })
-class App extends VuexModule implements IAppState {
-  public sidebar = {
+const state = reactive<IAppState>({
+  device: DeviceType.Desktop,
+  sidebar: {
     opened: getSidebarStatus() !== 'closed',
     withoutAnimation: false
-  }
+  },
+  size: getSize() || 'default'
+})
 
-  public device = DeviceType.Desktop
-  public size = getSize() || 'medium'
-
-  @Mutation
-  private TOGGLE_SIDEBAR(withoutAnimation: boolean) {
-    this.sidebar.opened = !this.sidebar.opened
-    this.sidebar.withoutAnimation = withoutAnimation
-    if (this.sidebar.opened) {
-      setSidebarStatus('opened')
-    } else {
-      setSidebarStatus('closed')
-    }
-  }
-
-  @Mutation
-  private CLOSE_SIDEBAR(withoutAnimation: boolean) {
-    this.sidebar.opened = false
-    this.sidebar.withoutAnimation = withoutAnimation
+/**
+ * 保持与 Vue2 版本 `AppModule` 相同的调用面（getter + 方法），页面迁移时不用改调用。
+ * 内部用 reactive 单例，不再依赖 Vuex。
+ */
+export const AppModule = {
+  get device() {
+    return state.device
+  },
+  get sidebar() {
+    return state.sidebar
+  },
+  get size() {
+    return state.size
+  },
+  set size(value: string) {
+    state.size = value
+    setSize(value)
+  },
+  ToggleSideBar(withoutAnimation = false) {
+    state.sidebar.opened = !state.sidebar.opened
+    state.sidebar.withoutAnimation = withoutAnimation
+    setSidebarStatus(state.sidebar.opened ? 'opened' : 'closed')
+  },
+  CloseSideBar(withoutAnimation = false) {
+    state.sidebar.opened = false
+    state.sidebar.withoutAnimation = withoutAnimation
     setSidebarStatus('closed')
-  }
-
-  @Mutation
-  private TOGGLE_DEVICE(device: DeviceType) {
-    this.device = device
-  }
-
-  @Mutation
-  private SET_SIZE(size: string) {
-    this.size = size
-    setSize(this.size)
-  }
-
-  @Action
-  public ToggleSideBar(withoutAnimation: boolean) {
-    this.TOGGLE_SIDEBAR(withoutAnimation)
-  }
-
-  @Action
-  public CloseSideBar(withoutAnimation: boolean) {
-    this.CLOSE_SIDEBAR(withoutAnimation)
-  }
-
-  @Action
-  public ToggleDevice(device: DeviceType) {
-    this.TOGGLE_DEVICE(device)
-  }
-
-  @Action
-  public SetSize(size: string) {
-    this.SET_SIZE(size)
+  },
+  ToggleDevice(device: DeviceType) {
+    state.device = device
+  },
+  SetSize(size: string) {
+    state.size = size
+    setSize(size)
   }
 }
 
-export const AppModule = getModule(App)
+export default state

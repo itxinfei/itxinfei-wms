@@ -64,5 +64,5 @@ security:
 logging:
   level:
     root: info
-    com.itheima.wms: debug
-    com.itheima.wms.dao: debug
+    com.itxinfei.wms: debug
+    com.itxinfei.wms.dao: debug

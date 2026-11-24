@@ -1,40 +1,25 @@
-import { VuexModule, Module, Mutation, Action, getModule } from 'vuex-module-decorators'
-import store from '@/store'
+import { reactive } from 'vue'
 
-interface IErrorLog {
+export interface IErrorLog {
   err: Error
   vm: any
   info: string
   url: string
+  time: string
 }
 
-export interface IErrorLogState {
-  logs: IErrorLog[]
-}
+const state = reactive<{ logs: IErrorLog[] }>({ logs: [] })
 
-@Module({ dynamic: true, store, name: 'errorLog' })
-class ErrorLog extends VuexModule implements IErrorLogState {
-  public logs: IErrorLog[] = []
-
-  @Mutation
-  private ADD_ERROR_LOG(log: IErrorLog) {
-    this.logs.push(log)
-  }
-
-  @Mutation
-  private CLEAR_ERROR_LOG() {
-    this.logs.splice(0)
-  }
-
-  @Action
-  public AddErrorLog(log: IErrorLog) {
-    this.ADD_ERROR_LOG(log)
-  }
-
-  @Action
-  public ClearErrorLog() {
-    this.CLEAR_ERROR_LOG()
+export const ErrorLogModule = {
+  get logs() {
+    return state.logs
+  },
+  addErrorLog(log: IErrorLog) {
+    state.logs.push(log)
+  },
+  clearErrorLog() {
+    state.logs = []
   }
 }
 
-export const ErrorLogModule = getModule(ErrorLog)
+export default state
