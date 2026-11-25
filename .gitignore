@@ -43,3 +43,5 @@ docs/deployment/*_local_*.sql
 ### 本地运行日志 ###
 backend-vm.log
 backend-vm.err
+
+backend-vm-err.log
