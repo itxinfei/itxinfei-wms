@@ -1,4 +1,4 @@
-import request from '@/utils/request_1'
+import request, { createFormAPI } from '@/utils/request_1'
 
 // 新增入库清单
 export const addWarehouseInList = (params: any) =>
@@ -85,3 +85,7 @@ export const deleteWarehouseInListByMasterId = (params: any) =>
     method: 'delete',
     params
   })
+
+// Excel批量导入入库明细
+export const importReceiptList = (formData: FormData) =>
+  createFormAPI('/receiptList/import', 'post', formData)

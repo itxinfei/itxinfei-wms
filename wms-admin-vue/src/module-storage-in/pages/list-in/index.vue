@@ -124,6 +124,19 @@
         </el-row>
 
         <el-divider content-position="left">明细行</el-divider>
+        <div class="line-toolbar">
+          <el-button size="small" :loading="importing" @click="triggerImport">导入 Excel</el-button>
+          <input
+            ref="importInput"
+            type="file"
+            accept=".xlsx,.xls"
+            class="hidden-input"
+            @change="handleImportFile"
+          />
+          <span class="import-tip">
+            表头需含「货品编码」「计划数量」，可选「批次号」「生产日期」「过期日期」「备注」
+          </span>
+        </div>
         <el-table :data="form.lists" border size="small">
           <el-table-column label="货品" min-width="220">
             <template #default="{ row }">
@@ -184,7 +197,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, h, reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -194,6 +207,7 @@ import {
   getReceipt,
   getReceiptList,
   getReceiptPage,
+  importReceiptPreview,
   submitReceipt,
   updateReceipt
 } from '@/module-storage-in/api/receipt'
@@ -245,6 +259,8 @@ function statusTagType(status: number) {
 const warehouses = ref<any[]>([])
 const owners = ref<any[]>([])
 const goodsList = ref<any[]>([])
+const importInput = ref<HTMLInputElement>()
+const importing = ref(false)
 
 const warehouseMap = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {}
@@ -342,6 +358,83 @@ function addLine() {
   form.lists.push({ goodsId: '', planNum: 1, batchNo: '' })
 }
 
+function triggerImport() {
+  if (importInput.value) {
+    importInput.value.value = ''
+    importInput.value.click()
+  }
+}
+
+function appendImportedRows(rows: any[]) {
+  form.lists = form.lists.filter((item: any) => item.goodsId)
+  const index = new Map<string, any>()
+  form.lists.forEach((item: any) => {
+    index.set(`${item.goodsId}|${item.batchNo || ''}`, item)
+  })
+  rows.forEach((row: any) => {
+    const key = `${row.goodsId}|${row.batchNo || ''}`
+    const existing = index.get(key)
+    if (existing) {
+      existing.planNum = Number(existing.planNum || 0) + Number(row.planNum || 0)
+      return
+    }
+    const line = {
+      goodsId: row.goodsId,
+      planNum: Number(row.planNum) || 1,
+      batchNo: row.batchNo || '',
+      produceDate: row.produceDate || '',
+      expireDate: row.expireDate || '',
+      remark: row.remark || ''
+    }
+    form.lists.push(line)
+    index.set(key, line)
+  })
+}
+
+async function handleImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) {
+    return
+  }
+  if (!/\.(xlsx|xls)$/i.test(file.name)) {
+    ElMessage.warning('请选择 xlsx/xls 格式的 Excel 文件')
+    return
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    ElMessage.warning('文件不能超过 10MB')
+    return
+  }
+  importing.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+    const res: any = await importReceiptPreview(formData)
+    const data = res.data || {}
+    const validRows: any[] = data.rows || []
+    const errors: string[] = data.errors || []
+    if (validRows.length) {
+      appendImportedRows(validRows)
+    }
+    if (errors.length) {
+      const lines = [
+        `成功导入 ${validRows.length} 行，失败 ${errors.length} 行`,
+        ...errors
+      ]
+      await ElMessageBox.alert(
+        h('div', { class: 'import-error-list' }, lines.map(text => h('div', text))),
+        '导入结果',
+        { type: 'warning' }
+      )
+    } else {
+      ElMessage.success(`成功导入 ${validRows.length} 行明细`)
+    }
+  } finally {
+    importing.value = false
+  }
+}
+
 function openCreate() {
   dialog.mode = 'create'
   resetForm()
@@ -362,7 +455,10 @@ async function openEdit(row: any) {
   form.lists = (lines || []).map((item: any) => ({
     goodsId: item.goodsId,
     planNum: item.planNum,
-    batchNo: item.batchNo
+    batchNo: item.batchNo,
+    produceDate: item.produceDate || '',
+    expireDate: item.expireDate || '',
+    remark: item.remark || ''
   }))
   dialog.visible = true
 }
@@ -468,6 +564,28 @@ loadData()
 
 .add-line {
   margin-top: 12px;
+}
+
+.line-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.import-tip {
+  color: #909399;
+  font-size: 12px;
+}
+
+.hidden-input {
+  display: none;
+}
+
+.import-error-list {
+  max-height: 300px;
+  overflow: auto;
+  line-height: 1.8;
 }
 
 .detail-table {

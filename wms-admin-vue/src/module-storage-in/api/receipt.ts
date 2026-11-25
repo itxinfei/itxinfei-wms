@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import { createFormAPI } from '@/utils/request_1'
 
 // 分页查询入库单
 export const getReceiptPage = (params: any) =>
@@ -30,3 +31,7 @@ export const submitReceipt = (id: any) => request({ url: '/receipt/submit', meth
 // 取消入库单
 export const cancelReceipt = (id: any, reason: string) =>
   request({ url: '/receipt/cancel', method: 'post', data: { id, reason } })
+
+// Excel 导入明细预览（解析后回填表单，不落库）
+export const importReceiptPreview = (formData: FormData) =>
+  createFormAPI('/receiptList/importPreview', 'post', formData)
