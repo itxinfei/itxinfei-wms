@@ -4,7 +4,9 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.itxinfei.wms.config.IotProperties;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -18,6 +20,12 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * InfluxDB 3 Core HTTP 适配：line protocol 写入 + SQL 查询。
@@ -27,9 +35,21 @@ import java.util.Map;
 @Service
 public class InfluxService {
 
+    private static final int BATCH_SIZE = 100;
+    private static final int MAX_BATCH_SIZE = 5000;
+    private static final int MAX_BUFFER = 200_000;
+
     private final IotProperties properties;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(3)).build();
+    private final Queue<String> writeBuffer = new ConcurrentLinkedQueue<>();
+    private final AtomicInteger pending = new AtomicInteger();
+    private final AtomicLong dropped = new AtomicLong();
+    private final ExecutorService flushExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "influx-writer");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public InfluxService(IotProperties properties) {
         this.properties = properties;
@@ -41,21 +61,76 @@ public class InfluxService {
                 + ",device_type=" + escapeTag(deviceType == null ? "OTHER" : deviceType)
                 + ",metric=" + escapeTag(metric)
                 + " value=" + value + ",seq=" + seq + "i " + timestampMs;
+        if (pending.get() >= MAX_BUFFER) {
+            dropped.incrementAndGet();
+            return;
+        }
+        writeBuffer.add(line);
+        if (pending.incrementAndGet() >= BATCH_SIZE) {
+            flushExecutor.submit(this::flush);
+        }
+    }
+
+    @Scheduled(fixedDelay = 1000L)
+    public void scheduledFlush() {
+        if (pending.get() > 0) {
+            flushExecutor.submit(this::flush);
+        }
+    }
+
+    private void flush() {
+        if (pending.get() <= 0) {
+            return;
+        }
+        StringBuilder body = new StringBuilder();
+        int count = 0;
+        while (count < MAX_BATCH_SIZE) {
+            String line = writeBuffer.poll();
+            if (line == null) {
+                break;
+            }
+            if (count > 0) {
+                body.append('\n');
+            }
+            body.append(line);
+            count++;
+        }
+        if (count == 0) {
+            return;
+        }
+        pending.addAndGet(-count);
         String url = properties.getInfluxUrl() + "/api/v3/write_lp?db="
                 + URLEncoder.encode(properties.getInfluxDb(), StandardCharsets.UTF_8) + "&precision=millisecond";
-        try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(5))
-                    .header("Content-Type", "text/plain")
-                    .POST(HttpRequest.BodyPublishers.ofString(line))
-                    .build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() >= 300) {
-                log.warn("Influx 写入失败 status={} body={}", response.statusCode(), response.body());
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                        .timeout(Duration.ofSeconds(5))
+                        .header("Content-Type", "text/plain")
+                        .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                        .build();
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() < 300) {
+                    return;
+                }
+                log.warn("Influx 批量写入失败 status={} body={}", response.statusCode(), response.body());
+            } catch (Exception e) {
+                log.warn("Influx 批量写入异常 attempt={}: {}", attempt, e.getMessage());
             }
-        } catch (Exception e) {
-            log.warn("Influx 写入异常: {}", e.getMessage());
+            try {
+                Thread.sleep(200L * attempt);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
         }
+        log.warn("Influx 批量写入最终失败，丢弃 {} 条", count);
+        dropped.addAndGet(count);
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        flush();
+        flushExecutor.shutdown();
     }
 
     public boolean ping() {

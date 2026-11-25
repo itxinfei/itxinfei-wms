@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
@@ -35,6 +36,16 @@ public class IotIngestService {
     private final StringRedisTemplate redisTemplate;
     private final JdbcTemplate jdbcTemplate;
     private final com.itxinfei.wms.config.IotProperties properties;
+
+    private static final long DEVICE_CACHE_MS = 60_000L;
+    private static final long RULE_CACHE_MS = 30_000L;
+    private static final long HEARTBEAT_THROTTLE_MS = 30_000L;
+    private final Map<String, DeviceEntity> deviceCache = new ConcurrentHashMap<>();
+    private final Map<String, Long> deviceCacheAt = new ConcurrentHashMap<>();
+    private final Map<String, Long> heartbeatAt = new ConcurrentHashMap<>();
+    private final Map<String, List<AlarmRuleEntity>> ruleCache = new ConcurrentHashMap<>();
+    private final Map<String, Long> ruleCacheAt = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> breachState = new ConcurrentHashMap<>();
 
     public IotIngestService(DeviceMapper deviceMapper,
                             AlarmRuleMapper ruleMapper,
@@ -60,8 +71,7 @@ public class IotIngestService {
         }
         TenantContext.set(tenantId);
         try {
-            DeviceEntity device = deviceMapper.selectOne(
-                    Wrappers.<DeviceEntity>lambdaQuery().eq(DeviceEntity::getDeviceCode, deviceCode));
+            DeviceEntity device = device(tenantId, deviceCode);
             if (device == null) {
                 reject(tenantId, deviceCode, "unknown-device", "设备未登记");
                 return;
@@ -76,10 +86,15 @@ public class IotIngestService {
                 reject(tenantId, deviceCode, "stale-ts", "时间戳超过 24 小时");
                 return;
             }
-            deviceMapper.update(null, Wrappers.<DeviceEntity>lambdaUpdate()
-                    .eq(DeviceEntity::getId, device.getId())
-                    .set(DeviceEntity::getStatus, 1)
-                    .set(DeviceEntity::getLastHeartbeat, LocalDateTime.now()));
+            String heartbeatKey = tenantId + ":" + device.getId();
+            Long lastHeartbeat = heartbeatAt.get(heartbeatKey);
+            if (lastHeartbeat == null || System.currentTimeMillis() - lastHeartbeat >= HEARTBEAT_THROTTLE_MS) {
+                heartbeatAt.put(heartbeatKey, System.currentTimeMillis());
+                deviceMapper.update(null, Wrappers.<DeviceEntity>lambdaUpdate()
+                        .eq(DeviceEntity::getId, device.getId())
+                        .set(DeviceEntity::getStatus, 1)
+                        .set(DeviceEntity::getLastHeartbeat, LocalDateTime.now()));
+            }
 
             for (Map.Entry<String, Double> entry : metrics.entrySet()) {
                 Double value = entry.getValue();
@@ -118,10 +133,45 @@ public class IotIngestService {
         }
     }
 
-    private void evaluate(DeviceEntity device, String metric, BigDecimal value, long ts) {
+    private DeviceEntity device(Long tenantId, String deviceCode) {
+        String key = tenantId + ":" + deviceCode;
+        Long cachedAt = deviceCacheAt.get(key);
+        if (cachedAt != null && System.currentTimeMillis() - cachedAt < DEVICE_CACHE_MS) {
+            return deviceCache.get(key);
+        }
+        DeviceEntity device = deviceMapper.selectOne(
+                Wrappers.<DeviceEntity>lambdaQuery().eq(DeviceEntity::getDeviceCode, deviceCode));
+        if (device != null) {
+            deviceCache.put(key, device);
+            deviceCacheAt.put(key, System.currentTimeMillis());
+        }
+        return device;
+    }
+
+    private List<AlarmRuleEntity> rules(Long tenantId, String metric) {
+        String key = tenantId + ":" + metric;
+        Long cachedAt = ruleCacheAt.get(key);
+        if (cachedAt != null && System.currentTimeMillis() - cachedAt < RULE_CACHE_MS) {
+            return ruleCache.getOrDefault(key, List.of());
+        }
         List<AlarmRuleEntity> rules = ruleMapper.selectList(Wrappers.<AlarmRuleEntity>lambdaQuery()
                 .eq(AlarmRuleEntity::getEnabled, 1)
                 .eq(AlarmRuleEntity::getMetric, metric));
+        ruleCache.put(key, rules);
+        ruleCacheAt.put(key, System.currentTimeMillis());
+        return rules;
+    }
+
+    public void invalidateDeviceCache(String deviceCode) {
+        deviceCache.keySet().removeIf(key -> key.endsWith(":" + deviceCode));
+        deviceCacheAt.keySet().removeIf(key -> key.endsWith(":" + deviceCode));
+    }
+
+    private void evaluate(DeviceEntity device, String metric, BigDecimal value, long ts) {
+        List<AlarmRuleEntity> rules = rules(TenantContext.require(), metric);
+        if (rules.isEmpty()) {
+            return;
+        }
         for (AlarmRuleEntity rule : rules) {
             if (rule.getDeviceType() != null && !rule.getDeviceType().isBlank()
                     && !rule.getDeviceType().equals(device.getDeviceType())) {
@@ -132,7 +182,9 @@ public class IotIngestService {
             }
             boolean breach = breach(rule.getOperator(), value, rule.getThreshold());
             String key = "iot:breach:" + rule.getId() + ":" + device.getId();
+            String stateKey = rule.getId() + ":" + device.getId();
             if (breach) {
+                breachState.put(stateKey, Boolean.TRUE);
                 long durationMs = (rule.getDurationSec() == null ? 0 : rule.getDurationSec()) * 1000L;
                 if (durationMs > 0) {
                     String first = redisTemplate.opsForValue().get(key);
@@ -145,7 +197,7 @@ public class IotIngestService {
                     }
                 }
                 trigger(device, rule, value);
-            } else {
+            } else if (breachState.remove(stateKey) != null) {
                 redisTemplate.delete(key);
                 recover(device, rule);
             }
