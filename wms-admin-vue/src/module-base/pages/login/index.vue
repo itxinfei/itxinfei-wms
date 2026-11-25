@@ -55,6 +55,8 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
 import { Lock, User } from '@element-plus/icons-vue'
 import { UserModule } from '@/store/modules/user'
+import { PermissionModule } from '@/store/modules/permission'
+import { registerAsyncRoutes } from '@/router'
 
 defineOptions({ name: 'Login' })
 
@@ -99,7 +101,13 @@ async function handleLogin() {
       localStorage.removeItem(REMEMBER_KEY)
     }
     const redirect = (route.query.redirect as string) || '/'
-    router.push(redirect)
+    const permitted = PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
+    registerAsyncRoutes(permitted)
+    await router.push(redirect)
+    // 深链登录时路由是登录后才挂载的，重新加载一次确保子路由正确渲染
+    if (redirect !== '/' && redirect !== '/dashboard') {
+      window.location.reload()
+    }
   } catch (e: any) {
     ElMessage({ message: e?.message || '登录失败', type: 'error' })
   } finally {

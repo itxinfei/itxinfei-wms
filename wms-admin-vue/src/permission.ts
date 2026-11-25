@@ -19,7 +19,8 @@ router.beforeEach(async (to, _from, next) => {
     if (!UserModule.name) {
       try {
         await UserModule.GetUserInfo()
-        PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
+        const permitted = PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
+        registerAsyncRoutes(permitted)
         // 路由已按权限挂载，重新解析当前地址，避免深链落到 404
         next({ ...to, replace: true })
       } catch (e) {
