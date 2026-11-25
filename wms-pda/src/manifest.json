@@ -9,14 +9,19 @@
     "usingComponents": true,
     "nvueStyleCompiler": "uni-app",
     "compilerVersion": 3,
+    "screenOrientation": ["portrait-primary"],
     "splashscreen": { "alwaysShowBeforeRender": true, "waiting": true, "autoclose": true, "delay": 0 },
     "modules": {},
     "distribute": {
       "android": {
+        "minSdkVersion": 29,
+        "targetSdkVersion": 35,
+        "abiFilters": ["arm64-v8a", "armeabi-v7a"],
         "permissions": [
           "<uses-permission android:name=\"android.permission.CAMERA\"/>",
           "<uses-permission android:name=\"android.permission.VIBRATE\"/>",
-          "<uses-permission android:name=\"android.permission.INTERNET\"/>"
+          "<uses-permission android:name=\"android.permission.INTERNET\"/>",
+          "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>"
         ]
       }
     }

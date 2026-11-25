@@ -9,10 +9,11 @@
     "build:app": "uni build -p app"
   },
   "dependencies": {
+    "@dcloudio/types": "^3.4.8",
     "@dcloudio/uni-app": "3.0.0-alpha-5030820261124002",
+    "@dcloudio/uni-app-plus": "^3.0.0-alpha-5030820261124002",
     "@dcloudio/uni-components": "3.0.0-alpha-5030820261124002",
     "@dcloudio/uni-h5": "3.0.0-alpha-5030820261124002",
-    "@dcloudio/types": "^3.4.8",
     "vue": "^3.4.21"
   },
   "devDependencies": {

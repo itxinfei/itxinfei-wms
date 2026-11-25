@@ -1,7 +1,14 @@
-const DEFAULT_BASE = 'http://127.0.0.1:8773'
+function defaultBase(): string {
+  let base = 'http://localhost:8773'
+  // #ifdef APP-PLUS
+  // 手持机不能访问 loopback，默认指向局域网 WMS 服务；现场可在登录页改成实际地址。
+  base = 'http://192.168.20.88:8773'
+  // #endif
+  return base
+}
 
 export function serverBase(): string {
-  return (uni.getStorageSync('pda.server') || DEFAULT_BASE).replace(/\/+$/, '')
+  return (uni.getStorageSync('pda.server') || defaultBase()).replace(/\/+$/, '')
 }
 export function setServerBase(value: string) {
   uni.setStorageSync('pda.server', value.replace(/\/+$/, ''))
