@@ -80,6 +80,7 @@
 
 | 日期 | 版本 | 变更 |
 | --- | --- | --- |
+| 2026-11-25 | v0.5 | M2 落地：出库/拣货/交接、实时库存与流水、盘点/复盘/损益、首页看板全部接通；补齐货主授权库位与基础数据补充接口；前端 `request_1` 改为新请求适配层；新增 11 M2 落地记录 |
 | 2026-11-24 | v0.1 | 首版：确立 5 条 ADR、P0–P2 优先级、4 个里程碑、8 份子文档 |
 | 2026-11-24 | v0.4 | 后端包名 `com.itheima.wms` → `com.itxinfei.wms` 全量迁移（含 mapper XML namespace、Maven groupId）；前端原地升级到 Vue3.5 + Vite7 + Element Plus，构建链/核心层/登录/布局/工作台完成并 build 通过；新增 10 前端迁移方案 |
 | 2026-11-24 | v0.3 | 技术栈对齐最新：Spring Boot **4.2.0**、MyBatis-Plus 3.5.18.1（boot4 starter）、sa-token 1.46.0（boot4 starter + redis-jackson）、springdoc 3.2.1；Boot 4 下移除 `spring-boot-starter-aop` 与 `@EnableCaching`；中间件要求 Redis ≥ 6（本机 6379 为 3.0.504，登录会报 `ERR syntax error`） |

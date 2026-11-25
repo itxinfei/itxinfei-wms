@@ -93,6 +93,30 @@ public class GroundingController extends BaseController {
         return success(groundingService.list(data));
     }
 
+    @Operation(summary = "新增上架任务")
+    @PostMapping
+    public R<GroundingEntity> save(@RequestBody GroundingEntity data) {
+        if (data.getStatus() == null) {
+            data.setStatus(0);
+        }
+        groundingService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改上架任务")
+    @PutMapping
+    public R<Void> update(@RequestBody GroundingEntity data) {
+        groundingService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除上架任务")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Long id) {
+        groundingService.removeById(id);
+        return success();
+    }
+
     @Operation(summary = "上架任务详情")
     @GetMapping("/{id}")
     public R<GroundingEntity> get(@PathVariable Long id) {

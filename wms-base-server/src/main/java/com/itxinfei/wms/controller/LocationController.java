@@ -47,6 +47,12 @@ public class LocationController extends BaseController {
         return success(page);
     }
 
+    @Operation(summary = "分页查询库位详情")
+    @GetMapping("/listDetail")
+    public R<IPage<LocationEntity>> listDetail(@RequestParam Map<String, Object> data) {
+        return pageDetail(data);
+    }
+
     @Operation(summary = "不分页查询库位")
     @GetMapping("/list")
     public R<List<LocationEntity>> list(@RequestParam Map<String, Object> data) {

@@ -30,6 +30,65 @@ public class ReceiptListController extends BaseController {
         this.receiptListService = receiptListService;
     }
 
+    @Operation(summary = "新增入库单明细")
+    @PostMapping
+    public R<ReceiptListEntity> save(@RequestBody ReceiptListEntity data) {
+        receiptListService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改入库单明细")
+    @PutMapping
+    public R<Void> update(@RequestBody ReceiptListEntity data) {
+        receiptListService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除入库单明细")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Map<String, Object> data) {
+        Object ids = data.get("ids") != null ? data.get("ids") : data.get("id");
+        if (ids == null) {
+            return success();
+        }
+        if (ids instanceof List<?> list) {
+            List<Long> idList = list.stream().map(item -> Long.valueOf(String.valueOf(item))).toList();
+            receiptListService.removeByIds(idList);
+        } else {
+            receiptListService.removeById(Long.valueOf(String.valueOf(ids)));
+        }
+        return success();
+    }
+
+    @Operation(summary = "全部入库单明细")
+    @GetMapping("/list")
+    public R<List<ReceiptListEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(receiptListService.list(data));
+    }
+
+    @Operation(summary = "入库单明细详情")
+    @GetMapping("/{id}")
+    public R<ReceiptListEntity> get(@PathVariable Long id) {
+        return success(receiptListService.getById(id));
+    }
+
+    @Operation(summary = "按主单汇总")
+    @GetMapping("/sum/{masterId}")
+    public R<Map<String, Object>> sum(@PathVariable Long masterId) {
+        List<ReceiptListEntity> lists = receiptListService.lambdaQuery()
+                .eq(ReceiptListEntity::getMasterId, masterId).list();
+        int planNum = 0;
+        int receivedNum = 0;
+        for (ReceiptListEntity item : lists) {
+            planNum += item.getPlanNum() == null ? 0 : item.getPlanNum();
+            receivedNum += item.getReceivedNum() == null ? 0 : item.getReceivedNum();
+        }
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("planNum", planNum);
+        result.put("receivedNum", receivedNum);
+        return success(result);
+    }
+
     @Operation(summary = "分页查询入库单明细")
     @GetMapping("/page")
     public R<IPage<ReceiptListEntity>> page(@RequestParam Map<String, Object> data) {

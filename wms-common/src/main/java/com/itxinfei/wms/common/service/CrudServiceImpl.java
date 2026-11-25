@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 public class CrudServiceImpl<M extends BaseMapper<T>, T> extends ServiceImpl<M, T> implements ICrudService<T> {
 
     private static String[] queryArray = {"gt_", "ge_", "lt_", "le_", "in_", "like_", "likeRight_", "likeLeft_"};
-    private static final List<String> KEY_IGNORE = List.of("ascs", "descs", "current", "size", "_t");
+    private static final List<String> KEY_IGNORE = List.of("ascs", "descs", "current", "size", "pageNum", "pageSize", "_t");
 
     protected Wrapper<T> getWrapper(SFunction<T, ?> column, Object value) {
         LambdaQueryWrapper<T> wrapper = new LambdaQueryWrapper<>();

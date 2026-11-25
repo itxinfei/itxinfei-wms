@@ -1,0 +1,188 @@
+package com.itxinfei.wms.controller;
+
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.service.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 库存损益：审核调整库存、取消、汇总
+ */
+@RestController
+@RequestMapping("/increaseDecrease")
+@Tag(name = "库存损益")
+public class IncreaseDecreaseController extends BaseController {
+
+    private final IncreaseDecreaseService increaseDecreaseService;
+    private final StockService stockService;
+    private final StockRecordService stockRecordService;
+
+    public IncreaseDecreaseController(IncreaseDecreaseService increaseDecreaseService,
+                                      StockService stockService,
+                                      StockRecordService stockRecordService) {
+        this.increaseDecreaseService = increaseDecreaseService;
+        this.stockService = stockService;
+        this.stockRecordService = stockRecordService;
+    }
+
+    @Operation(summary = "分页查询损益单")
+    @GetMapping("/page")
+    public R<Page<IncreaseDecreaseEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<IncreaseDecreaseEntity> page = getPage();
+        IPage<IncreaseDecreaseEntity> result = increaseDecreaseService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询损益单明细")
+    @GetMapping("/pageDetail")
+    public R<Page<IncreaseDecreaseEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        return page(data);
+    }
+
+    @Operation(summary = "全部损益单")
+    @GetMapping("/list")
+    public R<List<IncreaseDecreaseEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(increaseDecreaseService.list(data));
+    }
+
+    @Operation(summary = "损益单详情")
+    @GetMapping("/{id}")
+    public R<IncreaseDecreaseEntity> get(@PathVariable Long id) {
+        return success(increaseDecreaseService.getById(id));
+    }
+
+    @Operation(summary = "新增损益单")
+    @PostMapping
+    public R<IncreaseDecreaseEntity> save(@RequestBody IncreaseDecreaseEntity data) {
+        if (data.getStatus() == null) {
+            data.setStatus(1);
+        }
+        increaseDecreaseService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改损益单")
+    @PutMapping
+    public R<Void> update(@RequestBody IncreaseDecreaseEntity data) {
+        increaseDecreaseService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除损益单")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Long id) {
+        increaseDecreaseService.removeById(id);
+        return success();
+    }
+
+    @Operation(summary = "取消损益单")
+    @PutMapping("/cancel")
+    public R<Void> cancel(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        IncreaseDecreaseEntity loss = increaseDecreaseService.getById(id);
+        if (loss == null) {
+            throw new BizException("损益单不存在");
+        }
+        if (loss.getStatus() != 1) {
+            throw new BizException("仅待审核状态可取消");
+        }
+        IncreaseDecreaseEntity update = new IncreaseDecreaseEntity();
+        update.setId(id);
+        update.setStatus(3);
+        increaseDecreaseService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "审核通过并调整库存")
+    @PutMapping("/change")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> change(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        IncreaseDecreaseEntity loss = increaseDecreaseService.getById(id);
+        if (loss == null) {
+            throw new BizException("损益单不存在");
+        }
+        if (loss.getStatus() != 1) {
+            throw new BizException("损益单已审核或已取消");
+        }
+        StockEntity stock = stockService.getById(loss.getStockId());
+        if (stock == null) {
+            throw new BizException("损益单关联库存不存在");
+        }
+        BigDecimal qty = loss.getIdNum() == null ? BigDecimal.ZERO : loss.getIdNum();
+        BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
+        BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
+        BigDecimal after = before.add(qty);
+        BigDecimal afterFree = beforeFree.add(qty);
+        if (after.compareTo(BigDecimal.ZERO) < 0 || afterFree.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BizException("调整后库存不能为负：" + stock.getGoodsName());
+        }
+        StockEntity stockUpdate = new StockEntity();
+        stockUpdate.setId(stock.getId());
+        stockUpdate.setTotal(after);
+        stockUpdate.setFree(afterFree);
+        stockService.updateById(stockUpdate);
+
+        StockRecordEntity record = new StockRecordEntity();
+        record.setType("ADJUST");
+        record.setWay("CHECK");
+        record.setSourceId(loss.getId());
+        record.setCode(loss.getCode());
+        record.setLocationId(stock.getLocationId());
+        record.setLocationName(stock.getLocationName());
+        record.setGoodsId(stock.getGoodsId());
+        record.setGoodsName(stock.getGoodsName());
+        record.setBatchNo(stock.getBatchNo());
+        record.setOriginal(before);
+        record.setOriginalFree(beforeFree);
+        record.setAlteration(qty);
+        record.setResult(after);
+        record.setResultFree(afterFree);
+        record.setStatus(1);
+        stockRecordService.save(record);
+
+        String approver = "system";
+        try {
+            approver = StpUtil.getSession().getString("username");
+        } catch (Exception ignored) {
+        }
+        IncreaseDecreaseEntity update = new IncreaseDecreaseEntity();
+        update.setId(id);
+        update.setStatus(2);
+        update.setRemark("审核人：" + approver);
+        increaseDecreaseService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "损益汇总")
+    @GetMapping("/sum")
+    public R<Map<String, Object>> sum() {
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal money = BigDecimal.ZERO;
+        List<IncreaseDecreaseEntity> list = increaseDecreaseService.lambdaQuery()
+                .ne(IncreaseDecreaseEntity::getStatus, 3).list();
+        for (IncreaseDecreaseEntity item : list) {
+            total = total.add(item.getIdNum() == null ? BigDecimal.ZERO : item.getIdNum());
+            money = money.add(item.getIdMoney() == null ? BigDecimal.ZERO : item.getIdMoney());
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("total", total);
+        result.put("money", money);
+        return success(result);
+    }
+}

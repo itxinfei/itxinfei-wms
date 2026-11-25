@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,39 @@ public class AreaController extends BaseController {
     @GetMapping("/list")
     public R<List<AreaEntity>> list(@RequestParam Map<String, Object> data) {
         return success(areaService.list(data));
+    }
+
+    @Operation(summary = "库区-库位树（货主授权选择用）")
+    @GetMapping("/tree")
+    public R<List<Map<String, Object>>> tree(
+            @RequestParam(name = "仓库id", required = false) String warehouseIdCn,
+            @RequestParam(required = false) Long warehouseId) {
+        Long target = warehouseId != null ? warehouseId
+                : (warehouseIdCn == null || warehouseIdCn.isBlank() ? null : Long.valueOf(warehouseIdCn));
+        List<AreaEntity> areas = areaService.lambdaQuery()
+                .eq(target != null, AreaEntity::getWarehouseId, target)
+                .orderByAsc(AreaEntity::getCode)
+                .list();
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (AreaEntity area : areas) {
+            Map<String, Object> node = new HashMap<>();
+            node.put("value", area.getId());
+            node.put("label", area.getName());
+            node.put("ownerId", null);
+            List<Map<String, Object>> children = new ArrayList<>();
+            for (LocationEntity location : locationService.lambdaQuery()
+                    .eq(LocationEntity::getAreaId, area.getId())
+                    .orderByAsc(LocationEntity::getCode).list()) {
+                Map<String, Object> child = new HashMap<>();
+                child.put("value", location.getId());
+                child.put("label", location.getName());
+                child.put("ownerId", null);
+                children.add(child);
+            }
+            node.put("children", children);
+            result.add(node);
+        }
+        return success(result);
     }
 
     @Operation(summary = "库区详情")

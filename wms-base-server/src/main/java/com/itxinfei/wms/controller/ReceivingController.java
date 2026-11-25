@@ -73,6 +73,30 @@ public class ReceivingController extends BaseController {
         return success(receivingService.list(data));
     }
 
+    @Operation(summary = "新增收货任务")
+    @PostMapping
+    public R<ReceivingEntity> save(@RequestBody ReceivingEntity data) {
+        if (data.getStatus() == null) {
+            data.setStatus(0);
+        }
+        receivingService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改收货任务")
+    @PutMapping
+    public R<Void> update(@RequestBody ReceivingEntity data) {
+        receivingService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除收货任务")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Long id) {
+        receivingService.removeById(id);
+        return success();
+    }
+
     @Operation(summary = "收货任务详情")
     @GetMapping("/{id}")
     public R<ReceivingEntity> get(@PathVariable Long id) {

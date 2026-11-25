@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -83,6 +84,22 @@ public class ReceiptController extends BaseController {
     @GetMapping("/list")
     public R<List<ReceiptEntity>> list(@RequestParam Map<String, Object> data) {
         return success(receiptService.list(data));
+    }
+
+    @Operation(summary = "入库单详情（含明细）")
+    @GetMapping("/detail/{id}")
+    public R<Map<String, Object>> detail(@PathVariable Long id) {
+        ReceiptEntity header = receiptService.getById(id);
+        if (header == null) {
+            throw new BizException("入库单不存在");
+        }
+        List<ReceiptListEntity> lists = receiptListService.lambdaQuery()
+                .eq(ReceiptListEntity::getMasterId, id).list();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("header", header);
+        result.put("lists", lists);
+        result.put("idList", lists);
+        return success(result);
     }
 
     @Operation(summary = "入库单详情")

@@ -1,0 +1,195 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.service.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.*;
+
+/**
+ * 盘点清单
+ */
+@RestController
+@RequestMapping("/checkList")
+@Tag(name = "盘点清单")
+public class CheckListController extends BaseController {
+
+    private final CheckListService checkListService;
+    private final CheckService checkService;
+    private final StockService stockService;
+    private final GoodsService goodsService;
+
+    public CheckListController(CheckListService checkListService, CheckService checkService,
+                               StockService stockService, GoodsService goodsService) {
+        this.checkListService = checkListService;
+        this.checkService = checkService;
+        this.stockService = stockService;
+        this.goodsService = goodsService;
+    }
+
+    @Operation(summary = "分页查询盘点清单")
+    @GetMapping("/page")
+    public R<Page<CheckListEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<CheckListEntity> page = getPage();
+        IPage<CheckListEntity> result = checkListService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询盘点清单明细")
+    @GetMapping("/pageDetail")
+    public R<Page<CheckListEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        return page(data);
+    }
+
+    @Operation(summary = "全部盘点清单")
+    @GetMapping("/list")
+    public R<List<CheckListEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(checkListService.list(data));
+    }
+
+    @Operation(summary = "盘点清单详情")
+    @GetMapping("/{id}")
+    public R<CheckListEntity> get(@PathVariable Long id) {
+        return success(checkListService.getById(id));
+    }
+
+    @Operation(summary = "新增盘点清单")
+    @PostMapping
+    public R<CheckListEntity> save(@RequestBody CheckListEntity data) {
+        checkListService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改盘点清单（录入实盘数量）")
+    @PutMapping
+    public R<Void> update(@RequestBody CheckListEntity data) {
+        CheckListEntity item = checkListService.getById(data.getId());
+        if (item == null) {
+            throw new BizException("盘点清单不存在");
+        }
+        BigDecimal checkNum = data.getCheckNum() == null ? BigDecimal.ZERO : data.getCheckNum();
+        BigDecimal stockNum = item.getStockNum() == null ? BigDecimal.ZERO : item.getStockNum();
+        CheckListEntity update = new CheckListEntity();
+        update.setId(item.getId());
+        update.setCheckNum(checkNum);
+        update.setDifferenceNum(checkNum.subtract(stockNum));
+        update.setStatus(item.getTaskId() == null ? item.getStatus() : 2);
+        if (data.getRemark() != null) {
+            update.setRemark(data.getRemark());
+        }
+        checkListService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "删除盘点清单")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Map<String, Object> data) {
+        Object ids = data.get("ids") != null ? data.get("ids") : data.get("id");
+        if (ids == null) {
+            return success();
+        }
+        List<Long> idList = new ArrayList<>();
+        if (ids instanceof List<?> list) {
+            for (Object item : list) {
+                idList.add(Long.valueOf(String.valueOf(item)));
+            }
+        } else {
+            for (String item : String.valueOf(ids).split(",")) {
+                if (!item.isBlank()) {
+                    idList.add(Long.valueOf(item.trim()));
+                }
+            }
+        }
+        checkListService.removeByIds(idList);
+        return success();
+    }
+
+    @Operation(summary = "按盘点单删除清单")
+    @DeleteMapping("/masterId")
+    public R<Void> deleteByMaster(@RequestParam Long masterId) {
+        checkListService.lambdaUpdate().eq(CheckListEntity::getMasterId, masterId).remove();
+        return success();
+    }
+
+    @Operation(summary = "批量加入盘点清单")
+    @PostMapping("/batch")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Map<String, Object>> batch(@RequestBody Map<String, Object> body) {
+        Long masterId = Long.valueOf(String.valueOf(body.get("masterId")));
+        CheckEntity check = checkService.getById(masterId);
+        if (check == null) {
+            throw new BizException("盘点单不存在");
+        }
+        Object value = body.get("stockIds");
+        if (!(value instanceof List<?> list) || list.isEmpty()) {
+            throw new BizException("请选择要盘点的库存");
+        }
+        List<Long> stockIds = new ArrayList<>();
+        for (Object item : list) {
+            stockIds.add(Long.valueOf(String.valueOf(item)));
+        }
+        List<StockEntity> stocks = stockService.listByIds(stockIds);
+        int added = 0;
+        for (StockEntity stock : stocks) {
+            long exists = checkListService.lambdaQuery()
+                    .eq(CheckListEntity::getMasterId, masterId)
+                    .eq(CheckListEntity::getStockId, stock.getId())
+                    .count();
+            if (exists > 0) {
+                continue;
+            }
+            GoodsEntity goods = goodsService.getById(stock.getGoodsId());
+            CheckListEntity item = new CheckListEntity();
+            item.setMasterId(masterId);
+            item.setStockId(stock.getId());
+            item.setWarehouseCode(stock.getWarehouseName());
+            item.setWarehouseName(stock.getWarehouseName());
+            item.setAreaCode(stock.getAreaName());
+            item.setAreaName(stock.getAreaName());
+            item.setLocationCode(stock.getLocationCode());
+            item.setLocationName(stock.getLocationName());
+            item.setOwnerCode(stock.getOwnerCode());
+            item.setOwnerName(stock.getOwnerName());
+            item.setGoodsCode(stock.getGoodsCode());
+            item.setGoodsBarCode(null);
+            item.setGoodsName(stock.getGoodsName());
+            item.setBatchNo(stock.getBatchNo());
+            item.setStockNum(stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal());
+            item.setDifferenceNum(BigDecimal.ZERO);
+            item.setStatus(1);
+            checkListService.save(item);
+            added++;
+        }
+        CheckEntity update = new CheckEntity();
+        update.setId(masterId);
+        update.setGoodsTotal(checkListService.lambdaQuery()
+                .eq(CheckListEntity::getMasterId, masterId).count().intValue());
+        checkService.updateById(update);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("added", added);
+        result.put("skipped", stockIds.size() - added);
+        return success(result);
+    }
+
+    @Operation(summary = "查询已选库存 id 集合")
+    @GetMapping("/stockIds")
+    public R<List<Long>> stockIds(@RequestParam Long masterId) {
+        return success(checkListService.lambdaQuery()
+                .eq(CheckListEntity::getMasterId, masterId)
+                .list()
+                .stream()
+                .map(CheckListEntity::getStockId)
+                .toList());
+    }
+}
