@@ -24,9 +24,10 @@
         <el-table-column prop="status" label="状态" width="90" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待分配','进行中','已完成'][row.status] }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
+        <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 0" link type="primary" @click="distribute(row)">分派</el-button>
+            <el-button v-if="row.status === 1" link type="warning" @click="audit(row)">复核</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="complete(row)">完成交接</el-button>
           </template>
         </el-table-column>
@@ -54,7 +55,7 @@ async function load() {
   try {
     const res: any = await request({ url: '/handover/pageDetail', method: 'get', params: { current: page.current, size: page.size, ...query } })
     rows.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total || 0)
   } finally { loading.value = false }
 }
 const search = () => { page.current = 1; load() }
@@ -64,6 +65,17 @@ async function distribute(row: any) {
   const { value } = await ElMessageBox.prompt('请填写交接人', '分派交接任务', { inputValue: row.handoverName || '' })
   await request({ url: '/handover/distribute', method: 'put', data: { id: row.id, handoverName: value } })
   ElMessage.success('已分派')
+  load()
+}
+async function audit(row: any) {
+  const { value: num } = await ElMessageBox.prompt('复核实交件数（重称/重数结果）', '交接前复核', {
+    inputPattern: /^\d+$/, inputErrorMessage: '请输入非负整数', inputValue: String(row.actualNum ?? '')
+  })
+  const { value: reason } = await ElMessageBox.prompt('差异原因（件数与应交不符时必填，无差异可留空）', '复核差异', {
+    inputValue: row.mismatchReason || ''
+  })
+  await request({ url: '/handover/audit', method: 'put', data: { id: row.id, actualNum: Number(num), mismatchReason: reason } })
+  ElMessage.success('复核结果已登记')
   load()
 }
 async function complete(row: any) {
@@ -78,3 +90,4 @@ onMounted(load)
 <style scoped>
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 </style>
+

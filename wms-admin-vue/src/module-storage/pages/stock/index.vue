@@ -55,7 +55,7 @@ async function load() {
   try {
     const res: any = await request({ url: '/stock/page', method: 'get', params: { current: page.current, size: page.size, ...query } })
     rows.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total || 0)
   } finally { loading.value = false }
 }
 const search = () => { page.current = 1; load() }
@@ -74,3 +74,4 @@ onMounted(async () => {
 <style scoped>
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 </style>
+

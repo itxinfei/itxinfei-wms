@@ -37,8 +37,11 @@
         <h4 class="panel-title">快捷入口</h4>
         <div class="quick-links">
           <div v-for="link in visibleQuickLinks" :key="link.title" class="quick-link" @click="router.push(link.path)">
-            <p class="quick-title">{{ link.title }}</p>
-            <p class="wms-muted">{{ link.desc }}</p>
+            <span class="quick-icon"><el-icon><component :is="link.icon" /></el-icon></span>
+            <div class="quick-text">
+              <p class="quick-title">{{ link.title }}</p>
+              <p class="wms-muted">{{ link.desc }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -90,6 +93,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { Box, Checked, Monitor, TakeawayBox } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
 
@@ -111,10 +115,10 @@ const todoCards = [
   { key: 'increaseDecrease', label: '待审损益', path: '/loss-profit', route: 'StorageLossProfit' }
 ]
 const quickLinks = [
-  { title: '出库管理', desc: '出库单、拣货、交接', path: '/outbound', route: 'OutboundList' },
-  { title: '盘点管理', desc: '盘点单、任务、损益', path: '/check', route: 'CheckList' },
-  { title: '库存查询', desc: '库存分布与流水', path: '/stock', route: 'StockList' },
-  { title: '物联网监控', desc: '设备、报警与曲线', path: '/iot', route: 'IotManage' }
+  { title: '出库管理', desc: '出库单、拣货、交接', path: '/outbound', route: 'OutboundList', icon: TakeawayBox },
+  { title: '盘点管理', desc: '盘点单、任务、损益', path: '/check', route: 'CheckList', icon: Checked },
+  { title: '库存查询', desc: '库存分布与流水', path: '/stock', route: 'StockList', icon: Box },
+  { title: '物联网监控', desc: '设备、报警与曲线', path: '/iot', route: 'IotManage', icon: Monitor }
 ]
 
 // 只展示当前账号有权限、已挂载的路由入口，避免受限账号点进 404
@@ -157,20 +161,22 @@ onMounted(load)
 
 <style scoped>
 .welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .stat-label { margin: 0; font-size: 12px; color: var(--wms-text-secondary); }
 .stat-value { margin: 8px 0 4px; font-size: 24px; font-weight: 600; line-height: 32px; }
-.two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+.two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; align-items: start; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; }
 .panel-title { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
-.todo-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.todo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
 .todo { border: 1px solid var(--wms-border); border-radius: 4px; padding: 12px; cursor: pointer; }
 .todo p { margin: 0; font-size: 12px; color: var(--wms-text-secondary); }
 .todo b { display: block; font-size: 20px; margin-top: 6px; color: #2563eb; }
-.quick-links { display: grid; gap: 10px; }
-.quick-link { border: 1px solid var(--wms-border); border-radius: 4px; padding: 12px; cursor: pointer; }
-.quick-link:hover { border-color: #2563eb; }
-.quick-title { margin: 0; font-size: 13px; font-weight: 600; }
+.quick-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quick-link { display: flex; align-items: center; gap: 10px; border: 1px solid var(--wms-border); border-radius: 4px; padding: 12px; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
+.quick-link:hover { border-color: #2563eb; background: #f8faff; }
+.quick-icon { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--wms-primary-light); color: #2563eb; font-size: 16px; }
+.quick-text { min-width: 0; }
+.quick-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 20px; }
 .stock-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .stock-col-title { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--wms-text-secondary); }
 .stock-row { display: grid; grid-template-columns: 96px 1fr 122px; align-items: center; gap: 10px; margin-bottom: 9px; }

@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.ErrorCode;
@@ -13,6 +14,7 @@ import com.itxinfei.wms.dao.*;
 import com.itxinfei.wms.entity.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -62,6 +64,7 @@ public class AiService {
     private final SysTenantMapper tenantMapper;
     private final AiCallLogMapper aiCallLogMapper;
     private final StringRedisTemplate redisTemplate;
+    private final JdbcTemplate jdbcTemplate;
     private final Semaphore concurrency;
     private final HttpClient httpClient;
 
@@ -82,7 +85,8 @@ public class AiService {
                      LocationMapper locationMapper,
                      SysTenantMapper tenantMapper,
                      AiCallLogMapper aiCallLogMapper,
-                     StringRedisTemplate redisTemplate) {
+                     StringRedisTemplate redisTemplate,
+                     JdbcTemplate jdbcTemplate) {
         this.properties = properties;
         this.stockMapper = stockMapper;
         this.goodsMapper = goodsMapper;
@@ -101,6 +105,7 @@ public class AiService {
         this.tenantMapper = tenantMapper;
         this.aiCallLogMapper = aiCallLogMapper;
         this.redisTemplate = redisTemplate;
+        this.jdbcTemplate = jdbcTemplate;
         this.concurrency = new Semaphore(Math.max(1, properties.getMaxConcurrency()));
         this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     }
@@ -161,9 +166,8 @@ public class AiService {
                 throw new BizException(ErrorCode.AI_RATE_LIMITED);
             }
             try {
-                Map<String, Object> toolData = buildToolData(question);
                 List<Map<String, String>> history = loadHistory(tenantId, userId, convId);
-                Map<String, Object> result = callModel(safeSceneName, question, convId, toolData, history, traceId);
+                Map<String, Object> result = callModel(safeSceneName, question, convId, history, traceId);
                 result.put("conversationId", convId);
                 result.put("cached", false);
                 result.put("dataTime", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
@@ -181,15 +185,19 @@ public class AiService {
                 concurrency.release();
             }
         } catch (BizException e) {
-            logCall(tenantId, userId, safeSceneName, question, Map.of("error", e.getMessage()), "FAILED",
+            logCall(tenantId, userId, safeSceneName, question, Map.of("error", safeError(e)), "FAILED",
                     (int) (System.currentTimeMillis() - start), traceId);
             throw e;
         } catch (Exception e) {
             recordFailure(tenantId);
-            logCall(tenantId, userId, safeSceneName, question, Map.of("error", e.getMessage()), "FAILED",
+            logCall(tenantId, userId, safeSceneName, question, Map.of("error", safeError(e)), "FAILED",
                     (int) (System.currentTimeMillis() - start), traceId);
-            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "AI 服务调用失败：" + e.getMessage());
+            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "AI 服务调用失败：" + safeError(e));
         }
+    }
+
+    private String safeError(Exception e) {
+        return e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
     }
 
     private List<Map<String, String>> loadHistory(long tenantId, long userId, String conversationId) {
@@ -296,26 +304,131 @@ public class AiService {
     }
 
     private Map<String, Object> callModel(String scene, String question, String conversationId,
-                                          Map<String, Object> toolData,
                                           List<Map<String, String>> history,
                                           String traceId) throws Exception {
         if (properties.getApiKey() == null || properties.getApiKey().isBlank()
                 || properties.getModel() == null || properties.getModel().isBlank()) {
             throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "未配置 ai.api-key / ai.model");
         }
-        List<Map<String, String>> messages = new ArrayList<>();
+        List<Map<String, Object>> messages = new ArrayList<>();
         messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
         if (history != null) {
-            messages.addAll(history);
+            for (Map<String, String> item : history) {
+                Map<String, Object> message = new LinkedHashMap<>();
+                message.putAll(item);
+                messages.add(message);
+            }
         }
         messages.add(Map.of("role", "user", "content",
-                "问题：" + question + "\n场景：" + safeScene(scene)
-                        + "\n工具数据（JSON，数字以此为准）：\n" + JSONUtil.toJsonStr(toolData)));
+                "问题：" + question + "\n场景：" + safeScene(scene)));
+
+        JSONArray tools = toolDefinitions();
+        List<String> sources = new ArrayList<>();
+        List<String> calledTools = new ArrayList<>();
+        Map<String, Object> toolPayload = new LinkedHashMap<>();
+        long promptTokens = 0;
+        long completionTokens = 0;
+        String answer = null;
+
+        for (int round = 0; round < 4; round++) {
+            JSONObject response = postChat(messages, tools);
+            JSONObject usage = response.getJSONObject("usage");
+            if (usage != null) {
+                promptTokens += usage.getLong("prompt_tokens", 0L);
+                completionTokens += usage.getLong("completion_tokens", 0L);
+            }
+            JSONArray choices = response.getJSONArray("choices");
+            if (choices == null || choices.isEmpty()) {
+                throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型没有返回内容");
+            }
+            JSONObject message = choices.getJSONObject(0).getJSONObject("message");
+            if (message == null) {
+                throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型没有返回内容");
+            }
+            JSONArray toolCalls = message.getJSONArray("tool_calls");
+            if (toolCalls == null || toolCalls.isEmpty()) {
+                answer = message.getStr("content");
+                break;
+            }
+            Map<String, Object> assistant = new LinkedHashMap<>();
+            assistant.put("role", "assistant");
+            assistant.put("content", message.getStr("content") == null ? "" : message.getStr("content"));
+            assistant.put("tool_calls", toolCalls);
+            messages.add(assistant);
+            for (int i = 0; i < toolCalls.size(); i++) {
+                JSONObject call = toolCalls.getJSONObject(i);
+                JSONObject function = call.getJSONObject("function");
+                String toolName = function == null ? "" : function.getStr("name");
+                String arguments = function == null ? "" : function.getStr("arguments");
+                Map<String, Object> toolResult = executeTool(toolName, arguments);
+                if (toolName != null && !toolName.isBlank()) {
+                    calledTools.add(toolName);
+                }
+                Object source = toolResult.get("source");
+                if (source != null && !sources.contains(String.valueOf(source))) {
+                    sources.add(String.valueOf(source));
+                }
+                if (toolResult.get("data") != null) {
+                    toolPayload.put(toolName, toolResult.get("data"));
+                }
+                Map<String, Object> toolMessage = new LinkedHashMap<>();
+                toolMessage.put("role", "tool");
+                toolMessage.put("tool_call_id", call.getStr("id"));
+                toolMessage.put("content", JSONUtil.toJsonStr(toolResult));
+                messages.add(toolMessage);
+            }
+        }
+        if (answer == null) {
+            answer = "工具调用轮次已用完，暂未形成结论，请换一种说法再问。";
+        }
+
+        if (toolPayload.isEmpty()) {
+            // 兜底：模型未发起工具调用时，本地取数后再让模型总结，保证数字有出处
+            Map<String, Object> fallback = buildToolData(question);
+            sources.clear();
+            sources.addAll((List<String>) fallback.getOrDefault("sources", List.of()));
+            Object data = fallback.get("data");
+            if (data instanceof Map<?, ?> map) {
+                map.forEach((key, value) -> toolPayload.put(String.valueOf(key), value));
+            }
+            messages.add(Map.of("role", "user", "content",
+                    "工具数据（JSON，数字以此为准）：\n" + JSONUtil.toJsonStr(data)));
+            JSONObject response = postChat(messages, null);
+            JSONObject usage = response.getJSONObject("usage");
+            if (usage != null) {
+                promptTokens += usage.getLong("prompt_tokens", 0L);
+                completionTokens += usage.getLong("completion_tokens", 0L);
+            }
+            JSONArray choices = response.getJSONArray("choices");
+            if (choices != null && !choices.isEmpty()) {
+                JSONObject message = choices.getJSONObject(0).getJSONObject("message");
+                if (message != null && message.getStr("content") != null) {
+                    answer = message.getStr("content");
+                }
+            }
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("answer", answer == null ? "" : answer);
+        result.put("sources", sources);
+        result.put("toolData", toolPayload);
+        result.put("toolCalls", calledTools);
+        result.put("traceId", traceId);
+        result.put("promptTokens", promptTokens);
+        result.put("completionTokens", completionTokens);
+        return result;
+    }
+
+    private JSONObject postChat(List<Map<String, Object>> messages, JSONArray tools) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", properties.getModel());
         body.put("messages", messages);
         body.put("temperature", properties.getTemperature());
         body.put("stream", false);
+        if (tools != null && !tools.isEmpty()) {
+            body.put("tools", tools);
+            body.put("tool_choice", "auto");
+        }
         String url = trimRight(properties.getBaseUrl()) + "/chat/completions";
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(properties.getTimeoutSeconds()))
@@ -330,21 +443,411 @@ public class AiService {
         if (response.statusCode() >= 300) {
             throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型返回 " + response.statusCode());
         }
-        JSONObject json = JSONUtil.parseObj(response.body());
-        JSONArray choices = json.getJSONArray("choices");
-        if (choices == null || choices.isEmpty()) {
-            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型没有返回内容");
+        return JSONUtil.parseObj(response.body());
+    }
+
+    /**
+     * 原生 Function Calling 工具声明。只读工具，全部按当前登录人的权限与租户执行。
+     */
+    private JSONArray toolDefinitions() {
+        JSONArray tools = new JSONArray();
+        tools.add(toolSpec("queryStock", "按仓库/货主/货品/批次查询库存，可只看临期批次",
+                Map.of("warehouse", "string", "owner", "string", "goods", "string",
+                        "batchNo", "string", "expiringOnly", "boolean")));
+        tools.add(toolSpec("queryGoods", "按关键词或条码查询货品档案，最多 20 条",
+                Map.of("keyword", "string")));
+        tools.add(toolSpec("queryOwner", "按关键词查询货主档案",
+                Map.of("keyword", "string")));
+        tools.add(toolSpec("queryReceipt", "查询入库单摘要，可按单号/状态/日期过滤",
+                Map.of("code", "string", "status", "integer", "date", "string")));
+        tools.add(toolSpec("queryOutbound", "查询出库单摘要，可按单号/状态/日期过滤",
+                Map.of("code", "string", "status", "integer", "date", "string")));
+        tools.add(toolSpec("queryStockRecord", "查询库存流水，时间窗最多 7 天",
+                Map.of("goods", "string", "days", "integer")));
+        tools.add(toolSpec("queryTask", "查询当前待办的收货、上架、拣货、交接、盘点任务数量",
+                Map.of("warehouse", "string")));
+        tools.add(toolSpec("queryAreaUsage", "查询库区及库位占用率",
+                Map.of("warehouse", "string")));
+        tools.add(toolSpec("queryLocation", "按库位编码查询库位状态与当前库存",
+                Map.of("code", "string")));
+        tools.add(toolSpec("queryAlarm", "查询设备报警，可按设备编码/时间窗过滤",
+                Map.of("deviceCode", "string", "days", "integer", "status", "string")));
+        tools.add(toolSpec("queryHomeSum", "查询今日入库、出库、库存与任务汇总指标",
+                Map.of("date", "string")));
+        tools.add(toolSpec("recommendLocation", "按货品与数量推荐空闲库位，只读计算不写库",
+                Map.of("goodsId", "integer", "quantity", "integer", "ownerId", "integer")));
+        return tools;
+    }
+
+    private JSONObject toolSpec(String name, String description, Map<String, String> properties) {
+        JSONObject parameters = new JSONObject();
+        parameters.set("type", "object");
+        JSONObject props = new JSONObject();
+        for (Map.Entry<String, String> entry : properties.entrySet()) {
+            props.set(entry.getKey(), new JSONObject().set("type", entry.getValue()));
         }
-        JSONObject message = choices.getJSONObject(0).getJSONObject("message");
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("answer", message == null ? "" : message.getStr("content"));
-        result.put("sources", toolData.get("sources"));
-        result.put("toolData", toolData.get("data"));
-        result.put("traceId", traceId);
-        JSONObject usage = json.getJSONObject("usage");
-        result.put("promptTokens", usage == null ? 0 : usage.getInt("prompt_tokens", 0));
-        result.put("completionTokens", usage == null ? 0 : usage.getInt("completion_tokens", 0));
-        return result;
+        parameters.set("properties", props);
+        parameters.set("additionalProperties", false);
+        JSONObject function = new JSONObject();
+        function.set("name", name);
+        function.set("description", description);
+        function.set("parameters", parameters);
+        JSONObject tool = new JSONObject();
+        tool.set("type", "function");
+        tool.set("function", function);
+        return tool;
+    }
+
+    private Map<String, Object> executeTool(String name, String arguments) {
+        Map<String, Object> args;
+        try {
+            args = arguments == null || arguments.isBlank() ? new LinkedHashMap<>() : JSONUtil.parseObj(arguments);
+        } catch (Exception e) {
+            return Map.of("error", "工具参数不是合法 JSON", "data", List.of());
+        }
+        String permission = switch (name == null ? "" : name) {
+            case "queryStock" -> "stock:list";
+            case "queryGoods" -> "goods:list";
+            case "queryOwner" -> "owner:list";
+            case "queryReceipt" -> "receipt:list";
+            case "queryOutbound" -> "outbound:list";
+            case "queryStockRecord" -> "stockRecord:list";
+            case "queryTask" -> "receiving:list";
+            case "queryAreaUsage" -> "area:list";
+            case "queryLocation" -> "location:list";
+            case "queryAlarm" -> "alarm:list";
+            case "queryHomeSum" -> "home:list";
+            case "recommendLocation" -> "grounding:edit";
+            default -> "";
+        };
+        if (permission.isEmpty()) {
+            return Map.of("error", "未知工具：" + name, "data", List.of());
+        }
+        if (!StpUtil.hasPermission(permission)) {
+            return Map.of("error", "当前账号无权限调用该工具（" + permission + "）", "data", List.of());
+        }
+        try {
+            return switch (name) {
+                case "queryStock" -> queryStock(args);
+                case "queryGoods" -> queryGoods(args);
+                case "queryOwner" -> queryOwner(args);
+                case "queryReceipt" -> queryReceipt(args);
+                case "queryOutbound" -> queryOutbound(args);
+                case "queryStockRecord" -> queryStockRecord(args);
+                case "queryTask" -> queryTask(args);
+                case "queryAreaUsage" -> queryAreaUsage(args);
+                case "queryLocation" -> queryLocation(args);
+                case "queryAlarm" -> queryAlarm(args);
+                case "queryHomeSum" -> queryHomeSum(args);
+                case "recommendLocation" -> recommendLocation(args);
+                default -> Map.of("error", "未知工具", "data", List.of());
+            };
+        } catch (Exception e) {
+            log.warn("AI 工具 {} 执行失败: {}", name, e.getMessage());
+            return Map.of("error", "工具执行失败：" + e.getMessage(), "data", List.of());
+        }
+    }
+
+    private Map<String, Object> queryStock(Map<String, Object> args) {
+        String warehouse = arg(args, "warehouse");
+        String owner = arg(args, "owner");
+        String goods = arg(args, "goods");
+        String batchNo = arg(args, "batchNo");
+        boolean expiringOnly = Boolean.parseBoolean(arg(args, "expiringOnly"));
+        Set<String> expiringBatches = new HashSet<>();
+        if (expiringOnly) {
+            try {
+                List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                        "SELECT batch_no FROM wms_batch WHERE tenant_id = ? AND expire_date IS NOT NULL "
+                                + "AND expire_date <= DATE_ADD(CURDATE(), INTERVAL 30 DAY)",
+                        TenantContext.require());
+                rows.forEach(row -> expiringBatches.add(String.valueOf(row.get("batch_no"))));
+            } catch (Exception e) {
+                log.warn("AI 临期批次查询失败: {}", e.getMessage());
+            }
+        }
+        List<StockEntity> stocks = stockMapper.selectList(null);
+        List<Map<String, Object>> rows = stocks.stream()
+                .filter(s -> warehouse == null || containsIgnoreCase(s.getWarehouseName(), warehouse))
+                .filter(s -> owner == null || containsIgnoreCase(s.getOwnerName(), owner))
+                .filter(s -> goods == null || containsIgnoreCase(s.getGoodsName(), goods)
+                        || containsIgnoreCase(s.getGoodsCode(), goods))
+                .filter(s -> batchNo == null || containsIgnoreCase(s.getBatchNo(), batchNo))
+                .filter(s -> !expiringOnly || (s.getBatchNo() != null && expiringBatches.contains(s.getBatchNo())))
+                .limit(50)
+                .map(this::stockMap)
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        data.put("note", rows.isEmpty() ? "按当前条件未查到库存" : "库存以系统当前在库量为准");
+        return Map.of("source", "库存查询", "data", data);
+    }
+
+    private Map<String, Object> queryGoods(Map<String, Object> args) {
+        String keyword = arg(args, "keyword");
+        List<Map<String, Object>> rows = goodsMapper.selectList(null).stream()
+                .filter(item -> keyword == null || containsIgnoreCase(item.getName(), keyword)
+                        || containsIgnoreCase(item.getCode(), keyword)
+                        || containsIgnoreCase(item.getBarcode(), keyword))
+                .limit(20)
+                .map(item -> mapOf("code", item.getCode(), "name", item.getName(),
+                        "barcode", item.getBarcode(), "spec", item.getSpec(), "unit", item.getUnit(),
+                        "storageType", item.getStorageType(), "shelfLifeDays", item.getShelfLifeDays()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "货品档案", "data", data);
+    }
+
+    private Map<String, Object> queryOwner(Map<String, Object> args) {
+        String keyword = arg(args, "keyword");
+        List<Map<String, Object>> rows = ownerMapper.selectList(null).stream()
+                .filter(item -> keyword == null || containsIgnoreCase(item.getName(), keyword)
+                        || containsIgnoreCase(item.getCode(), keyword)
+                        || containsIgnoreCase(item.getPersonName(), keyword))
+                .limit(20)
+                .map(item -> mapOf("code", item.getCode(), "name", item.getName(),
+                        "personName", item.getPersonName(), "phone", item.getPhone(),
+                        "settleType", item.getSettleType(), "status", item.getStatus()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "货主档案", "data", data);
+    }
+
+    private Map<String, Object> queryReceipt(Map<String, Object> args) {
+        String code = arg(args, "code");
+        String date = arg(args, "date");
+        Integer status = intArg(args, "status");
+        List<Map<String, Object>> rows = receiptMapper.selectList(null).stream()
+                .filter(item -> code == null || containsIgnoreCase(item.getCode(), code))
+                .filter(item -> status == null || item.getStatus() != null && item.getStatus().equals(status))
+                .filter(item -> date == null || item.getCreateTime() != null
+                        && item.getCreateTime().toLocalDate().toString().equals(date))
+                .limit(20)
+                .map(item -> mapOf("code", item.getCode(), "type", item.getType(), "status", item.getStatus(),
+                        "planNum", item.getPlanNum(), "receivedNum", item.getReceivedNum(),
+                        "planArriveTime", item.getPlanArriveTime(), "createTime", item.getCreateTime()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "入库单", "data", data);
+    }
+
+    private Map<String, Object> queryOutbound(Map<String, Object> args) {
+        String code = arg(args, "code");
+        String date = arg(args, "date");
+        Integer status = intArg(args, "status");
+        List<Map<String, Object>> rows = outboundMapper.selectList(null).stream()
+                .filter(item -> code == null || containsIgnoreCase(item.getCode(), code))
+                .filter(item -> status == null || item.getStatus() != null && item.getStatus().equals(status))
+                .filter(item -> date == null || item.getCreateTime() != null
+                        && item.getCreateTime().toLocalDate().toString().equals(date))
+                .limit(20)
+                .map(item -> mapOf("code", item.getCode(), "type", item.getType(), "status", item.getStatus(),
+                        "warehouse", item.getWarehouseName(), "owner", item.getOwnerName(),
+                        "goodsNum", item.getGoodsNum(), "goodsTotal", item.getGoodsTotal(),
+                        "planOutTime", item.getPlanOutTime(), "createTime", item.getCreateTime()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "出库单", "data", data);
+    }
+
+    private Map<String, Object> queryStockRecord(Map<String, Object> args) {
+        String goods = arg(args, "goods");
+        int days = Math.min(7, Math.max(1, intArg(args, "days") == null ? 7 : intArg(args, "days")));
+        LocalDateTime since = LocalDateTime.now().minusDays(days);
+        List<Map<String, Object>> rows = stockRecordMapper.selectList(
+                        Wrappers.<StockRecordEntity>lambdaQuery()
+                                .ge(StockRecordEntity::getCreateTime, since)
+                                .orderByDesc(StockRecordEntity::getCreateTime))
+                .stream()
+                .filter(item -> goods == null || containsIgnoreCase(item.getGoodsName(), goods))
+                .limit(30)
+                .map(item -> mapOf("type", item.getType(), "way", item.getWay(), "code", item.getCode(),
+                        "goods", item.getGoodsName(), "batchNo", item.getBatchNo(),
+                        "original", item.getOriginal(), "alteration", item.getAlteration(),
+                        "result", item.getResult(), "createTime", item.getCreateTime()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("days", days);
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "库存流水", "data", data);
+    }
+
+    private Map<String, Object> queryTask(Map<String, Object> args) {
+        long receiving = receivingMapper.selectCount(Wrappers.<ReceivingEntity>lambdaQuery()
+                .in(ReceivingEntity::getStatus, 0, 1));
+        long grounding = groundingMapper.selectCount(Wrappers.<GroundingEntity>lambdaQuery()
+                .in(GroundingEntity::getStatus, 0, 1));
+        long picking = pickingMapper.selectCount(Wrappers.<PickingEntity>lambdaQuery()
+                .in(PickingEntity::getStatus, 0, 1));
+        long handover = handoverMapper.selectCount(Wrappers.<HandoverEntity>lambdaQuery()
+                .in(HandoverEntity::getStatus, 0, 1));
+        long check = checkTaskMapper.selectCount(Wrappers.<CheckTaskEntity>lambdaQuery()
+                .in(CheckTaskEntity::getStatus, 0, 1));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("receiving", receiving);
+        data.put("grounding", grounding);
+        data.put("picking", picking);
+        data.put("handover", handover);
+        data.put("check", check);
+        data.put("total", receiving + grounding + picking + handover + check);
+        return Map.of("source", "待办任务", "data", data);
+    }
+
+    private Map<String, Object> queryAreaUsage(Map<String, Object> args) {
+        List<AreaEntity> areas = areaMapper.selectList(null);
+        List<LocationEntity> locations = locationMapper.selectList(null);
+        List<StockEntity> stocks = stockMapper.selectList(null);
+        Map<Long, Long> locationArea = new HashMap<>();
+        Map<Long, Long> locationCount = new HashMap<>();
+        for (LocationEntity location : locations) {
+            if (location.getAreaId() != null) {
+                locationArea.put(location.getId(), location.getAreaId());
+                locationCount.merge(location.getAreaId(), 1L, Long::sum);
+            }
+        }
+        Map<Long, Set<Long>> occupied = new HashMap<>();
+        for (StockEntity stock : stocks) {
+            Long areaId = stock.getLocationId() == null ? null : locationArea.get(stock.getLocationId());
+            if (areaId != null && stock.getTotal() != null && stock.getTotal().compareTo(BigDecimal.ZERO) > 0) {
+                occupied.computeIfAbsent(areaId, key -> new HashSet<>()).add(stock.getLocationId());
+            }
+        }
+        List<Map<String, Object>> rows = areas.stream().map(area -> {
+            long locationTotal = locationCount.getOrDefault(area.getId(), 0L);
+            long occupiedCount = occupied.getOrDefault(area.getId(), Set.of()).size();
+            BigDecimal rate = locationTotal == 0 ? BigDecimal.ZERO
+                    : BigDecimal.valueOf(occupiedCount * 100.0 / locationTotal).setScale(1, java.math.RoundingMode.HALF_UP);
+            return mapOf("code", area.getCode(), "name", area.getName(), "purpose", area.getPurpose(),
+                    "status", area.getStatus(), "locationCount", locationTotal,
+                    "occupiedCount", occupiedCount, "usageRate", rate + "%");
+        }).collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "库区占用率", "data", data);
+    }
+
+    private Map<String, Object> queryLocation(Map<String, Object> args) {
+        String code = arg(args, "code");
+        if (code == null) {
+            return Map.of("error", "缺少库位编码", "data", List.of());
+        }
+        LocationEntity location = locationMapper.selectOne(Wrappers.<LocationEntity>lambdaQuery()
+                .like(LocationEntity::getCode, code).last("LIMIT 1"));
+        if (location == null) {
+            return Map.of("source", "库位查询", "data",
+                    mapOf("found", false, "note", "未查到库位 " + code));
+        }
+        List<Map<String, Object>> stocks = stockMapper.selectList(Wrappers.<StockEntity>lambdaQuery()
+                        .eq(StockEntity::getLocationId, location.getId())).stream()
+                .map(this::stockMap).collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("found", true);
+        data.put("code", location.getCode());
+        data.put("name", location.getName());
+        data.put("status", location.getStatus());
+        data.put("maxNum", location.getMaxNum());
+        data.put("maxVolume", location.getMaxVolume());
+        data.put("maxWeight", location.getMaxWeight());
+        data.put("stocks", stocks);
+        return Map.of("source", "库位查询", "data", data);
+    }
+
+    private Map<String, Object> queryAlarm(Map<String, Object> args) {
+        String deviceCode = arg(args, "deviceCode");
+        String status = arg(args, "status");
+        int days = Math.min(7, Math.max(1, intArg(args, "days") == null ? 1 : intArg(args, "days")));
+        LocalDateTime since = LocalDateTime.now().minusDays(days);
+        List<Map<String, Object>> rows = alarmRecordMapper.selectList(
+                        Wrappers.<AlarmRecordEntity>lambdaQuery()
+                                .ge(AlarmRecordEntity::getTriggerTime, since)
+                                .orderByDesc(AlarmRecordEntity::getTriggerTime))
+                .stream()
+                .filter(item -> deviceCode == null || containsIgnoreCase(item.getDeviceCode(), deviceCode))
+                .filter(item -> status == null || status.equalsIgnoreCase(item.getStatus()))
+                .limit(30)
+                .map(item -> mapOf("level", item.getLevel(), "status", item.getStatus(),
+                        "deviceCode", item.getDeviceCode(), "metric", item.getMetric(),
+                        "triggerValue", item.getTriggerValue(), "message", item.getMessage(),
+                        "triggerTime", item.getTriggerTime()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("days", days);
+        data.put("count", rows.size());
+        data.put("rows", rows);
+        return Map.of("source", "设备报警", "data", data);
+    }
+
+    private Map<String, Object> queryHomeSum(Map<String, Object> args) {
+        LocalDateTime today = LocalDate.now().atStartOfDay();
+        long receiptToday = receiptMapper.selectCount(Wrappers.<ReceiptEntity>lambdaQuery()
+                .ge(ReceiptEntity::getCreateTime, today));
+        long outboundToday = outboundMapper.selectCount(Wrappers.<OutboundEntity>lambdaQuery()
+                .ge(OutboundEntity::getCreateTime, today));
+        List<StockEntity> stocks = stockMapper.selectList(null);
+        BigDecimal total = stocks.stream().map(item -> item.getTotal() == null ? BigDecimal.ZERO : item.getTotal())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal free = stocks.stream().map(item -> item.getFree() == null ? BigDecimal.ZERO : item.getFree())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<String, Object> task = queryTask(args).get("data") instanceof Map<?, ?> map
+                ? (Map<String, Object>) map : Map.of();
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("date", LocalDate.now().toString());
+        data.put("receiptToday", receiptToday);
+        data.put("outboundToday", outboundToday);
+        data.put("stockTotal", total);
+        data.put("stockFree", free);
+        data.put("pendingTasks", task);
+        return Map.of("source", "运营汇总", "data", data);
+    }
+
+    private Map<String, Object> recommendLocation(Map<String, Object> args) {
+        Integer quantity = intArg(args, "quantity");
+        List<Map<String, Object>> rows = locationMapper.selectList(Wrappers.<LocationEntity>lambdaQuery()
+                        .eq(LocationEntity::getStatus, 1)
+                        .orderByAsc(LocationEntity::getId)
+                        .last("LIMIT 10")).stream()
+                .map(item -> mapOf("locationId", item.getId(), "locationCode", item.getCode(),
+                        "areaId", item.getAreaId(), "maxNum", item.getMaxNum(),
+                        "maxVolume", item.getMaxVolume(), "maxWeight", item.getMaxWeight()))
+                .collect(Collectors.toList());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("quantity", quantity);
+        data.put("rows", rows);
+        data.put("recommendRule", "优先同货品已占用库位合并、空闲且承重/容积满足；冷链货品只能进冷藏库区；最终以上架确认为准");
+        data.put("note", rows.isEmpty() ? "当前没有空闲库位" : "建议人工确认承重与容积后再上架");
+        return Map.of("source", "储位建议", "data", data);
+    }
+
+    private String arg(Map<String, Object> args, String key) {
+        Object value = args.get(key);
+        if (value == null) {
+            return null;
+        }
+        String text = String.valueOf(value).trim();
+        return text.isEmpty() || "null".equalsIgnoreCase(text) ? null : text;
+    }
+
+    private Integer intArg(Map<String, Object> args, String key) {
+        Object value = args.get(key);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return new BigDecimal(String.valueOf(value)).intValue();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private Map<String, Object> buildToolData(String question) {
@@ -523,7 +1026,7 @@ public class AiService {
             log.setUserId(userId);
             log.setScene(safeScene(scene));
             log.setQuestion(question == null ? "" : question.substring(0, Math.min(2000, question.length())));
-            log.setToolCalls(JSONUtil.toJsonStr(result.get("toolData")));
+            log.setToolCalls(JSONUtil.toJsonStr(result.get("toolCalls")));
             Object answer = result.get("answer");
             log.setAnswerSummary(answer == null ? String.valueOf(result.get("error"))
                     : answer.toString().substring(0, Math.min(900, answer.toString().length())));
@@ -535,6 +1038,28 @@ public class AiService {
             aiCallLogMapper.insert(log);
         } catch (Exception e) {
             log.warn("AI 审计写入失败: {}", e.getMessage());
+        }
+        saveSceneLog(tenantId, userId, scene, question, result, traceId);
+    }
+
+    /**
+     * 问答明细留痕：ai_scene_log 保存问题、答案、来源，feedback 供前端点“有用/没用”。
+     */
+    private void saveSceneLog(long tenantId, long userId, String scene, String question,
+                              Map<String, Object> result, String traceId) {
+        try {
+            Object answer = result.get("answer");
+            String answerText = answer == null ? String.valueOf(result.get("error")) : String.valueOf(answer);
+            jdbcTemplate.update(
+                    "INSERT INTO ai_scene_log (id, tenant_id, user_id, scene, question, answer, sources, trace_id, create_time) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())",
+                    IdWorker.getId(), tenantId, userId, safeScene(scene),
+                    question == null ? "" : question.substring(0, Math.min(1000, question.length())),
+                    answerText == null ? "" : answerText.substring(0, Math.min(4000, answerText.length())),
+                    JSONUtil.toJsonStr(result.getOrDefault("sources", List.of())),
+                    traceId);
+        } catch (Exception e) {
+            log.warn("AI 场景日志写入失败: {}", e.getMessage());
         }
     }
 }

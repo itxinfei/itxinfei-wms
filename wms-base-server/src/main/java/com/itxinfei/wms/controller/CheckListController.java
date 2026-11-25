@@ -88,6 +88,9 @@ public class CheckListController extends BaseController {
         update.setCheckNum(checkNum);
         update.setDifferenceNum(checkNum.subtract(stockNum));
         update.setStatus(item.getTaskId() == null ? item.getStatus() : 2);
+        if (data.getDiffReason() != null) {
+            update.setDiffReason(data.getDiffReason());
+        }
         if (data.getRemark() != null) {
             update.setRemark(data.getRemark());
         }

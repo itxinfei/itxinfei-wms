@@ -1,14 +1,16 @@
 <template>
   <div class="layout">
-    <aside class="layout-aside">
+    <aside class="layout-aside" :class="{ 'is-collapsed': menuCollapsed }">
       <div class="layout-logo">
         <span class="logo-mark">心</span>
-        <span class="logo-text">心飞 WMS</span>
+        <span v-if="!menuCollapsed" class="logo-text">心飞 WMS</span>
       </div>
       <el-menu
         ref="menuRef"
+        :key="menuCollapsed ? 'menu-collapsed' : 'menu-expanded'"
         :default-active="activeMenu"
         :default-openeds="defaultOpeneds"
+        :collapse="menuCollapsed"
         unique-opened
         router
         class="layout-menu"
@@ -33,23 +35,28 @@
     <div class="layout-main">
       <header class="layout-header">
         <div class="header-left">
-          <el-icon class="collapse-btn" @click="AppModule.ToggleSideBar()">
-            <Fold />
-          </el-icon>
-          <el-breadcrumb separator="/">
-            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
-            <el-breadcrumb-item v-if="currentTitle">{{ currentTitle }}</el-breadcrumb-item>
-          </el-breadcrumb>
+          <button class="icon-btn" type="button" :title="menuCollapsed ? '展开菜单' : '收起菜单'" @click="AppModule.ToggleSideBar()">
+            <el-icon><component :is="menuCollapsed ? Expand : Fold" /></el-icon>
+          </button>
+          <div class="page-ident">
+            <h2 class="page-title">{{ currentTitle || '心飞 WMS' }}</h2>
+            <el-breadcrumb v-if="currentGroupTitle" separator="/" class="page-crumb">
+              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item>{{ currentGroupTitle }}</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
         </div>
         <div class="header-right">
-          <el-tag v-if="UserModule.tenantName" type="info" effect="plain" size="small">
-            租户：{{ UserModule.tenantName }}
-          </el-tag>
+          <span v-if="UserModule.tenantName" class="tenant-chip">
+            <el-icon><OfficeBuilding /></el-icon>
+            {{ UserModule.tenantName }}
+          </span>
+          <span class="header-divider"></span>
           <el-dropdown trigger="click" @command="handleCommand">
             <span class="user-entry">
-              <el-avatar :size="24" class="user-avatar">{{ avatarText }}</el-avatar>
+              <el-avatar :size="26" class="user-avatar">{{ avatarText }}</el-avatar>
               <span class="user-name">{{ UserModule.name || '未登录' }}</span>
-              <el-icon><ArrowDown /></el-icon>
+              <el-icon class="user-caret"><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
@@ -71,7 +78,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as ElIcons from '@element-plus/icons-vue'
-import { ArrowDown, Fold, Odometer } from '@element-plus/icons-vue'
+import { ArrowDown, Expand, Fold, Odometer, OfficeBuilding } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
 import { AppModule, DeviceType } from '@/store/modules/app'
@@ -88,6 +95,7 @@ const router = useRouter()
 const activeMenu = computed(() => route.path)
 const aiEnabled = ref(false)
 const menuRef = ref<{ open: (index: string) => void } | null>(null)
+const menuCollapsed = computed(() => AppModule.device === DeviceType.Desktop && !AppModule.sidebar.opened)
 
 /** 当前账号已挂载、且应该在菜单里出现的页面路由 */
 const menuRoutes = computed(() => {
@@ -127,11 +135,14 @@ const menuGroups = computed(() => {
 /** 当前页面所在的分组，进页面时自动展开 */
 const activeGroupKey = computed(() => menuGroups.value.find(g => g.items.some(item => item.path === route.path))?.key || '')
 
+/** 面包屑里的分组层级 */
+const currentGroupTitle = computed(() => menuGroups.value.find(g => g.key === activeGroupKey.value)?.title || '')
+
 const defaultOpeneds = computed(() => (activeGroupKey.value ? [activeGroupKey.value] : []))
 
 function openActiveGroup() {
   const key = activeGroupKey.value
-  if (key) {
+  if (key && !menuCollapsed.value) {
     menuRef.value?.open(key)
   }
 }
@@ -149,7 +160,7 @@ function handleCommand(command: string) {
   }
 }
 
-/** 切换页面时展开当前页面所属分组（unique-opened 会自动收起其他分组） */
+/** 切换页面时展开当前页面所属分组（unique-opened 会自动收起其他分组；展开/折叠菜单时整棵重建，由 default-openeds 兜底） */
 watch(
   () => route.path,
   () => nextTick(openActiveGroup),
@@ -158,9 +169,6 @@ watch(
 
 function resizeHandler() {
   AppModule.ToggleDevice(window.innerWidth < 992 ? DeviceType.Mobile : DeviceType.Desktop)
-  if (window.innerWidth < 992) {
-    AppModule.CloseSideBar()
-  }
 }
 
 onMounted(() => {
@@ -189,7 +197,21 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: width 0.2s;
+  transition: width 0.2s, flex-basis 0.2s;
+}
+
+.layout-aside.is-collapsed {
+  width: 48px;
+  flex: 0 0 48px;
+}
+
+.layout-aside.is-collapsed .layout-logo {
+  padding: 0;
+  justify-content: center;
+}
+
+.layout-aside.is-collapsed .layout-menu {
+  padding: 6px 2px;
 }
 
 .layout-logo {
@@ -230,7 +252,7 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   --el-menu-item-height: 38px;
   --el-menu-sub-item-height: 34px;
   --el-menu-base-level-padding: 12px;
-  --el-menu-level-padding: 24px;
+  --el-menu-level-padding: 32px;
   --el-menu-icon-width: 20px;
 }
 
@@ -291,6 +313,24 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   color: var(--wms-primary);
 }
 
+/* 折叠后子菜单以浮层展示，浮层挂在 body 上，需要全局样式 */
+:global(.el-menu--popup) {
+  --el-menu-item-height: 36px;
+  --el-menu-sub-item-height: 34px;
+  --el-menu-base-level-padding: 12px;
+  --el-menu-icon-width: 20px;
+  min-width: 168px;
+  padding: 4px;
+  border: 1px solid var(--wms-border);
+  border-radius: 6px;
+}
+
+:global(.el-menu--popup .el-menu-item) {
+  margin: 1px 0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
 .layout-main {
   flex: 1;
   display: flex;
@@ -314,36 +354,132 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
-.collapse-btn {
-  cursor: pointer;
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   color: var(--wms-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.icon-btn:hover {
+  background: #f3f4f6;
+  color: var(--wms-text);
+}
+
+.page-ident {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--wms-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-crumb {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.page-crumb :deep(.el-breadcrumb__inner),
+.page-crumb :deep(.el-breadcrumb__inner.is-link) {
+  color: var(--wms-text-secondary);
+  font-weight: 400;
+}
+
+.page-crumb :deep(.el-breadcrumb__separator) {
+  margin: 0 5px;
+  color: #c0c4cc;
 }
 
 .header-right {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: none;
+}
+
+.tenant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--wms-border);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--wms-text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tenant-chip .el-icon {
+  font-size: 14px;
+}
+
+.header-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--wms-border);
 }
 
 .user-entry {
   display: flex;
   align-items: center;
   gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 4px;
   cursor: pointer;
   outline: none;
+  transition: background-color 0.2s;
+}
+
+.user-entry:hover {
+  background: #f3f4f6;
 }
 
 .user-avatar {
+  flex: none;
   background: var(--wms-primary-light);
   color: var(--wms-primary);
   font-size: 12px;
 }
 
 .user-name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--wms-text);
+}
+
+.user-caret {
+  font-size: 12px;
+  color: var(--wms-text-secondary);
 }
 
 .layout-content {
@@ -353,7 +489,8 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 }
 
 @media (max-width: 992px) {
-  .layout-aside {
+  .layout-aside,
+  .layout-aside.is-collapsed {
     width: 0;
     flex: 0 0 0;
     border-right: none;

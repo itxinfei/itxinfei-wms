@@ -143,7 +143,7 @@ async function loadData() {
       status: query.status === '' ? undefined : query.status
     })
     rows.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total || 0)
   } finally {
     loading.value = false
   }
@@ -254,3 +254,4 @@ loadData()
   width: 100%;
 }
 </style>
+

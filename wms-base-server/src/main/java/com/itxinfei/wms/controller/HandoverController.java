@@ -1,5 +1,6 @@
 package com.itxinfei.wms.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
@@ -82,6 +83,23 @@ public class HandoverController extends BaseController {
     @Operation(summary = "新增交接任务")
     @PostMapping
     public R<HandoverEntity> save(@RequestBody HandoverEntity data) {
+        if (data.getMasterId() == null) {
+            throw new BizException("请选择出库单");
+        }
+        OutboundEntity outbound = outboundService.getById(data.getMasterId());
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        if (outbound.getStatus() != null && outbound.getStatus() >= 6) {
+            throw new BizException("出库单已交接完成，不能重复建交接任务：" + outbound.getCode());
+        }
+        long exists = handoverService.lambdaQuery()
+                .eq(HandoverEntity::getMasterId, data.getMasterId())
+                .ne(HandoverEntity::getStatus, 3)
+                .count();
+        if (exists > 0) {
+            throw new BizException("该出库单已有交接任务，不能重复创建：" + outbound.getCode());
+        }
         if (data.getCode() == null || data.getCode().isBlank()) {
             data.setCode(codeFactory.nextCode(CodeConstant.HANDOVER));
         }
@@ -163,11 +181,20 @@ public class HandoverController extends BaseController {
             BigDecimal actual = planned.subtract(diff);
             expectedNum += Math.max(0, actual.intValue());
         }
-        int actualNum = data.get("actualNum") == null ? expectedNum : Integer.parseInt(String.valueOf(data.get("actualNum")));
+        int actualNum;
+        if (data.get("actualNum") != null) {
+            actualNum = Integer.parseInt(String.valueOf(data.get("actualNum")));
+        } else if (task.getActualNum() != null) {
+            actualNum = task.getActualNum();
+        } else {
+            actualNum = expectedNum;
+        }
         if (actualNum < 0) {
             throw new BizException("实交件数不能小于 0");
         }
-        String mismatchReason = data.get("mismatchReason") == null ? null : String.valueOf(data.get("mismatchReason")).trim();
+        String mismatchReason = data.get("mismatchReason") != null
+                ? String.valueOf(data.get("mismatchReason")).trim()
+                : task.getMismatchReason();
         if (actualNum != expectedNum && (mismatchReason == null || mismatchReason.isBlank())) {
             throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
         }
@@ -234,6 +261,40 @@ public class HandoverController extends BaseController {
         outboundUpdate.setId(outbound.getId());
         outboundUpdate.setStatus(6);
         outboundService.updateById(outboundUpdate);
+        return success();
+    }
+
+    @Operation(summary = "交接前复核：重称重数并登记差异")
+    @PutMapping("/audit")
+    public R<Void> audit(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        HandoverEntity task = handoverService.getById(id);
+        if (task == null) {
+            throw new BizException("交接任务不存在");
+        }
+        if (task.getStatus() == 2) {
+            throw new BizException("交接已完成，不能再复核");
+        }
+        Integer actualNum = data.get("actualNum") == null
+                ? task.getActualNum()
+                : Integer.valueOf(String.valueOf(data.get("actualNum")));
+        if (actualNum == null || actualNum < 0) {
+            throw new BizException("请填写复核件数");
+        }
+        String reason = data.get("mismatchReason") == null
+                ? task.getMismatchReason()
+                : String.valueOf(data.get("mismatchReason")).trim();
+        String approver = "system";
+        try {
+            approver = StpUtil.getSession().getString("username");
+        } catch (Exception ignored) {
+        }
+        HandoverEntity update = new HandoverEntity();
+        update.setId(id);
+        update.setActualNum(actualNum);
+        update.setMismatchReason(reason);
+        update.setRemark("复核人：" + approver + (reason == null || reason.isBlank() ? "" : "；差异：" + reason));
+        handoverService.updateById(update);
         return success();
     }
 

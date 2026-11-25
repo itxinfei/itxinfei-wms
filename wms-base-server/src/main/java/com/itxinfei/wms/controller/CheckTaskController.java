@@ -334,6 +334,9 @@ public class CheckTaskController extends BaseController {
         if (task == null) {
             throw new BizException("盘点任务不存在：" + id);
         }
+        if (task.getStatus() != 2) {
+            throw new BizException("盘点任务未完成，不能生成损益：" + task.getCode());
+        }
         List<CheckListEntity> rows = checkListService.lambdaQuery()
                 .eq(CheckListEntity::getTaskId, id)
                 .ne(CheckListEntity::getDifferenceNum, BigDecimal.ZERO)

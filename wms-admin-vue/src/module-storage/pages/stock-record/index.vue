@@ -88,7 +88,7 @@ async function load() {
   try {
     const res: any = await request({ url: '/stockRecord/page', method: 'get', params: { current: page.current, size: page.size, ...query } })
     rows.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total || 0)
   } finally { loading.value = false }
 }
 const search = () => { page.current = 1; load() }
@@ -101,3 +101,4 @@ onMounted(load)
 .plus { color: #0f9f8f; font-weight: 600; }
 .minus { color: #d9534f; font-weight: 600; }
 </style>
+

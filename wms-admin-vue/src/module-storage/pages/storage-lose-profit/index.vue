@@ -60,7 +60,7 @@ async function load() {
       request({ url: '/increaseDecrease/sum', method: 'get' })
     ])
     rows.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total || 0)
     sum.value = s.data || {}
   } finally { loading.value = false }
 }
@@ -85,3 +85,4 @@ onMounted(load)
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 .sum { font-size: 13px; color: #606266; }
 </style>
+

@@ -33,12 +33,14 @@ public class HomeController extends BaseController {
     private final OutboundService outboundService;
     private final ReceiptService receiptService;
     private final IncreaseDecreaseService increaseDecreaseService;
+    private final DashboardSnapshotService dashboardSnapshotService;
 
     public HomeController(ReceivingService receivingService, GroundingService groundingService,
                           PickingService pickingService, HandoverService handoverService,
                           StockService stockService, LocationService locationService,
                           AreaService areaService, OutboundService outboundService,
-                          ReceiptService receiptService, IncreaseDecreaseService increaseDecreaseService) {
+                          ReceiptService receiptService, IncreaseDecreaseService increaseDecreaseService,
+                          DashboardSnapshotService dashboardSnapshotService) {
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.pickingService = pickingService;
@@ -49,6 +51,7 @@ public class HomeController extends BaseController {
         this.outboundService = outboundService;
         this.receiptService = receiptService;
         this.increaseDecreaseService = increaseDecreaseService;
+        this.dashboardSnapshotService = dashboardSnapshotService;
     }
 
     @Operation(summary = "待办统计")
@@ -151,6 +154,23 @@ public class HomeController extends BaseController {
         result.put("shippedNum", shipped);
         result.put("checkDiff", checkDiff);
         return success(result);
+    }
+
+    @Operation(summary = "看板快照（按日期，默认今天）")
+    @GetMapping("/snapshot")
+    public R<List<DashboardSnapshotEntity>> snapshot(@RequestParam(required = false) String date) {
+        LocalDate day = LocalDate.now();
+        if (date != null && !date.isBlank()) {
+            try {
+                day = LocalDate.parse(date);
+            } catch (Exception e) {
+                throw new com.itxinfei.wms.common.base.BizException("日期格式应为 yyyy-MM-dd");
+            }
+        }
+        return success(dashboardSnapshotService.lambdaQuery()
+                .eq(DashboardSnapshotEntity::getSnapshotDate, day)
+                .orderByAsc(DashboardSnapshotEntity::getMetric)
+                .list());
     }
 
     private long countReceiving() {

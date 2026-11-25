@@ -97,6 +97,10 @@ public class CodeFactory {
             return 0L;
         }
         String seq = code.substring(prefix.length());
+        if (seq.length() > SEQ_LENGTH) {
+            // 历史单号用的是时分秒后缀，取末 4 位保持新单号四位数格式
+            seq = seq.substring(seq.length() - SEQ_LENGTH);
+        }
         try {
             return Long.parseLong(seq);
         } catch (NumberFormatException e) {
