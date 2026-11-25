@@ -43,6 +43,41 @@
         </div>
       </div>
     </div>
+
+    <div class="wms-panel">
+      <div class="panel-head">
+        <h4 class="panel-title">库存占用 Top10</h4>
+        <span class="wms-muted">按在库数量统计，不含冻结与零库存</span>
+      </div>
+      <div class="stock-cols">
+        <div class="stock-col">
+          <p class="stock-col-title">按货主</p>
+          <template v-if="stockUse.owner?.length">
+            <div v-for="item in stockUse.owner" :key="item.name" class="stock-row">
+              <span class="stock-name" :title="item.name">{{ item.name }}</span>
+              <div class="stock-track">
+                <div class="stock-fill owner" :style="{ width: barWidth(item.qty, stockUse.owner) }"></div>
+              </div>
+              <span class="stock-qty">{{ formatQty(item.qty) }}</span>
+            </div>
+          </template>
+          <el-empty v-else description="暂无库存" :image-size="60" />
+        </div>
+        <div class="stock-col">
+          <p class="stock-col-title">按货品</p>
+          <template v-if="stockUse.goods?.length">
+            <div v-for="item in stockUse.goods" :key="item.name" class="stock-row">
+              <span class="stock-name" :title="item.name">{{ item.name }}</span>
+              <div class="stock-track">
+                <div class="stock-fill goods" :style="{ width: barWidth(item.qty, stockUse.goods) }"></div>
+              </div>
+              <span class="stock-qty">{{ formatQty(item.qty) }}</span>
+            </div>
+          </template>
+          <el-empty v-else description="暂无库存" :image-size="60" />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -58,6 +93,7 @@ const today = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '
 const todo = ref<any>({})
 const sum = ref<any>({})
 const areas = ref<any[]>([])
+const stockUse = ref<any>({ owner: [], goods: [] })
 const aiEnabled = ref(false)
 const stats = ref<any[]>([])
 
@@ -79,21 +115,34 @@ const quickLinks = [
 const visibleTodoCards = computed(() => todoCards.filter(item => router.hasRoute(item.route)))
 const visibleQuickLinks = computed(() => quickLinks.filter(item => router.hasRoute(item.route)))
 
+function formatQty(value: any) {
+  return Number(value || 0).toLocaleString('zh-CN', { maximumFractionDigits: 3 })
+}
+
+function barWidth(value: any, list: any[]) {
+  const max = Math.max(...list.map(item => Number(item.qty) || 0), 1)
+  const percent = Math.max(3, Math.round((Number(value) || 0) * 100 / max))
+  return `${Math.min(percent, 100)}%`
+}
+
 async function load() {
-  const [t, s, a, ai]: any = await Promise.all([
+  const [t, s, a, su, ai]: any = await Promise.all([
     request({ url: '/home/todo', method: 'get' }),
     request({ url: '/home/sumList', method: 'get' }),
     request({ url: '/home/areaUseStatus', method: 'get' }),
+    request({ url: '/home/stockUseStatus', method: 'get' }),
     request({ url: '/ai/status', method: 'get' }).catch(() => ({ data: { enabled: false } }))
   ])
   todo.value = t.data || {}
   sum.value = s.data || {}
   areas.value = a.data || []
+  stockUse.value = su.data || { owner: [], goods: [] }
   aiEnabled.value = !!ai.data?.enabled
   stats.value = [
     { label: '今日入库单', value: sum.value.inbound ?? 0, hint: `累计收货 ${sum.value.receivedNum ?? 0}` },
     { label: '今日出库单', value: sum.value.outbound ?? 0, hint: `累计发货 ${sum.value.shippedNum ?? 0}` },
     { label: '待处理作业', value: Object.values(todo.value).reduce((x: any, y: any) => x + Number(y || 0), 0), hint: '收货/上架/拣货/交接/损益' },
+    { label: '今日盘盈亏', value: sum.value.checkDiff ?? 0, hint: '已审核损益数量合计' },
     { label: '库区总数', value: areas.value.length, hint: '来自库区占用统计' }
   ]
 }
@@ -102,7 +151,7 @@ onMounted(load)
 
 <style scoped>
 .welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .stat-label { margin: 0; font-size: 12px; color: var(--wms-text-secondary); }
 .stat-value { margin: 8px 0 4px; font-size: 24px; font-weight: 600; line-height: 32px; }
 .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
@@ -116,5 +165,14 @@ onMounted(load)
 .quick-link { border: 1px solid var(--wms-border); border-radius: 4px; padding: 12px; cursor: pointer; }
 .quick-link:hover { border-color: #2563eb; }
 .quick-title { margin: 0; font-size: 13px; font-weight: 600; }
-@media (max-width: 992px) { .stat-grid, .two-col { grid-template-columns: 1fr; } }
+.stock-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.stock-col-title { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--wms-text-secondary); }
+.stock-row { display: grid; grid-template-columns: 96px 1fr 76px; align-items: center; gap: 10px; margin-bottom: 9px; }
+.stock-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stock-track { height: 10px; border-radius: 3px; background: #f0f2f5; overflow: hidden; }
+.stock-fill { height: 100%; border-radius: 3px; }
+.stock-fill.owner { background: #2563eb; }
+.stock-fill.goods { background: #0f9f8f; }
+.stock-qty { font-size: 13px; text-align: right; color: #303133; font-variant-numeric: tabular-nums; }
+@media (max-width: 992px) { .stat-grid, .two-col { grid-template-columns: 1fr; } .stock-cols { grid-template-columns: 1fr; } }
 </style>

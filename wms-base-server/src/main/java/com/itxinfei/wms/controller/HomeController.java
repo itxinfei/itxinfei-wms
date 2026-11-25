@@ -88,7 +88,10 @@ public class HomeController extends BaseController {
     @Operation(summary = "库存占用 Top10")
     @GetMapping("/stockUseStatus")
     public R<Map<String, Object>> stockUseStatus() {
-        List<StockEntity> stocks = stockService.list();
+        List<StockEntity> stocks = stockService.lambdaQuery()
+                .select(StockEntity::getOwnerName, StockEntity::getGoodsName, StockEntity::getTotal)
+                .gt(StockEntity::getTotal, BigDecimal.ZERO)
+                .list();
         Map<String, BigDecimal> byOwner = new HashMap<>();
         Map<String, BigDecimal> byGoods = new HashMap<>();
         for (StockEntity stock : stocks) {
@@ -160,6 +163,7 @@ public class HomeController extends BaseController {
 
     private List<Map<String, Object>> top(Map<String, BigDecimal> data) {
         return data.entrySet().stream()
+                .filter(e -> !e.getKey().isBlank() && e.getValue().signum() > 0)
                 .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
                 .limit(10)
                 .map(e -> {
