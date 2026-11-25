@@ -1,482 +1,100 @@
 <template>
-  <div class="divWarehouse">
-    <!-- 搜索 -->
-    <div class="box divHead">
-      <div class="serchForm">
-        <el-form
-          ref="ruleForm"
-          :inline="true"
-          :model="search"
-        >
-          <el-row :gutter="30">
-            <el-col :span="8">
-              <el-form-item
-                label="拣货编号"
-                prop="code"
-              >
-                <el-input
-                  v-model="search.code"
-                  placeholder="请输入"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :span="8">
-              <el-form-item
-                label="货主名称"
-                prop="ownerName"
-              >
-                <el-input
-                  v-model="search.ownerName"
-                  placeholder="请输入"
-                />
-              </el-form-item>
-            </el-col>
-            <el-col :span="8">
-              <el-form-item
-                label="拣货状态"
-                prop="status"
-              >
-                <el-select
-                  v-model="search.status"
-                  clearable
-                  placeholder="请选择"
-                >
-                  <el-option
-                    v-for="item in pickingStatusData"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
-                  ></el-option>
-                </el-select>
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </el-form>
-      </div>
-      <div class="textRight">
-        <base-button
-          class="minorImportantButton btnSearch"
-          @click="handleSearch"
-        >搜索</base-button>
-        <base-button
-          class="unimportanceButton"
-          @click="handleReset"
-        >重置</base-button>
+  <div class="wms-page">
+    <div class="wms-panel">
+      <div class="wms-toolbar">
+        <el-input v-model="query.like_code" placeholder="拣货任务号" clearable style="width: 170px" @keyup.enter="search" />
+        <el-input v-model="query.like_outboundCode" placeholder="出库单号" clearable style="width: 170px" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="任务状态" clearable style="width: 130px">
+          <el-option label="待分配" :value="0" /><el-option label="进行中" :value="1" /><el-option label="已完成" :value="2" /><el-option label="已取消" :value="3" />
+        </el-select>
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="reset">重置</el-button>
       </div>
     </div>
-    <!-- end -->
-    <div class="box divContent">
-      <div class="tableInfo">
-        <base-button
-          class="importantButton"
-          @click="handleAccomplish()"
-        >拣货完成</base-button>
-      </div>
-      <!-- 表格数据 -->
-      <div v-if="listData.length>0">
-        <el-table
-          ref="table"
-          :data="listData"
-          stripe
-          border
-          style="width: 100%"
-          v-loading="loading"
-          @selection-change="handleSelectionChange"
-        >
-          <el-table-column
-            type="selection"
-            align="center"
-            width="65"
-          />
-          <el-table-column
-            type="index"
-            label="序号"
-            width="68"
-          />
-          <el-table-column
-            prop="code"
-            label="拣货单号"
-            width="160"
-          />
-          <el-table-column
-            prop="outboundCode"
-            label="出库单号"
-            width="160"
-          />
-          <!-- <el-table-column
-            prop="waveCode"
-            label="波次单号"
-            width="160"
-          /> -->
-          <el-table-column
-            prop="createTime"
-            label="创建时间"
-            sortable
-            width="200"
-          />
-          <el-table-column
-            prop="ownerName"
-            label="货主名称"
-            width="280"
-          />
-          <el-table-column
-            prop="warehouseName"
-            label="仓库名称"
-            width="280"
-          />
-          <el-table-column
-            prop="areaName"
-            label="库区名称"
-            width="350"
-          />
-          <el-table-column
-            prop="pickingNum"
-            label="拣货数量"
-            width="180"
-          />
-          <el-table-column
-            prop="status"
-            label="拣货状态"
-            width="180"
-            :filters="[{text: '待分配', value: 1}, {text: '拣货中', value: 2}, {text: '拣货完成', value: 3}]"
-            :filter-method="filterHandler"
-          >
-            <template slot-scope="{row}">
-              <span v-if="row.status===1">待分配</span>
-              <span v-if="row.status===2">拣货中</span>
-              <span v-if="row.status===3">拣货完成</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="personName"
-            label="负责人"
-          />
-          <el-table-column
-            prop="realNum"
-            label="实拣数量"
-            sortable
-            width="180"
-          />
-          <el-table-column
-            prop="completionTime"
-            label="完成时间"
-            sortable
-            width="200"
-          />
-          <el-table-column
-            fixed="right"
-            label="操作"
-            width="180"
-          >
-            <template slot-scope="{ row }">
-              <span>
-                <base-button
-                  v-if="row.status===1"
-                  class="fontOperateButton"
-                  @click="handleAllocation(row.id)"
-                >分配</base-button>
-                <span v-if="row.status===2">
-                  <base-button
-                    class="fontOperateButton"
-                    @click="handleEntering(row.masterId)"
-                  >拣选录入</base-button>
-                  <base-button
-                    class="fontOperateButton"
-                    @click="handleAccomplish(row)"
-                  >拣货完成</base-button>
-                </span>
-                <base-button
-                  v-if="row.status===3"
-                  class="fontOperateButton"
-                  @click="handleDetails(row.masterId,'detail')"
-                >查看详情</base-button>
-              </span>
-            </template>
-          </el-table-column>
-        </el-table>
-        <!-- end -->
-        <!-- 分页 -->
-        <base-pagination
-          :total="total"
-          :limit="search.size"
-          @current-change="handleCurrentChange"
-          @size-change="handleSizeChange"
-        ></base-pagination>
-        <!-- end -->
-      </div>
-      <div
-        v-else
-        class="emptyTip"
-      >
-        <span class="imgIcon"></span>
-        <p>暂无拣货任务</p>
-      </div>
-      <!-- 分配 -->
-      <distribute-user-dialog
-        :visible="dialogData.visible"
-        @handlesubmit="handleAllocationSubmit"
-        @getlist="getList"
-        @handleclose="handleClose"
-      ></distribute-user-dialog>
-      <!-- end -->
-      <!-- 拣货完成 -->
-      <dialog-accomplish
-        :dialogData="dialogData"
-        @handleclose="handleCloseAccomplish"
-      ></dialog-accomplish>
-    <base-list-dialog :visible="batchDialogData.visible"
-                        :title="batchDialogData.title"
-                        :subTitle="batchDialogData.subTitle"
-                        :msg="batchDialogData.msg"
-                        :itemList="batchDialogData.itemList"
-                        :msgFailure="batchDialogData.msgFailure"
-                        :itemListFailure="batchDialogData.itemListFailure"
-                        @btn-sure-click="batchDialogData.visible = false"
-                        >
-      </base-list-dialog>
-      <!-- end -->
+
+    <div class="wms-panel">
+      <el-table v-loading="loading" :data="rows" border size="small">
+        <el-table-column type="index" label="#" width="50" />
+        <el-table-column prop="code" label="任务号" width="170" />
+        <el-table-column prop="outboundCode" label="出库单号" width="170" />
+        <el-table-column prop="warehouseName" label="仓库" min-width="120" />
+        <el-table-column prop="ownerName" label="货主" min-width="130" />
+        <el-table-column prop="pickingNum" label="应拣数量" width="100" align="right" />
+        <el-table-column prop="realNum" label="实拣数量" width="100" align="right" />
+        <el-table-column prop="personName" label="拣货员" width="100" />
+        <el-table-column prop="status" label="状态" width="90" align="center">
+          <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success','info'][row.status]">{{ ['待分配','进行中','已完成','已取消'][row.status] }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="操作" width="220" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="showDetail(row)">明细</el-button>
+            <el-button v-if="row.status === 0 || row.status === 1" link type="primary" @click="distribute(row)">分派</el-button>
+            <el-button v-if="row.status === 1" link type="success" @click="complete(row)">完成</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
+        :page-sizes="[10, 20, 50]" background layout="total, sizes, prev, pager, next" @current-change="load" @size-change="search" /></div>
     </div>
+
+    <el-dialog v-model="detailVisible" title="拣货明细" width="720px">
+      <el-table :data="detailRows" border size="small">
+        <el-table-column prop="goodsCode" label="货品编码" width="140" />
+        <el-table-column prop="goodsName" label="货品名称" min-width="160" />
+        <el-table-column prop="outboundNum" label="应拣" width="90" align="right" />
+        <el-table-column prop="batchNo" label="批次" width="110" />
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue } from 'vue-property-decorator'
-// 公用组件
-import BaseListDialog from '@/components/base-dialog/index1.vue'
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request_1'
 
-// 按钮
-import BaseButton from '@/components/base-button/index.vue'
-// 分页
-import BasePagination from '@/components/base-pagination/index.vue'
-// 基础数据
-import { outPickingStatus } from '@/utils/common-select-data'
-// 本模块组件
-import DistributeUserDialog from '@/components/base-allocation/index.vue'
-import DialogAccomplish from './components/accomplish.vue'
-// interface接口
-import { ICommonReturn, ICommonSelectOptions } from '@/utils/common-interface'
-import { IPickingTableData } from '@/module-storage-out/interface/task-picking'
-// api数据接口
-import {
-  getPickingList,
-  pickingComplete,
-  pickingDistribute
-} from '@/module-storage-out/api/task-picking'
-@Component({
-  name: 'TaskListOut',
-  components: {
-    BaseButton,
-    BasePagination,
-    DistributeUserDialog,
-    DialogAccomplish,
-    BaseListDialog
-  }
-})
-export default class extends Vue {
-  private listData: IPickingTableData[] = []
-  private total = 0
-  private ref: any = this.$refs
-  private loading = false
-  private pickingStatusData: ICommonSelectOptions[] = []
-  private accomplishData = []
-  private search = {
-    id: '', // id
-    code: '', // 拣货编号
-    ownerName: '', // 货主名称
-    status: undefined,
-    size: 10, // 每页显示10条
-    current: 1 // 当前页
-  }
+defineOptions({ name: 'PickingTask' })
+const loading = ref(false)
+const rows = ref<any[]>([])
+const total = ref(0)
+const page = reactive({ current: 1, size: 10 })
+const query = reactive<any>({ like_code: '', like_outboundCode: '', status: '' })
+const detailVisible = ref(false)
+const detailRows = ref<any[]>([])
 
-  private dialogData = {
-    msg: '',
-    dialogTitle: '',
-    listData: [],
-    visible: false,
-    iSvisible: false,
-    classTip: '',
-    ids: [] as any
-  }
-
-  private distributeUserDialogData = {
-    id: '',
-    name: ''
-  }
-
-  private batchDialogData={
-    ids: [] as number[],
-    title: '生成收货完成',
-    subTitle: '',
-    msg: '',
-    itemList: [] as string[],
-    visible: false,
-    msgFailure: '',
-    itemListFailure: [] as string[]
-  }
-
-  created() {
-    this.getList()
-    this.pickingStatusData = outPickingStatus
-  }
-
-  // 功能
-  private handleSearch() {
-    this.getList()
-  }
-
-  // 获取数据
-  private async getList() {
-    this.loading = true
-    const params = {
-      ...this.search
-    }
-    if (this.search.status === -1) {
-      delete params.status
-    }
-    const { data } = await getPickingList(params)
-    if (data) {
-      this.loading = false
-      this.listData = data.records
-      this.total = parseInt(data.total, 10)
-    }
-  }
-
-  // 拣货完成
-  private async handleAccomplish(row: any) {
-    if (row !== undefined) {
-      const ids = [row.id]
-      if (ids.length > 0) {
-        this.dialogData.ids = ids
-        this.ref.table.toggleRowSelection(row, true)
-      }
-    } else {
-      if (this.accomplishData.length === 0) {
-        this.$message({
-          message: '请选择要拣货的数据',
-          type: 'warning'
-        })
-        return false
-      }
-      this.accomplishData.forEach((val: any) => {
-        this.dialogData.ids.push(val.id)
-      })
-    }
-    this.batchDialogData = {
-      ids: this.dialogData.ids,
-      title: '拣货完成',
-      subTitle: '',
-      msg: '',
-      itemList: [] as string[],
-      visible: false,
-      msgFailure: '',
-      itemListFailure: [] as string[]
-    }
-    const data: any = ((await pickingComplete(
-      this.dialogData.ids
-    )) as unknown) as ICommonReturn
-    this.batchDialogData.visible = true
-    if (data.code === 0) {
-      if (data.data.results.length > 0) {
-        this.batchDialogData.msg = '交接任务编号如下，请在交接任务中查看'
-        this.batchDialogData.itemList = data.data.results
-        this.batchDialogData.subTitle = data.data.results.length + '个交接任务生成完成！'
-        // this.dialogData.msg =
-        //   '拣货完成，已生成交接任务！交接任务编号如下，请在交接任务中查看'
-        // this.dialogData.listData = data.data.results
-      }
-      if (data.data.errors.length > 0) {
-        // this.dialogData.msg = '拣货任务完成失败！'
-        // this.dialogData.listData = data.data.errors
-        // this.dialogData.classTip = 'errorTip'
-        this.batchDialogData.msgFailure = '交接任务生成失败原因如下'
-        this.batchDialogData.itemListFailure = data.data.errors
-        this.batchDialogData.subTitle += (data.data.errors.length + '个交接任务生成失败！')
-      }
-      this.batchDialogData.visible = true
-    }
-    // (this.$refs.table as any).clearSelection()
-    this.getList()
-    this.clearSelection()
-  }
-
-  // 分配
-  private async handleAllocationSubmit() {
-    const params = {
-      id: this.distributeUserDialogData.id,
-      personName: this.distributeUserDialogData.name
-    }
-    const data = ((await pickingDistribute(params)) as unknown) as ICommonReturn
-    if (data.code === 0) {
-      this.dialogData.visible = false
-      this.getList()
-      this.$message.success('分配成功')
-    } else {
-      this.$message.error(data.msg)
-    }
-  }
-
-  // ui
-  // 拣货完成
-  handleSelectionChange(value: any) {
-    this.accomplishData = value
-  }
-
-  // 查看详情
-  private handleDetails(id: string, val: any) {
-    this.$router.push({ path: `task-picking/sure/${id}/${val}` })
-  }
-
-  // 分配
-  private handleAllocation(id: string) {
-    this.dialogData.visible = true
-    this.distributeUserDialogData.id = id
-  }
-
-  // 拣选录入
-  private handleEntering(masterId: string) {
-    this.$router.push({ path: `task-picking/sure/${masterId}` })
-  }
-
-  // 重置
-  handleReset() {
-    this.ref.ruleForm.resetFields()
-    this.getList()
-  }
-
-  // 当前页
-  private handleCurrentChange(page: number) {
-    this.search.current = page
-    this.getList()
-  }
-
-  // 每页条数
-  private handleSizeChange(page: number) {
-    this.search.size = page
-    this.search.current = 1
-    this.getList()
-  }
-
-  // 弹层关闭
-  private handleClose() {
-    this.dialogData.visible = false
-    this.getList()
-  }
-
-  private handleCloseAccomplish() {
-    this.dialogData.iSvisible = false
-    this.dialogData.ids = []
-    this.getList()
-    this.clearSelection()
-  }
-
-  clearSelection() {
-    this.ref.table.clearSelection()
-  }
-
-  // 筛选拣货状态
-  private filterHandler(value: any, row: any, column: any) {
-    const property = column.property
-    return row[property] === value
-  }
+async function load() {
+  loading.value = true
+  try {
+    const res: any = await request({ url: '/picking/pageDetail', method: 'get', params: { current: page.current, size: page.size, ...query } })
+    rows.value = res.data?.records || []
+    total.value = res.data?.total || 0
+  } finally { loading.value = false }
 }
+const search = () => { page.current = 1; load() }
+const reset = () => { Object.assign(query, { like_code: '', like_outboundCode: '', status: '' }); search() }
+
+async function showDetail(row: any) {
+  const res: any = await request({ url: '/outboundList/list', method: 'get', params: { masterId: row.masterId } })
+  detailRows.value = res.data || []
+  detailVisible.value = true
+}
+async function distribute(row: any) {
+  const { value } = await ElMessageBox.prompt('请填写拣货员', '分派拣货任务', { inputValue: row.personName || '' })
+  await request({ url: '/picking/distribute', method: 'put', data: { id: row.id, personName: value } })
+  ElMessage.success('已分派')
+  load()
+}
+async function complete(row: any) {
+  const { value } = await ElMessageBox.prompt(`应拣数量 ${row.pickingNum}，请填写实拣数量`, '拣货完成', {
+    inputValue: String(row.pickingNum ?? 0), inputPattern: /^\d+(\.\d{1,3})?$/, inputErrorMessage: '请输入数字'
+  })
+  await request({ url: '/picking/complete', method: 'put', data: { id: row.id, realNum: Number(value) } })
+  ElMessage.success('拣货完成，已生成交接任务')
+  load()
+}
+onMounted(load)
 </script>
+
+<style scoped>
+.pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+</style>

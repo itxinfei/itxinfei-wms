@@ -1,391 +1,129 @@
 <template>
-  <div class="divCheckListAdd box contenBox">
-    <div class="divSteps">
-      <el-steps :active="activeStep" finish-status="success">
-        <el-step title="填写基础信息"></el-step>
-        <el-step title="填写盘点清单"></el-step>
-      </el-steps>
-    </div>
-    <div class="divForm" v-if="activeStep === 0">
-      <el-form
-        :model="form"
-        :rules="rules"
-        ref="ruleForm"
-        class="demo-ruleForm"
-        v-loading="loading"
-      >
-        <el-row :gutter="30">
-          <el-col :span="6">
-            <el-form-item label="盘点单号" prop="code">
-              <el-input
-                v-model="form.code"
-                placeholder="请输入"
-                clearable
-                disabled="disabled"
-              ></el-input>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="盘点原因" prop="reason">
-              <el-select
-                  v-model="form.reason"
-                clearable
-                placeholder="请选择"
-                style="width:100%"
-              >
-                <el-option
-                  v-for="item in checkReasonOptions"
-                  :key="item.value"
-                  :label="item.label"
-                  :value="item.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="盘点维度" prop="dimension">
-              <el-select
-              v-model="form.dimension"
-              clearable
-              placeholder="请选择"
-              style="width:100%"
-            >
-              <el-option
-                v-for="item in checkDimensionOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              ></el-option>
-            </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="盘点类型" prop="type">
-            <el-select
-              v-model="form.type"
-              clearable
-              placeholder="请选择"
-                style="width:100%"
-            >
-              <el-option
-                v-for="item in checkTypeOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              ></el-option>
-            </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="30">
-          <el-col :span="6" v-if="form.dimension !== 'HP'">
-            <el-form-item label="库区" prop="location" class="labelArea">
-              <el-cascader  v-model="form.location"
-                            @change="handleItemChange"
-                            :props="cascaderOptions.props"
-                            clearable
-                            style="width:100%"
-                            v-if="cascaderOptionsFlag"
-              >
-              </el-cascader>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6" v-if="form.dimension !== 'KW'">
-            <el-form-item label="货主" prop="ownerId" class="labelOwner">
-              <el-select
-              v-model="form.ownerId"
-              clearable
-              placeholder="请选择"
-                style="width:100%"
-            >
-              <el-option
-                v-for="item in ownerOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              ></el-option>
-            </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="计划时间" prop="planCheckTime">
-            <el-date-picker
-              v-model="form.planCheckTime"
-              type="datetime"
-              value-format="yyyy-MM-dd HH:mm:ss"
-              prefix-icon="el-icon-date"
-              clearable
-              style="width:100%"
-              :picker-options="pickerOptions"
-              placeholder="选择日期时间">
-            </el-date-picker>
-            </el-form-item>
-          </el-col>
-        </el-row>
+  <div class="wms-page">
+    <div class="wms-panel">
+      <div class="page-title">新增盘点单</div>
+      <el-form :model="form" label-width="96px" class="form-grid">
+        <el-form-item label="仓库" required>
+          <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable style="width: 100%" @change="onWarehouse">
+            <el-option v-for="i in warehouses" :key="i.id" :label="i.name" :value="i.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="货主" required>
+          <el-select v-model="form.ownerId" placeholder="请选择货主" filterable style="width: 100%">
+            <el-option v-for="i in owners" :key="i.id" :label="i.name" :value="i.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="库区">
+          <el-select v-model="form.areaId" placeholder="全部库区" clearable filterable style="width: 100%">
+            <el-option v-for="i in areas" :key="i.id" :label="i.name" :value="i.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="盘点类型">
+          <el-select v-model="form.type" style="width: 100%">
+            <el-option label="计划盘点" value="计划盘点" /><el-option label="临时盘点" value="临时盘点" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="盘点维度">
+          <el-select v-model="form.dimension" style="width: 100%">
+            <el-option label="货主维度" value="货主维度" /><el-option label="库位维度" value="库位维度" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="计划时间">
+          <el-date-picker v-model="form.planCheckTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="备注" class="span-2"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item>
       </el-form>
     </div>
-    <div class="buttonBox" v-if="activeStep === 0">
-      <base-button
-        class="unimportanceButton"
-        @click="btnReturnClick"
-      >返回</base-button>
-      <base-button
-        class="minorImportantButton"
-        @click="btnNextStepClick"
-      >下一步</base-button>
+
+    <div v-if="checkId" class="wms-panel">
+      <div class="wms-toolbar"><span class="page-title">选择盘点库存</span>
+        <span class="hint">已选 {{ selected.length }} 条</span>
+        <div class="wms-toolbar-right"><el-button type="primary" :disabled="!selected.length" @click="addStocks">加入盘点清单</el-button></div>
+      </div>
+      <el-table v-loading="stockLoading" :data="stocks" border size="small" max-height="420" @selection-change="v => selected = v">
+        <el-table-column type="selection" width="45" />
+        <el-table-column prop="locationCode" label="库位" width="120" />
+        <el-table-column prop="goodsCode" label="货品编码" width="140" />
+        <el-table-column prop="goodsName" label="货品名称" min-width="160" />
+        <el-table-column prop="batchNo" label="批次" width="120" />
+        <el-table-column prop="total" label="库存数量" width="100" align="right" />
+        <el-table-column prop="free" label="可用数量" width="100" align="right" />
+      </el-table>
     </div>
-    <component-check-list :ownerId="form.ownerId" :dimension="form.dimension"  :areaId="form.areaId" :masterId="masterId" v-else></component-check-list>
+
+    <div class="wms-panel footer">
+      <el-button @click="router.back()">返回</el-button>
+      <el-button v-if="!checkId" type="primary" :loading="saving" @click="createCheck">保存并选择库存</el-button>
+      <el-button v-else type="success" @click="router.push(`/check/detail/${checkId}`)">完成，查看盘点单</el-button>
+    </div>
   </div>
 </template>
 
-<script lang="ts">
-import BaseButton from '@/components/base-button/index.vue'
-import { Component } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
-import SinglePage from '@/mixin/single-page'
-import { getAllWarehouse } from '@/module-base/api/warehouse'
-import { IWarehouseTableData } from '@/module-base/interface/warehouse'
-import { getAllAreaList } from '@/module-base/api/area'
-import { IAreaTableData } from '@/module-base/interface/area'
-import { checkStatusOptions, checkTypeOptions, checkReasonOptions, checkDimensionOptions } from '@/utils/common-select-data'
-import { ICommonReturn, ICommonSelectOptions, ICommonSelectOptionsString } from '@/utils/common-interface'
-import { getAllOwner } from '@/module-business/api/owner'
-import { IOwnerTableData } from '@/module-business/interface/owner'
-import { generateWarehouseCode } from '@/api/common-api'
-import { addCheck, getCheck, updateCheck } from '@/module-storage/api/check'
-import { ElForm } from 'element-ui/types/form'
-import ComponentCheckList from './components/component-check-list.vue'
-@Component({
-  name: 'CheckListAdd',
-  components: {
-    BaseButton,
-    ComponentCheckList
-  }
-})
-export default class extends mixins(SinglePage) {
-  private form = {
-    code: '',
-    reason: '',
-    dimension: '',
-    type: '',
-    location: [],
-    ownerId: null,
-    planCheckTime: '',
-    areaId: null,
-    status: 0,
-    id: ''
-  }
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import request from '@/utils/request_1'
 
-  private checkStatusOptions:ICommonSelectOptions[] = []
+defineOptions({ name: 'CheckCreate' })
+const router = useRouter()
+const saving = ref(false)
+const stockLoading = ref(false)
+const checkId = ref<any>('')
+const warehouses = ref<any[]>([])
+const owners = ref<any[]>([])
+const areas = ref<any[]>([])
+const stocks = ref<any[]>([])
+const selected = ref<any[]>([])
+const form = reactive<any>({ warehouseId: '', ownerId: '', areaId: '', type: '计划盘点', dimension: '货主维度', planCheckTime: '', remark: '' })
 
-  private checkTypeOptions :ICommonSelectOptionsString[] = []
-
-  private checkReasonOptions :ICommonSelectOptionsString[] = []
-
-  private checkDimensionOptions : ICommonSelectOptionsString[] = []
-
-  private ownerOptions :ICommonSelectOptions[] = []
-
-  private activeStep = 0// 2表示流程结束
-
-  private loading = false
-
-  private cascaderOptions = {
-    props: {
-      lazy: true,
-      lazyLoad: async(node:any, resolve:any) => {
-        const { level } = node
-        if (level === 0) {
-          const { data } = await getAllWarehouse({ status: 1 })
-          const nodes = data.map((item:IWarehouseTableData) => {
-            return {
-              value: item.id,
-              label: item.name,
-              leaf: level >= 1 // 不设置的话点击第一级菜单也会触发change事件  文本区域也会填充
-            }
-          })
-          resolve(nodes)
-        } else if (level === 1) {
-          const { data } = await getAllAreaList({ warehouseId: node.value })
-          let nodes = []
-          if (data) {
-            nodes = data.map((item:IAreaTableData) => {
-              return {
-                value: item.id,
-                label: item.name,
-                leaf: level >= 1// 不设置的话还会继续加载下一级菜单
-              }
-            })
-          }
-          resolve(nodes)
-        }
-      }
-    }
-  }
-
-  private cascaderOptionsFlag = false
-
-  private rules = {
-    reason: [{ required: true, message: '请选择盘点原因', trigger: 'change' }],
-    dimension: [{ required: true, message: '请选择盘点原因', trigger: 'change' }],
-    type: [{ required: true, message: '请选择盘点原因', trigger: 'change' }],
-    // location: [{ required: true, message: '请选择库区', trigger: 'change' }],
-    // ownerId: [{ required: true, message: '请选择货主', trigger: 'change' }],
-    planCheckTime: [{ required: true, message: '请选择盘点原因', trigger: 'change' }]
-  }
-
-  private masterId = ''
-
-  private pickerOptions = {
-    disabledDate(time:Date) {
-      return time.getTime() < Date.now()
-    }
-  }
-
-  private map:Map<string, string> = new Map()
-
-  created() {
-    this.initData()
-  }
-
-  private async initData() {
-    this.loading = true
-    this.checkStatusOptions = checkStatusOptions
-    this.checkTypeOptions = checkTypeOptions
-    this.checkReasonOptions = checkReasonOptions
-    this.checkDimensionOptions = checkDimensionOptions
-    this.getOwnerOptions()
-    const id = this.$route.params.id
-    if (id === 'null') {
-    // 新增操作
-      const { data } = await generateWarehouseCode('PD')
-      this.form.code = data
-    } else {
-    // 修改操作
-      this.masterId = id
-      const { data } = await getCheck(id)
-      this.form = {
-        ...data,
-        location: [data.warehouseId, data.areaId]
-      }
-    }
-    this.cascaderOptionsFlag = true
-    this.loading = false
-    this.map.set(this.form.dimension, this.form.dimension)
-  }
-
-  private async getOwnerOptions() {
-    const { data } = await getAllOwner(null)
-    this.ownerOptions = data.map((item:IOwnerTableData) => {
-      return {
-        label: item.name,
-        value: item.id
-      }
-    })
-  }
-
-  private handleItemChange(value:string) {
-    if (Array.isArray(value) && value.length === 2) {
-      this.form.areaId = value[1]
-    }
-  }
-
-  private btnReturnClick() {
-    this.$router.go(-1)
-  }
-
-  private btnNextStepClick() {
-    (this.$refs.ruleForm as ElForm).validate(async(valid: boolean) => {
-      if (valid) {
-        if (this.form.status === 0) {
-          this.form.status = 1
-        }
-        const form = this.form
-        // 如果盘点维度是货品的话货主是必选项
-        if (form.dimension === 'HP') {
-          form.location = []
-          if (!form.ownerId) {
-            this.$message.error('请选择货主')
-            return
-          }
-        }
-        // 如果盘点维度是库位的话库区是必选项
-        if (form.dimension === 'KW') {
-          form.ownerId = null
-          if (form.location && form.location.length !== 2) {
-            this.$message.error('请选择库区')
-            return
-          }
-        }
-
-        const params = {
-          ...form,
-          warehouseId: form.location[0],
-          areaId: form.location[1],
-          location: undefined
-        }
-        let data: ICommonReturn
-        if (!this.masterId) {
-          // 新增操作
-          data = ((await addCheck(params)) as unknown) as ICommonReturn
-        } else {
-          data = ((await updateCheck(params)) as unknown) as ICommonReturn
-        }
-        if (data.code === 0) {
-          this.$message({
-            showClose: true,
-            message: '恭喜你，提交成功！',
-            type: 'success'
-          })
-          this.activeStep = 1
-          this.masterId = (data.data as any).id// 新增或者修改之后返回的记录的id
-          this.form.id = (data.data as any).id
-          this.map.set(form.dimension, form.dimension)
-        } else {
-          this.$message({
-            showClose: true,
-            message: data.msg,
-            type: 'error'
-          })
-        }
-      } else {
-        return false
-      }
-    })
-  }
-
-  // 从填写盘点清单到填写基础信息
-  private btnReturn() {
-    this.activeStep = 0
-  }
+async function loadMaster() {
+  const [w, o] = await Promise.all([
+    request({ url: '/warehouse/list', method: 'get' }),
+    request({ url: '/owner/list', method: 'get' })
+  ])
+  warehouses.value = w.data || []
+  owners.value = o.data || []
 }
-
+async function onWarehouse(id: any) {
+  form.areaId = ''
+  areas.value = []
+  if (!id) return
+  const res: any = await request({ url: `/area/list`, method: 'get', params: { warehouseId: id } })
+  areas.value = res.data || []
+}
+async function createCheck() {
+  if (!form.warehouseId || !form.ownerId) return ElMessage.warning('请选择仓库和货主')
+  saving.value = true
+  try {
+    const res: any = await request({ url: '/check', method: 'post', data: form })
+    checkId.value = res.data.id
+    ElMessage.success(`盘点单已创建：${res.data.code}`)
+    loadStocks()
+  } finally { saving.value = false }
+}
+async function loadStocks() {
+  stockLoading.value = true
+  try {
+    const res: any = await request({ url: '/stock/page', method: 'get',
+      params: { current: 1, size: 500, warehouseId: form.warehouseId, ownerId: form.ownerId, areaId: form.areaId || undefined, status: 1 } })
+    stocks.value = res.data?.records || []
+  } finally { stockLoading.value = false }
+}
+async function addStocks() {
+  const res: any = await request({ url: '/checkList/batch', method: 'post',
+    data: { masterId: checkId.value, stockIds: selected.value.map(i => i.id) } })
+  ElMessage.success(`已加入 ${res.data.added} 条，跳过重复 ${res.data.skipped} 条`)
+  selected.value = []
+  loadStocks()
+}
+onMounted(loadMaster)
 </script>
 
-<style lang="scss" scoped>
-  .divCheckListAdd{
-      .divSteps{
-        width: 440px;
-        margin: 0 auto;
-        height: 100px;
-        margin-top: 56px;
-      }
-  }
-
-  ::v-deep .labelArea{
-          .el-form-item__label:before{
-            content: "*";
-            color: #d9021c;
-            margin-right: 4px;
-
-          }
-  }
-    ::v-deep .labelOwner{
-          .el-form-item__label:before{
-            content: "*";
-            color: #d9021c;
-            margin-right: 4px;
-
-          }
-  }
+<style scoped>
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.span-2 { grid-column: span 2; }
+.page-title { font-size: 15px; font-weight: 600; }
+.hint { font-size: 12px; color: #909399; }
+.footer { display: flex; justify-content: flex-end; gap: 8px; }
 </style>

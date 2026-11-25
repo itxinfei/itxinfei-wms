@@ -50,10 +50,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, type Component } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as ElIcons from '@element-plus/icons-vue'
 import { ArrowDown, Fold } from '@element-plus/icons-vue'
+import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
 import { AppModule, DeviceType } from '@/store/modules/app'
 
@@ -65,6 +66,7 @@ const route = useRoute()
 const router = useRouter()
 
 const activeMenu = computed(() => route.path)
+const aiEnabled = ref(false)
 
 const menus = computed(() => {
   // 依赖当前路径，保证动态挂载的路由在导航后能刷新菜单
@@ -72,6 +74,7 @@ const menus = computed(() => {
   return router
     .getRoutes()
     .filter(r => r.meta && r.meta.title && !r.meta.hidden && r.path.startsWith('/'))
+    .filter(r => r.path !== '/ai' || aiEnabled.value)
     .map(r => ({
       path: r.path,
       title: r.meta.title as string,
@@ -99,6 +102,9 @@ function resizeHandler() {
 onMounted(() => {
   resizeHandler()
   window.addEventListener('resize', resizeHandler)
+  request({ url: '/ai/status', method: 'get' })
+    .then((res: any) => { aiEnabled.value = !!res.data?.enabled })
+    .catch(() => { aiEnabled.value = false })
 })
 
 onUnmounted(() => window.removeEventListener('resize', resizeHandler))

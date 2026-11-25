@@ -12,6 +12,7 @@ router.beforeEach(async (to, _from, next) => {
   NProgress.start()
 
   if (UserModule.token) {
+    registerAsyncRoutes()
     if (to.path === '/login') {
       next({ path: '/' })
       return
@@ -20,8 +21,7 @@ router.beforeEach(async (to, _from, next) => {
       try {
         await UserModule.GetUserInfo()
         PermissionModule.GenerateRoutes(UserModule.roles)
-        registerAsyncRoutes()
-        // 路由刚挂上，重新解析当前地址，否则深链会落到 404
+        // 路由已挂载，重新解析当前地址，避免深链落到 404
         next({ ...to, replace: true })
       } catch (e) {
         UserModule.ResetToken()

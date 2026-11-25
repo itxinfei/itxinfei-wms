@@ -1,647 +1,137 @@
 <template>
-  <div class="divWarehouse divCheckTaskComponent">
-    <div class="divHead box">
-      <div class="serchForm">
-        <el-row :gutter="30">
-          <el-col :span="8">
-            <div class="divLable">盘点编号</div>
-            <el-input
-              v-model="searchParams.checkCode"
-              placeholder="请输入"
-              clearable
-            />
-          </el-col>
-          <el-col :span="8">
-            <div class="divLable">任务状态</div>
-            <el-select
-              v-model="searchParams.status"
-              clearable
-              placeholder="请选择"
-            >
-              <el-option
-                v-for="item in statusSelectOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              ></el-option>
-            </el-select>
-          </el-col>
-          <el-col :span="8">
-            <div class="divLable">盘点类型</div>
-            <el-select
-              v-model="searchParams.type"
-              clearable
-              placeholder="请选择"
-            >
-              <el-option
-                v-for="item in typeSelectOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              ></el-option>
-            </el-select>
-          </el-col>
-        </el-row>
-      </div>
-      <div class="textRight">
-        <base-button
-          class="minorImportantButton btnSearch"
-          @click="btnSearchClick"
-        >搜索</base-button>
-        <base-button class="unimportanceButton" @click="btnResetClick">重置</base-button>
+  <div class="wms-page">
+    <div class="wms-panel">
+      <div class="wms-toolbar">
+        <el-input v-model="query.like_code" placeholder="任务号" clearable style="width: 170px" @keyup.enter="search" />
+        <el-input v-model="query.like_checkCode" placeholder="盘点单号" clearable style="width: 170px" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="任务状态" clearable style="width: 130px">
+          <el-option label="待盘点" :value="0" /><el-option label="盘点中" :value="1" /><el-option label="已完成" :value="2" />
+        </el-select>
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="reset">重置</el-button>
       </div>
     </div>
-    <div class="divContent box">
-      <div class="tableInfo">
-        <base-button
-          class="importantButton"
-          @click="btnBatchClick([],'loseProfit')"
-        >生成损益单</base-button>
-                <base-button
-          class="unimportanceButton"
-          @click="btnBatchClick([],'')"
-        >生成复盘</base-button>
-      </div>
-      <div  v-if="tableData.length>0">
-        <el-table
-          :data="tableData"
-          stripe
-          border
-          ref="taskTable"
-          style="width: 100%"
-          v-loading="loading"
-          :header-cell-style="{ background: '#f9f6ee' }"
-          @selection-change="handleSelectionChange"
-        >
-          <el-table-column
-            type="selection"
-            width="55">
-          </el-table-column>
-          <el-table-column
-            type="index"
-            align="center"
-            width="68"
-            label="序号"
-          />
-          <el-table-column
-            prop="checkCode"
-            align="center"
-            label="盘点单号"
-            width="160"
-          />
-          <el-table-column
-            prop="code"
-            align="center"
-            label="任务编号"
-            width="150"
-          />
-          <el-table-column
-            prop="status"
-            align="center"
-            label="任务状态"
-            width="160"
-            :filters="[{text: '待分配', value: 1}, {text: '盘点中', value: 2}, {text: '盘点已完成', value: 3}, {text: '已生成损益', value: 4}, {text: '完成盘点', value: 5}]"
-            :filter-method="filterHandler"
-          >
-            <template slot-scope="{row}">
-              <span v-if="row.status === 1">待分配</span>
-              <span v-if="row.status === 2">盘点中</span>
-              <span v-if="row.status === 3">盘点已完成</span>
-              <span v-if="row.status === 4">已生成损益</span>
-              <span v-if="row.status === 5">完成盘点</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="createTime"
-            align="center"
-            label="创建时间"
-            width="200"
-            sortable
-          />
-          <el-table-column
-            prop="planTaskTime"
-            align="center"
-            label="计划作业时间"
-            width="200"
-            sortable
-          />
-          <el-table-column
-            prop="ownerName"
-            align="center"
-            label="货主"
-            width="160"
-          >
-          </el-table-column>
-          <el-table-column
-            prop="dimension"
-            align="center"
-            label="盘点维度"
-            width="160"
-          >
-            <template slot-scope="{row}">
-              <span v-if="row.dimension === 'KW'">库位</span>
-              <span v-if="row.dimension === 'HP'">货品</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="type"
-            align="center"
-            label="盘点类型"
-            width="160"
-          >
-            <template slot-scope="{row}">
-              <span v-if="row.type === 'SJPD'">随机盘点</span>
-              <span v-if="row.type === 'JHPD'">计划盘点</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="warehouseName"
-            align="center"
-            label="仓库"
-            width="160"
-          >
-          </el-table-column>
-          <el-table-column
-            prop="areaName"
-            align="center"
-            label="库区"
-            width="150"
-          >
-          </el-table-column>
-          <el-table-column
-            prop="stockTotal"
-            align="center"
-            label="库存总数"
-            width="160"
-          />
-          <el-table-column
-            prop="checkNum"
-            align="center"
-            label="盘点次数"
-            width="180"
-            :filters="[{text: '一盘', value: 1}, {text: '复盘', value: 2}]"
-            :filter-method="filterHandler"
-          >
-            <template slot-scope="{row}">
-                <span v-if="row.checkNum === 1">一盘</span>
-                <span v-if="row.checkNum === 2">复盘</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            prop="personName"
-            align="center"
-            label="盘点人"
-            width="180"
-          />
-          <el-table-column
-            prop="checkTotal"
-            align="center"
-            label="盘点总数"
-            width="180"
-          />
-          <el-table-column
-            prop="differenceNum"
-            align="center"
-            label="差异合计"
-            width="180"
-          />
-          <el-table-column
-            prop="createName"
-            align="center"
-            label="创建人"
-            width="180"
-          />
-          <el-table-column label="操作" align="center" width="250" fixed="right">
-            <template slot-scope="{row}">
-              <base-button class="fontOperateButton" v-if="row.status ===1" @click="btnDistributeClick(row.id)">分配</base-button>
-              <base-button class="fontOperateButton" v-if="row.status > 2" @click="btnAddCheckClick(row.masterId,row.checkNum,0)">查看详情</base-button>
-              <base-button class="fontOperateButton" v-if="row.status ===2" @click="btnAddCheckClick(row.masterId,row.checkNum,1)">盘点录入</base-button>
-              <base-button class="fontOperateButton" v-if="row.status ===2" @click="btnFinishCheck([row.id])">完成盘点</base-button>
-              <base-button class="fontOperateButton" v-if="row.status ===3 && row.differenceNum !== 0" @click="btnBatchClick([row.id],'loseProfit')">生成损益</base-button>
-              <base-button class="fontOperateButton" v-if="row.status ===3 && row.checkNum === 1 && row.differenceNum !== 0" @click="btnBatchClick([row.id],'')">生成复盘</base-button>
-              <base-button class="fontOperateButton" v-if="row.status ===4 && row.differenceNum !== 0 " @click="btnViewLoseProfitClick(row)">查看损益明细</base-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <!-- 分页 -->
-      <base-pagination :total="paging.total" :limit="paging.size" @current-change="handleCurrentChange"  @size-change="handleSizeChange"></base-pagination>
-      </div>
-      <div
-        v-else
-        class="emptyTip"
-      >
-        <span class="imgIcon"></span>
-        <p>暂无盘点任务</p>
-      </div>
+    <div class="wms-panel">
+      <el-table v-loading="loading" :data="rows" border size="small">
+        <el-table-column type="index" label="#" width="50" />
+        <el-table-column prop="code" label="任务号" width="170" />
+        <el-table-column prop="checkCode" label="盘点单号" width="170" />
+        <el-table-column prop="checkNum" label="轮次" width="80"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
+        <el-table-column prop="warehouseName" label="仓库" min-width="110" />
+        <el-table-column prop="areaName" label="库区" width="110" />
+        <el-table-column prop="stockTotal" label="库存条数" width="95" align="right" />
+        <el-table-column prop="checkTotal" label="已盘条数" width="95" align="right" />
+        <el-table-column prop="differenceNum" label="差异条数" width="95" align="right" />
+        <el-table-column prop="personName" label="盘点员" width="90" />
+        <el-table-column prop="status" label="状态" width="90" align="center">
+          <template #default="{ row }"><el-tag size="small" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="操作" width="280" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="row.status !== 2" link type="primary" @click="distribute(row)">分派</el-button>
+            <el-button v-if="row.status !== 2" link type="primary" @click="openEntry(row)">录入实盘</el-button>
+            <el-button v-if="row.status === 2 && row.checkNum === 1 && row.differenceNum > 0" link type="warning" @click="doubleCheck(row)">生成复盘</el-button>
+            <el-button v-if="row.status === 2 && row.checkNum === 2" link type="danger" @click="createLoss(row)">生成损益</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
+        :page-sizes="[10,20,50]" background layout="total, sizes, prev, pager, next" @current-change="load" @size-change="search" /></div>
     </div>
-    <distribute-user-dialog   :visible="distributeUserDialogData.visible"
-                              @handlesubmit="handlesubmit"
-                              @handleclose ="distributeUserDialogData.visible = false">
-    </distribute-user-dialog>
-    <base-dialog  :title="dialogData.title"
-                    :visible="dialogData.visible"
-                    :msg="dialogData.msg"
-                    :subMsg="dialogData.subMsg"
-                    @btn-cancle-click="dialogData.visible= false"
-                    @btn-sure-click ="btnSureClick"
-    ></base-dialog>
-    <base-list-dialog :visible="batchDialogData.visible"
-                      :title="batchDialogData.title"
-                      :subTitle="batchDialogData.subTitle"
-                      :msg="batchDialogData.msg"
-                      :itemList="batchDialogData.itemList"
-                      :msgFailure="batchDialogData.msgFailure"
-                      :itemListFailure="batchDialogData.itemListFailure"
-                      @btn-sure-click="btnBatchSureClick"
-                      >
-    </base-list-dialog>
-      <el-dialog
-        :title="loseProfitDialogData.title"
-        :visible.sync="loseProfitDialogData.visible"
-        width="50%" class="divLoseProfit">
-        <div  v-if="loseProfitDialogData.tableData.length>0">
-          <el-table
-            :data="loseProfitDialogData.tableData"
-            stripe
-            border
-            style="width: 100%"
-            :header-cell-style="{ background: '#f9f6ee' }"
-          >
-            <el-table-column
-              type="index"
-              align="center"
-              width="68"
-              label="序号"
-            />
-            <el-table-column
-              prop="code"
-              align="center"
-              label="损益单号"
-              width="160"
-            />
-            <el-table-column
-              prop="warehouseName"
-              align="center"
-              label="仓库名称"
-              width="150"
-            />
-            <el-table-column
-              prop="areaName"
-              align="center"
-              label="库区名称"
-              width="160"
-            >
-            </el-table-column>
-            <el-table-column
-              prop="locationName"
-              align="center"
-              label="库位名称"
-              width="160"
-            />
-            <el-table-column
-              prop="ownerName"
-              align="center"
-              label="货主名称"
-              width="160"
-            />
-            <el-table-column
-              prop="goodsName"
-              align="center"
-              label="货品名称"
-              width="160"
-            />
-            <el-table-column
-              prop="idNum"
-              align="center"
-              label="损益数量"
-              width="160"
-            />
-            <el-table-column
-              prop="idMoney"
-              align="center"
-              label="损益金额(元)"
-              width="160"
-            >
-            </el-table-column>
-            <el-table-column
-              prop="updateTime"
-              align="center"
-              label="处理时间"
-              width="200"
-              sortable
 
-            >
-            </el-table-column>
-            <el-table-column
-              prop="status"
-              align="center"
-              label="损益单状态"
-              width="160"
-            >
-              <template slot-scope="{row}">
-                <span v-if="row.status === 1">新建</span>
-                <span v-if="row.status === 2">已调整</span>
-              </template>
-            </el-table-column>
-          </el-table>
-        </div>
-        <span slot="footer" class="dialog-footer">
-          <base-button class="minorImportantButton" @click="loseProfitDialogData.visible = false">确 定</base-button>
-        </span>
-      </el-dialog>
+    <el-dialog v-model="entryVisible" title="录入实盘数量" width="820px">
+      <el-table :data="entryRows" border size="small" max-height="440">
+        <el-table-column prop="locationCode" label="库位" width="110" />
+        <el-table-column prop="goodsCode" label="货品编码" width="130" />
+        <el-table-column prop="goodsName" label="货品名称" min-width="150" />
+        <el-table-column prop="batchNo" label="批次" width="110" />
+        <el-table-column prop="stockNum" label="账面" width="90" align="right" />
+        <el-table-column label="实盘" width="130">
+          <template #default="{ row }"><el-input-number v-model="row.checkNum" :min="0" :precision="3" :controls="false" style="width: 100%" /></template>
+        </el-table-column>
+        <el-table-column label="差异" width="90" align="right">
+          <template #default="{ row }">{{ diff(row) }}</template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button @click="entryVisible = false">取消</el-button>
+        <el-button type="primary" :loading="entrySaving" @click="saveEntry">保存并完成任务</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
-<script lang="ts">
-import { Component, Vue, Watch } from 'vue-property-decorator'
-import BaseButton from '@/components/base-button/index.vue'
-import { ICheckTaskTableData } from '@/module-storage/interface/check-task'
-import { ILoseProfitTableData } from '@/module-storage/interface/lose-profit'
-import BasePagination from '@/components/base-pagination/index.vue'
-import {
-  createDoubleCheckTask,
-  createLoseProfit,
-  distributeCheckTask,
-  findCheckTaskDetailPaging,
-  finishCheckTask
-} from '@/module-storage/api/check-task'
-import { checkTypeOptions, checkTaskStatusOptions } from '@/utils/common-select-data'
-import { ICommonReturn, ICommonSelectOptions, ICommonSelectOptionsString } from '@/utils/common-interface'
-import DistributeUserDialog from '@/components/base-allocation/index.vue'
-import BaseDialog from '@/components/base-dialog/index.vue'
-import BaseListDialog from '@/components/base-dialog/index1.vue'
-import { findAllLoSeProfitDetailPaging } from '@/module-storage/api/lose-profit'
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request_1'
 
-@Component({
-  name: 'CheckTask',
-  components: {
-    BaseButton,
-    BasePagination,
-    DistributeUserDialog,
-    BaseDialog,
-    BaseListDialog
-  }
-})
+defineOptions({ name: 'CheckTask' })
+const router = useRouter()
+const loading = ref(false)
+const rows = ref<any[]>([])
+const total = ref(0)
+const page = reactive({ current: 1, size: 10 })
+const query = reactive<any>({ like_code: '', like_checkCode: '', status: '' })
+const entryVisible = ref(false)
+const entrySaving = ref(false)
+const entryRows = ref<any[]>([])
+const currentTask = ref<any>({})
 
-export default class extends Vue {
-  private tableData: ICheckTaskTableData[] = []
-  private statusSelectOptions:ICommonSelectOptions[] = []
-  private typeSelectOptions:ICommonSelectOptionsString[] = []
-  private loading = false
-  private searchParams = {
-    checkCode: '',
-    status: undefined,
-    type: undefined
-  }
+const diff = (row: any) => Number((Number(row.checkNum || 0) - Number(row.stockNum || 0)).toFixed(3))
 
-  private dialogData ={
-    ids: [] as number[],
-    title: '',
-    visible: false,
-    msg: '',
-    subMsg: ''
-  }
-
-  private paging = {
-    current: 1, // 当前页码
-    size: 10, // 每页数据量
-    total: 0
-  }
-
-  private distributeUserDialogData={
-    id: 0,
-    visible: false,
-    name: ''
-  }
-
-  private batchDialogData = {
-    ids: [] as number[],
-    title: '',
-    subTitle: '',
-    msg: '',
-    itemList: [] as string[],
-    visible: false,
-    msgFailure: '',
-    itemListFailure: [] as string[],
-    type: 'loseProfit'// 表示损益，其他的表示复盘
-  }
-
-  private loseProfitDialogData = {
-    title: '损益详情',
-    tableData: [] as ILoseProfitTableData[],
-    paging: {
-      current: 1, // 当前页码
-      size: 10, // 每页数据量
-      total: 0
-    },
-    visible: false
-  }
-
-  @Watch('$route', { immediate: true })
-  private onRouteChange() {
-    this.getList()
-  }
-
-  mounted() {
-    this.statusSelectOptions = checkTaskStatusOptions
-    this.typeSelectOptions = checkTypeOptions
-  }
-
-  private btnDistributeClick(id:number) {
-    this.distributeUserDialogData.id = id
-    this.distributeUserDialogData.visible = true
-  }
-
-  private btnSearchClick() {
-    this.getList()
-  }
-
-  private btnResetClick() {
-    this.searchParams = {
-      checkCode: '',
-      status: undefined,
-      type: undefined
-    }
-    this.getList()
-  }
-
-  private getParams() {
-    const current = this.paging.current
-    const size = this.paging.size
-    const params = {
-      ...this.searchParams,
-      current,
-      size
-    }
-    if (params.status === '') {
-      delete params.status
-    }
-    if (params.type === '') {
-      delete params.type
-    }
-    return params
-  }
-
-  private async getList() {
-    this.loading = true
-    const params = this.getParams()
-    const { data } = await findCheckTaskDetailPaging(params)
-    this.loading = false
-    this.tableData = data.records
-    this.paging.total = parseInt(data.total, 10)
-  }
-
-  private handleCurrentChange(page:number) {
-    this.paging.current = page
-    this.getList()
-  }
-
-  private handleSizeChange(page:number) {
-    this.paging.size = page
-    this.paging.current = 1
-    this.getList()
-  }
-
-  private async handlesubmit() {
-    const distributeUserDialogData = this.distributeUserDialogData
-    if (!distributeUserDialogData.name) {
-      this.$message.error('请选择分配')
-    } else {
-      const data = ((await distributeCheckTask({
-        id: distributeUserDialogData.id,
-        personName: distributeUserDialogData.name
-      })) as unknown) as ICommonReturn
-      if (data.code === 0) {
-        this.$message.success('分配成功')
-        this.getList()
-        this.distributeUserDialogData.visible = false
-      } else {
-        this.$message.error(data.msg)
-      }
-    }
-  }
-
-  private btnAddCheckClick(id:number, checkNum:number, edit:number) {
-    const editStr = edit === 1 ? '' : '&null'
-    this.$router.push({ path: `list-task/details/${id + '&' + checkNum + '&' + edit + editStr}` })
-  }
-
-  private btnFinishCheck(id:number[]) {
-    this.dialogData = {
-      ids: id,
-      title: '盘点完成',
-      visible: true,
-      msg: '确认盘点完成吗？',
-      subMsg: '完成后不能修改盘点结果'
-    }
-  }
-
-  private async btnSureClick() {
-    this.dialogData.visible = false
-    const { data } = await finishCheckTask(this.dialogData.ids)
-    const errors = data.errors as string[]
-    const results = data.results as string[]
-    if (errors.length > 0) {
-      this.$message.error(errors[0])
-    }
-    if (results.length > 0) {
-      this.$message.success('盘点成功')
-      this.getList()
-    }
-  }
-
-  private btnBatchSureClick() {
-    this.batchDialogData.visible = false
-    this.batchDialogData.ids = []
-  }
-
-  private handleSelectionChange(itemList:ICheckTaskTableData[]) {
-    this.batchDialogData.ids = itemList.map(item => {
-      return item.id
-    })
-  }
-
-  // 生成损益单和生成复盘的点击事件
-  private async btnBatchClick(ids:number[], type:string) {
-    if (ids.length > 0) {
-      this.batchDialogData.ids = ids
-    }
-
-    const batchDialogData = this.batchDialogData
-    if (batchDialogData.ids.length === 0) {
-      this.$message.error('请选择盘点任务')
-      return
-    }
-    this.batchDialogData = {
-      ids: [] as number[],
-      title: '损益单生成',
-      subTitle: '',
-      msg: '',
-      itemList: [] as string[],
-      visible: true,
-      msgFailure: '',
-      itemListFailure: [] as string[],
-      type: ''
-    }
-    if (type === 'loseProfit') { // 损益
-      const { data } = await createLoseProfit(batchDialogData.ids)
-      const errors = data.errors as string[]
-      const results = data.results as string[]
-      if (results.length > 0) {
-        this.batchDialogData.msg = '损益单编号如下，请在库存损益中查看'
-        this.batchDialogData.itemList = results
-        this.batchDialogData.subTitle = results.length + '个损益单生成成功！'
-        this.getList()
-      }
-
-      if (errors.length > 0) {
-        if (errors.length > 0) {
-          this.batchDialogData.msgFailure = '损益单生成失败原因如下'
-        }
-        this.batchDialogData.itemListFailure = errors
-        this.batchDialogData.subTitle += (errors.length + '个损益单生成失败！')
-      }
-    } else {
-      const { data } = await createDoubleCheckTask(batchDialogData.ids)
-      const errors = data.errors as string[]
-      const results = data.results as string[]
-      if (results.length > 0) {
-        this.batchDialogData.msg = '复盘任务编号如下,请在盘点任务中查看'
-        this.batchDialogData.itemList = results
-        this.batchDialogData.subTitle = results.length + '个复盘任务生成成功！'
-        this.getList()
-      }
-
-      if (errors.length > 0) {
-        if (errors.length > 0) {
-          this.batchDialogData.msgFailure = '复盘任务生成失败原因如下'
-        }
-        this.batchDialogData.itemListFailure = errors
-        this.batchDialogData.subTitle += (errors.length + '个复盘任务生成失败！')
-      }
-    }
-    (this.$refs.taskTable as any).clearSelection()
-  }
-
-  private async btnViewLoseProfitClick(row:ICheckTaskTableData) {
-    const current = this.loseProfitDialogData.paging.current
-    const size = this.loseProfitDialogData.paging.size
-    const { data } = await findAllLoSeProfitDetailPaging({
-      current, size, taskCode: row.code
-    })
-    this.loseProfitDialogData.tableData = data.records
-    this.loseProfitDialogData.paging.total = parseInt(data.total, 10)
-    this.loseProfitDialogData.visible = true
-  }
-
-  private filterHandler(value:any, row:any, column:any) {
-    const property = column.property
-    return row[property] === value
-  }
+async function load() {
+  loading.value = true
+  try {
+    const res: any = await request({ url: '/checkTask/pageDetail', method: 'get', params: { current: page.current, size: page.size, ...query } })
+    rows.value = res.data?.records || []
+    total.value = res.data?.total || 0
+  } finally { loading.value = false }
 }
+const search = () => { page.current = 1; load() }
+const reset = () => { Object.assign(query, { like_code: '', like_checkCode: '', status: '' }); search() }
+
+async function distribute(row: any) {
+  const { value } = await ElMessageBox.prompt('请填写盘点员', '分派盘点任务', { inputValue: row.personName || '' })
+  await request({ url: '/checkTask/distribute', method: 'put', data: { id: row.id, personName: value } })
+  ElMessage.success('已分派')
+  load()
+}
+async function openEntry(row: any) {
+  currentTask.value = row
+  const res: any = await request({ url: '/checkList/list', method: 'get', params: { taskId: row.id } })
+  entryRows.value = (res.data || []).map((i: any) => ({ ...i, checkNum: i.checkNum ?? i.stockNum ?? 0 }))
+  entryVisible.value = true
+}
+async function saveEntry() {
+  entrySaving.value = true
+  try {
+    for (const row of entryRows.value) {
+      await request({ url: '/checkList', method: 'put', data: { id: row.id, checkNum: row.checkNum, remark: row.remark } })
+    }
+    const res: any = await request({ url: '/checkTask/complete', method: 'put', data: [currentTask.value.id] })
+    if (res.data?.errors?.length) ElMessage.warning(res.data.errors.join('；'))
+    else ElMessage.success('盘点任务已完成')
+    entryVisible.value = false
+    load()
+  } finally { entrySaving.value = false }
+}
+async function doubleCheck(row: any) {
+  const res: any = await request({ url: '/checkTask/task', method: 'post', data: [row.id] })
+  if (res.data?.errors?.length) ElMessage.warning(res.data.errors.join('；'))
+  else ElMessage.success('已生成复盘任务')
+  load()
+}
+async function createLoss(row: any) {
+  const res: any = await request({ url: '/checkTask/increaseDecrease', method: 'post', data: [row.id] })
+  if (res.data?.errors?.length) ElMessage.warning(res.data.errors.join('；'))
+  else { ElMessage.success('已生成损益单'); router.push('/check/loss-profit') }
+  load()
+}
+onMounted(load)
 </script>
-<style lang="scss" scoped>
-.divCheckTaskComponent{
-  height: auto;
-}
+
+<style scoped>
+.pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 </style>

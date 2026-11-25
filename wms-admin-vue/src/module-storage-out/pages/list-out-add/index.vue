@@ -1,271 +1,127 @@
 <template>
-  <div class="divCheckListAdd box contenBox">
-    <div class="divSteps">
-      <el-steps
-        :active="activeStep"
-        finish-status="success"
-      >
-        <el-step title="填写出库单基础信息"></el-step>
-        <el-step title="填写承运商信息"></el-step>
-        <el-step title="填写货品明细信息"></el-step>
-      </el-steps>
+  <div class="wms-page">
+    <div class="wms-panel">
+      <div class="page-title">新增出库单</div>
+      <el-form :model="form" label-width="96px" class="form-grid">
+        <el-form-item label="仓库" required>
+          <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable style="width: 100%">
+            <el-option v-for="item in warehouses" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="货主" required>
+          <el-select v-model="form.ownerId" placeholder="请选择货主" filterable style="width: 100%">
+            <el-option v-for="item in owners" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="承运商">
+          <el-select v-model="form.carrierId" placeholder="请选择承运商" clearable filterable style="width: 100%">
+            <el-option v-for="item in carriers" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="出库类型">
+          <el-select v-model="form.type" style="width: 100%">
+            <el-option label="销售出库" value="销售出库" />
+            <el-option label="退供出库" value="退供出库" />
+            <el-option label="调拨出库" value="调拨出库" />
+            <el-option label="其他" value="其他" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="计划出库">
+          <el-date-picker v-model="form.planOutTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss"
+            placeholder="选择时间" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="收货人"><el-input v-model="form.receiverName" /></el-form-item>
+        <el-form-item label="联系电话"><el-input v-model="form.receiverPhone" /></el-form-item>
+        <el-form-item label="收货地址" class="span-2"><el-input v-model="form.receiverAddress" /></el-form-item>
+        <el-form-item label="备注" class="span-2"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item>
+      </el-form>
     </div>
-    <!-- 基础信息 -->
-    <basic-information
-      v-if="activeStep === 0"
-      ref="baseInfo"
-      :formData="formData"
-      :ownerData="ownerData"
-      :masterId="masterId"
-      @get-owner-data="getOwnerData"
-      @getfrom="getFromData"
-      @get-active="getActive"
-    ></basic-information>
-    <!-- end -->
-    <!-- 承运商信息 -->
-    <component-carrier
-      v-if="activeStep === 1"
-      ref="carrier"
-      :formData="formData"
-      @getfrom="getFromData"
-      @get-active="getActive"
-    ></component-carrier>
-    <!-- end -->
-    <!-- 货品明细信息 -->
-    <component-list
-      v-if="activeStep === 2"
-      ref="lists"
-      :ownerId="formData.ownerId"
-      :formData="formData"
-      :masterId="masterId"
-      @handle-close="handleClose"
-    ></component-list>
-    <!-- end -->
-    <div class="buttonBox">
-      <base-button
-        v-if="activeStep === 0"
-        class="unimportanceButton"
-        @click="handleClose"
-      >返回</base-button>
-      <base-button
-        v-if="activeStep === 1||activeStep === 2"
-        class="unimportanceButton"
-        @click="handlePrevStep"
-      >上一步</base-button>
-      <base-button
-        v-if="activeStep === 0||activeStep === 1"
-        class="minorImportantButton"
-        @click="handleNextStep"
-      >下一步</base-button>
-      <base-button
-        v-if="activeStep === 2"
-        class="minorImportantButton"
-        @click="handleSubmit"
-      >提交</base-button>
+
+    <div class="wms-panel">
+      <div class="wms-toolbar"><span class="page-title">出库明细</span>
+        <div class="wms-toolbar-right"><el-button type="primary" plain @click="addRow">添加明细</el-button></div>
+      </div>
+      <el-table :data="form.lists" border size="small">
+        <el-table-column type="index" label="#" width="50" />
+        <el-table-column label="货品" min-width="220">
+          <template #default="{ row }">
+            <el-select v-model="row.goodsId" placeholder="选择货品" filterable style="width: 100%" @change="(id: any) => onGoodsChange(row, id)">
+              <el-option v-for="g in goods" :key="g.id" :label="`${g.code} ${g.name}`" :value="g.id" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="数量" width="150">
+          <template #default="{ row }"><el-input-number v-model="row.outboundNum" :min="0.001" :precision="3" :controls="false" style="width: 100%" /></template>
+        </el-table-column>
+        <el-table-column label="备注" min-width="160">
+          <template #default="{ row }"><el-input v-model="row.remark" /></template>
+        </el-table-column>
+        <el-table-column label="操作" width="80">
+          <template #default="{ $index }"><el-button link type="danger" @click="form.lists.splice($index, 1)">删除</el-button></template>
+        </el-table-column>
+      </el-table>
+    </div>
+
+    <div class="wms-panel footer">
+      <el-button @click="router.back()">返回</el-button>
+      <el-button type="primary" :loading="saving" @click="submit">保存出库单</el-button>
     </div>
   </div>
 </template>
 
-<script lang="ts">
-import { Component } from 'vue-property-decorator'
-import { mixins } from 'vue-class-component'
-import { generateWarehouseCode } from '@/api/common-api'
-// 关闭窗口
-import SinglePage from '@/mixin/single-page'
-// 公用组件
-// 按钮
-import BaseButton from '@/components/base-button/index.vue'
-// 本模块组件
-import ComponentList from './components/detailList.vue'
-import ComponentCarrier from './components/carrier.vue'
-import basicInformation from './components/basicInformation.vue'
-// interface接口
-import { ICommonReturn } from '@/utils/common-interface'
-import { Owner } from '@/module-storage-out/interface/out'
-// api数据接口
-import {
-  addOutbound,
-  updateOutbound,
-  getListDetails,
-  deletegoodIdMasterId
-} from '@/module-storage-out/api/out'
-import { getAllOwner } from '@/module-business/api/owner'
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import request from '@/utils/request_1'
 
-@Component({
-  name: 'outListAdd',
-  components: {
-    BaseButton,
-    ComponentList,
-    ComponentCarrier,
-    basicInformation
-  }
+defineOptions({ name: 'OutboundCreate' })
+const router = useRouter()
+const saving = ref(false)
+const warehouses = ref<any[]>([])
+const owners = ref<any[]>([])
+const carriers = ref<any[]>([])
+const goods = ref<any[]>([])
+const form = reactive<any>({
+  warehouseId: '', ownerId: '', carrierId: '', type: '销售出库',
+  planOutTime: '', receiverName: '', receiverPhone: '', receiverAddress: '', remark: '',
+  lists: []
 })
-export default class extends mixins(SinglePage) {
-  private formData = {
-    id: '',
-    code: '',
-    warehouseId: '',
-    areaId: '',
-    ownerId: '',
-    type: '',
-    remark: '',
-    billCode: '',
-    carrierId: '',
-    planOutTime: '',
-    driverName: '',
-    driverPhone: '',
-    license: '',
-    receiverName: '',
-    status: 1
-  }
-
-  private ref: any = this.$refs
-  private texNum = 0
-  private activeStep = 0 // 2表示流程结束
-  private loading = false
-  private masterId = ''
-  private ownerData: Owner[] = []
-  private map: Map<string, string> = new Map()
-  created() {
-    this.initData()
-  }
-
-  // 功能
-  // private async initData() {
-  //   this.formData.id = this.$route.params.id
-  //   this.getListDetails()
-  //   // 获取出库单号
-  //   const { data } = await generateWarehouseCode('CKD')
-  //   if (this.formData.code === '') {
-  //     this.formData.code = data
-  //   }
-  // }
-  private async initData() {
-    const id = (this.formData.id = this.$route.params.id)
-    if (id === 'null') {
-      // 新增
-      Promise.all([
-        getAllOwner({ params: '' }),
-        generateWarehouseCode('HP')
-      ]).then(res => {
-        this.ownerData = res[0].data
-        this.formData.code = res[1].data
-      })
-    } else {
-      // 编辑
-      Promise.all([getAllOwner({ params: '' }), getListDetails(id)]).then(
-        res => {
-          this.ownerData = res[0].data
-          const data = res[1].data
-          const ownerName = this.ownerData.filter(
-            (item: any) => item.id === data.ownerId
-          )[0].name
-          this.formData = {
-            ...data,
-            ownerName
-          }
-        }
-      )
-    }
-  }
-
-  // 获取详情
-  private async getListDetails() {
-    const id = this.formData.id
-    if (id !== 'null') {
-      this.masterId = id
-      const { data } = await getListDetails(id)
-      this.formData = data
-    }
-  }
-
-  // getWarehouseId() {
-  //   this.warehouseId = this.formData.warehouseId
-  // }
-
-  private btnReturnClick() {
-    this.$router.go(-1)
-  }
-
-  // 上一步
-  private handlePrevStep() {
-    if (this.activeStep-- > 2) {
-      this.activeStep = 0
-    }
-  }
-
-  // 获取子组件信息并且合并数据
-  getFromData(val: any) {
-    this.formData = Object.assign(this.formData, val)
-  }
-
-  // 获取当前步骤
-  getActive(val: any) {
-    this.activeStep = val
-  }
-
-  private async deleteList() {
-    await deletegoodIdMasterId({ masterId: this.masterId })
-  }
-
-  private async handleNextStep() {
-    if (this.activeStep === 0) {
-      this.ref.baseInfo.handleSave()
-      // this.activeStep = 1
-    } else if (this.activeStep === 1) {
-      this.ref.carrier.handleSave()
-      let data: ICommonReturn
-      if (this.formData.id === 'null' || this.formData.id === '') {
-        // 新增操作
-        data = ((await addOutbound(this.formData)) as unknown) as ICommonReturn
-      } else {
-        data = ((await updateOutbound(
-          this.formData
-        )) as unknown) as ICommonReturn
-      }
-      // this.activeStep = 2
-      this.masterId = this.formData.id = (data.data as any).id
-      this.map.set(this.formData.ownerId, this.formData.ownerId)
-      if (data.code === 0) {
-        this.$message({
-          showClose: true,
-          message: '恭喜你，提交成功！',
-          type: 'success'
-        })
-      } else {
-        this.$message({
-          showClose: true,
-          message: data.msg,
-          type: 'error'
-        })
-      }
-    }
-  }
-
-  //   获取货主数据
-  private async getOwnerData(id: string) {
-    const { data } = await getAllOwner({ areaId: id })
-    this.ownerData = data
-    this.map.set(this.formData.ownerId, this.formData.ownerId)
-  }
-
-  handleClose() {
-    this.closeWindow()
-  }
-
-  private handleSubmit() {
-    this.ref.lists.handleSubmit()
-  }
+function addRow() { form.lists.push({ goodsId: '', goodsCode: '', goodsName: '', outboundNum: 1, remark: '' }) }
+function onGoodsChange(row: any, id: any) {
+  const g = goods.value.find(i => i.id === id)
+  row.goodsCode = g?.code || ''
+  row.goodsName = g?.name || ''
 }
+async function loadMaster() {
+  const [w, o, c, g] = await Promise.all([
+    request({ url: '/warehouse/list', method: 'get' }),
+    request({ url: '/owner/list', method: 'get' }),
+    request({ url: '/carrier/list', method: 'get' }),
+    request({ url: '/goods/pageDetail', method: 'get', params: { current: 1, size: 500 } })
+  ])
+  warehouses.value = w.data || []
+  owners.value = o.data || []
+  carriers.value = c.data || []
+  goods.value = (g.data?.records || []).filter((i: any) => i.logicDel !== 0)
+}
+async function submit() {
+  if (!form.warehouseId || !form.ownerId) return ElMessage.warning('请选择仓库和货主')
+  if (!form.lists.length) return ElMessage.warning('请至少添加一条出库明细')
+  if (form.lists.some((i: any) => !i.goodsId || !i.outboundNum || i.outboundNum <= 0)) return ElMessage.warning('明细货品和数量必须填写')
+  saving.value = true
+  try {
+    const res: any = await request({ url: '/outbound', method: 'post', data: form })
+    ElMessage.success(`出库单已创建：${res.data.code}`)
+    router.push(`/outbound/detail/${res.data.id}`)
+  } finally { saving.value = false }
+}
+onMounted(async () => { await loadMaster(); addRow() })
 </script>
 
-<style lang="scss" scoped>
-.divCheckListAdd {
-  .divSteps {
-    width: 600px;
-    margin: 0 auto;
-    height: 100px;
-    margin-top: 56px;
-  }
-}
+<style scoped>
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.span-2 { grid-column: span 2; }
+.page-title { font-size: 15px; font-weight: 600; }
+.footer { display: flex; justify-content: flex-end; gap: 8px; }
 </style>

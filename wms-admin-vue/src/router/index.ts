@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter as createVueRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import Layout from '@/layout/index.vue'
 
@@ -162,6 +162,150 @@ export const asyncRoutes: RouteRecordRaw[] = [
         meta: { title: '上架任务', icon: 'Sort' }
       }
     ]
+  },
+  {
+    path: '/outbound',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'OutboundList',
+        component: () => import('@/module-storage-out/pages/list-out/index.vue'),
+        meta: { title: '出库单管理', icon: 'TakeawayBox' }
+      },
+      {
+        path: 'create',
+        name: 'OutboundCreate',
+        component: () => import('@/module-storage-out/pages/list-out-add/index.vue'),
+        meta: { title: '新增出库单', hidden: true }
+      },
+      {
+        path: 'detail/:id',
+        name: 'OutboundDetail',
+        component: () => import('@/module-storage-out/pages/list-out-details/index.vue'),
+        meta: { title: '出库单详情', hidden: true }
+      }
+    ]
+  },
+  {
+    path: '/picking',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'PickingTask',
+        component: () => import('@/module-storage-out/pages/task-picking/index.vue'),
+        meta: { title: '拣货任务', icon: 'List' }
+      }
+    ]
+  },
+  {
+    path: '/handover',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'HandoverTask',
+        component: () => import('@/module-storage-out/pages/task-transfer/index.vue'),
+        meta: { title: '交接任务', icon: 'Van' }
+      }
+    ]
+  },
+  {
+    path: '/check',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'CheckList',
+        component: () => import('@/module-storage/pages/list/index.vue'),
+        meta: { title: '盘点单管理', icon: 'Checked' }
+      },
+      {
+        path: 'create',
+        name: 'CheckCreate',
+        component: () => import('@/module-storage/pages/list-add/index.vue'),
+        meta: { title: '新增盘点单', hidden: true }
+      },
+      {
+        path: 'detail/:id',
+        name: 'CheckDetail',
+        component: () => import('@/module-storage/pages/list-details/index.vue'),
+        meta: { title: '盘点单详情', hidden: true }
+      }
+    ]
+  },
+  {
+    path: '/check-task',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'CheckTask',
+        component: () => import('@/module-storage/pages/list-task/index.vue'),
+        meta: { title: '盘点任务', icon: 'Tickets' }
+      }
+    ]
+  },
+  {
+    path: '/loss-profit',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'StorageLossProfit',
+        component: () => import('@/module-storage/pages/storage-lose-profit/index.vue'),
+        meta: { title: '损益单管理', icon: 'TrendCharts' }
+      }
+    ]
+  },
+  {
+    path: '/stock',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'StockList',
+        component: () => import('@/module-storage/pages/stock/index.vue'),
+        meta: { title: '库存查询', icon: 'Box' }
+      }
+    ]
+  },
+  {
+    path: '/stock-record',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'StockRecord',
+        component: () => import('@/module-storage/pages/stock-record/index.vue'),
+        meta: { title: '库存流水', icon: 'Document' }
+      }
+    ]
+  },
+  {
+    path: '/iot',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'IotManage',
+        component: () => import('@/module-business/pages/iot/index.vue'),
+        meta: { title: '物联网监控', icon: 'Monitor' }
+      }
+    ]
+  },
+  {
+    path: '/ai',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'AiAssistant',
+        component: () => import('@/module-business/pages/ai/index.vue'),
+        meta: { title: '智能助手', icon: 'ChatDotRound' }
+      }
+    ]
   }
 ]
 
@@ -169,7 +313,7 @@ const createRouter = () =>
   createRouterInstance()
 
 function createRouterInstance() {
-  return createRouter({
+  return createVueRouter({
     history: createWebHashHistory(),
     scrollBehavior: () => ({ left: 0, top: 0 }),
     routes: constantRoutes

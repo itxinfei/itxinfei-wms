@@ -3,11 +3,9 @@
     <div class="wms-panel welcome">
       <div>
         <h3 class="wms-page-title">你好，{{ UserModule.name || '管理员' }}</h3>
-        <p class="wms-muted">
-          {{ UserModule.tenantName || '当前租户' }} · 今日是 {{ today }}
-        </p>
+        <p class="wms-muted">{{ UserModule.tenantName || '当前租户' }} · 今日是 {{ today }}</p>
       </div>
-      <el-tag type="success" effect="plain">M1 骨架已就绪</el-tag>
+      <el-button v-if="aiEnabled" type="primary" plain @click="router.push('/ai')">智能助手</el-button>
     </div>
 
     <div class="stat-grid">
@@ -20,117 +18,99 @@
 
     <div class="two-col">
       <div class="wms-panel">
+        <div class="panel-head"><h4 class="panel-title">作业待办</h4><el-button link type="primary" @click="load">刷新</el-button></div>
+        <div class="todo-grid">
+          <div v-for="item in todoCards" :key="item.key" class="todo" @click="router.push(item.path)">
+            <p>{{ item.label }}</p><b>{{ todo[item.key] ?? 0 }}</b>
+          </div>
+        </div>
+        <div class="panel-head" style="margin-top: 18px"><h4 class="panel-title">库区占用</h4></div>
+        <el-table :data="areas" border size="small" max-height="240">
+          <el-table-column prop="areaName" label="库区" min-width="120" />
+          <el-table-column prop="total" label="库位总数" width="90" align="right" />
+          <el-table-column prop="used" label="已占用" width="90" align="right" />
+          <el-table-column prop="rate" label="占用率" width="90" align="right"><template #default="{ row }">{{ row.rate }}%</template></el-table-column>
+        </el-table>
+      </div>
+
+      <div class="wms-panel">
         <h4 class="panel-title">快捷入口</h4>
         <div class="quick-links">
-          <div v-for="link in quickLinks" :key="link.title" class="quick-link">
+          <div v-for="link in quickLinks" :key="link.title" class="quick-link" @click="router.push(link.path)">
             <p class="quick-title">{{ link.title }}</p>
             <p class="wms-muted">{{ link.desc }}</p>
           </div>
         </div>
-      </div>
-
-      <div class="wms-panel">
-        <h4 class="panel-title">系统信息</h4>
-        <el-descriptions :column="1" size="small" border>
-          <el-descriptions-item label="后端">Spring Boot 4.2.0 / JDK 25</el-descriptions-item>
-          <el-descriptions-item label="认证">sa-token 1.46（Redis 会话）</el-descriptions-item>
-          <el-descriptions-item label="多租户">tenant_id 行级隔离</el-descriptions-item>
-          <el-descriptions-item label="前端">Vue 3.5 / Vite 7 / Element Plus</el-descriptions-item>
-        </el-descriptions>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
 
 defineOptions({ name: 'Dashboard' })
+const router = useRouter()
+const today = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+const todo = ref<any>({})
+const sum = ref<any>({})
+const areas = ref<any[]>([])
+const aiEnabled = ref(false)
+const stats = ref<any[]>([])
 
-const today = new Date().toLocaleDateString('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit'
-})
-
-const stats = [
-  { label: '仓库总数', value: '—', hint: '接口：GET /warehouse/page' },
-  { label: '今日入库单', value: '—', hint: 'M2 接入' },
-  { label: '今日出库单', value: '—', hint: 'M2 接入' },
-  { label: '待处理任务', value: '—', hint: 'M2 接入' }
+const todoCards = [
+  { key: 'receiving', label: '待收货', path: '/receiving' },
+  { key: 'grounding', label: '待上架', path: '/grounding' },
+  { key: 'picking', label: '待拣货', path: '/picking' },
+  { key: 'handover', label: '待交接', path: '/handover' },
+  { key: 'increaseDecrease', label: '待审损益', path: '/loss-profit' }
 ]
-
 const quickLinks = [
-  { title: '仓库管理', desc: '新增、编辑、启停用仓库' },
-  { title: '入库管理', desc: '收货、上架、入库单' },
-  { title: '出库管理', desc: '拣货、复核、发货' },
-  { title: '盘点管理', desc: '盘点计划与差异处理' }
+  { title: '出库管理', desc: '出库单、拣货、交接', path: '/outbound' },
+  { title: '盘点管理', desc: '盘点单、任务、损益', path: '/check' },
+  { title: '库存查询', desc: '库存分布与流水', path: '/stock' },
+  { title: '物联网监控', desc: '设备、报警与曲线', path: '/iot' }
 ]
+
+async function load() {
+  const [t, s, a, ai]: any = await Promise.all([
+    request({ url: '/home/todo', method: 'get' }),
+    request({ url: '/home/sumList', method: 'get' }),
+    request({ url: '/home/areaUseStatus', method: 'get' }),
+    request({ url: '/ai/status', method: 'get' }).catch(() => ({ data: { enabled: false } }))
+  ])
+  todo.value = t.data || {}
+  sum.value = s.data || {}
+  areas.value = a.data || []
+  aiEnabled.value = !!ai.data?.enabled
+  stats.value = [
+    { label: '今日入库单', value: sum.value.inbound ?? 0, hint: `累计收货 ${sum.value.receivedNum ?? 0}` },
+    { label: '今日出库单', value: sum.value.outbound ?? 0, hint: `累计发货 ${sum.value.shippedNum ?? 0}` },
+    { label: '待处理作业', value: Object.values(todo.value).reduce((x: any, y: any) => x + Number(y || 0), 0), hint: '收货/上架/拣货/交接/损益' },
+    { label: '库区总数', value: areas.value.length, hint: '来自库区占用统计' }
+  ]
+}
+onMounted(load)
 </script>
 
 <style scoped>
-.welcome {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.stat-label {
-  margin: 0;
-  font-size: 12px;
-  color: var(--wms-text-secondary);
-}
-
-.stat-value {
-  margin: 8px 0 4px;
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 32px;
-}
-
-.two-col {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: 12px;
-}
-
-.panel-title {
-  margin: 0 0 12px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.quick-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.quick-link {
-  border: 1px solid var(--wms-border);
-  border-radius: 4px;
-  padding: 12px;
-}
-
-.quick-title {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-@media (max-width: 1200px) {
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .two-col {
-    grid-template-columns: 1fr;
-  }
-}
+.welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.stat-label { margin: 0; font-size: 12px; color: var(--wms-text-secondary); }
+.stat-value { margin: 8px 0 4px; font-size: 24px; font-weight: 600; line-height: 32px; }
+.two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; }
+.panel-title { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.todo-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.todo { border: 1px solid var(--wms-border); border-radius: 4px; padding: 12px; cursor: pointer; }
+.todo p { margin: 0; font-size: 12px; color: var(--wms-text-secondary); }
+.todo b { display: block; font-size: 20px; margin-top: 6px; color: #2563eb; }
+.quick-links { display: grid; gap: 10px; }
+.quick-link { border: 1px solid var(--wms-border); border-radius: 4px; padding: 12px; cursor: pointer; }
+.quick-link:hover { border-color: #2563eb; }
+.quick-title { margin: 0; font-size: 13px; font-weight: 600; }
+@media (max-width: 992px) { .stat-grid, .two-col { grid-template-columns: 1fr; } }
 </style>
