@@ -77,6 +77,9 @@ iot:
   offline-multiplier: 3
 
 management:
+  info:
+    env:
+      enabled: true
   endpoints:
     web:
       exposure:
@@ -86,8 +89,10 @@ management:
       show-details: always
       show-components: always
 info:
-  env:
-    enabled: true
+  app:
+    name: wms-biz-server
+    version: 1.0.0
+    description: 心飞 WMS 业务与 IOT/AI 服务
 
 logging:
   level:

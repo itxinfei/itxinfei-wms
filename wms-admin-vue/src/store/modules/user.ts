@@ -10,6 +10,7 @@ export interface IUserState {
   avatar: string
   introduction: string
   roles: string[]
+  permissions: string[]
   email: string
   tenantName: string
   tenantCode: string
@@ -21,6 +22,7 @@ const state = reactive<IUserState>({
   avatar: '',
   introduction: '',
   roles: [],
+  permissions: [],
   email: '',
   tenantName: '',
   tenantCode: ''
@@ -42,6 +44,9 @@ export const UserModule = {
   get roles() {
     return state.roles
   },
+  get permissions() {
+    return state.permissions
+  },
   get email() {
     return state.email
   },
@@ -55,6 +60,7 @@ export const UserModule = {
     state.token = ''
     state.name = ''
     state.roles = []
+    state.permissions = []
   },
 
   async Login(userInfo: { user: string; pwd: string; tenantCode: string }) {
@@ -101,6 +107,7 @@ export const UserModule = {
 
   applyUser(user: any) {
     state.roles = user.roles || []
+    state.permissions = user.permissions || []
     state.name = user.name || ''
     state.avatar = user.avatar || ''
     state.introduction = user.introduction || ''
@@ -111,7 +118,7 @@ export const UserModule = {
 
   async ChangeRoles() {
     await this.GetUserInfo()
-    PermissionModule.GenerateRoutes(state.roles)
+    PermissionModule.GenerateRoutes(state.roles, state.permissions)
     TagsViewModule.delAllViews()
   },
 
@@ -127,6 +134,7 @@ export const UserModule = {
     TagsViewModule.delAllViews()
     state.token = ''
     state.roles = []
+    state.permissions = []
   }
 }
 

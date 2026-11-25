@@ -62,6 +62,9 @@ security:
   dev-password: "123456"
 
 management:
+  info:
+    env:
+      enabled: true
   endpoints:
     web:
       exposure:
@@ -71,8 +74,10 @@ management:
       show-details: always
       show-components: always
 info:
-  env:
-    enabled: true
+  app:
+    name: wms-base-server
+    version: 1.0.0
+    description: 心飞 WMS 基础服务
 
 logging:
   level:

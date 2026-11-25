@@ -30,7 +30,7 @@ public class DevInitRunner implements ApplicationRunner {
 
     private static final List<String> ADMIN_PERMISSIONS = List.of(
             "*",
-            "warehouse:list", "warehouse:add", "warehouse:update", "warehouse:delete"
+            "warehouse:list", "warehouse:add", "warehouse:edit", "warehouse:del"
     );
 
     private final SysTenantMapper tenantMapper;

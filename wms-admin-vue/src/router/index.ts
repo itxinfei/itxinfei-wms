@@ -36,6 +36,11 @@ export const constantRoutes: RouteRecordRaw[] = [
         meta: { title: '工作台', icon: 'Odometer', affix: true }
       }
     ]
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    component: () => import('@/module-base/pages/error/404.vue'),
+    meta: { hidden: true, title: '404' }
   }
 ]
 
@@ -51,7 +56,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'Warehouse',
         component: () => import('@/module-base/pages/warehouse/warehouse/index.vue'),
-        meta: { title: '仓库管理', icon: 'OfficeBuilding' }
+        meta: { title: '仓库管理', icon: 'OfficeBuilding', permission: 'warehouse:list' }
       }
     ]
   },
@@ -63,7 +68,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'Area',
         component: () => import('@/module-base/pages/warehouse/area/index.vue'),
-        meta: { title: '库区管理', icon: 'Grid' }
+        meta: { title: '库区管理', icon: 'Grid', permission: 'area:list' }
       }
     ]
   },
@@ -75,7 +80,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'Location',
         component: () => import('@/module-base/pages/warehouse/location/index.vue'),
-        meta: { title: '库位管理', icon: 'Location' }
+        meta: { title: '库位管理', icon: 'Location', permission: 'location:list' }
       }
     ]
   },
@@ -87,7 +92,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'GoodsType',
         component: () => import('@/module-base/pages/goods/goods-type/index.vue'),
-        meta: { title: '货品类型', icon: 'Files' }
+        meta: { title: '货品类型', icon: 'Files', permission: 'goods:list' }
       }
     ]
   },
@@ -99,7 +104,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'Goods',
         component: () => import('@/module-base/pages/goods/goods/index.vue'),
-        meta: { title: '货品管理', icon: 'Goods' }
+        meta: { title: '货品管理', icon: 'Goods', permission: 'goods:list' }
       }
     ]
   },
@@ -111,7 +116,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'GoodsOwner',
         component: () => import('@/module-business/pages/goods-owner/index.vue'),
-        meta: { title: '货主管理', icon: 'User' }
+        meta: { title: '货主管理', icon: 'User', permission: 'owner:list' }
       }
     ]
   },
@@ -123,7 +128,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'Carrier',
         component: () => import('@/module-business/pages/forwarding-agent/index.vue'),
-        meta: { title: '承运商管理', icon: 'Van' }
+        meta: { title: '承运商管理', icon: 'Van', permission: 'carrier:list' }
       }
     ]
   },
@@ -135,7 +140,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'ListIn',
         component: () => import('@/module-storage-in/pages/list-in/index.vue'),
-        meta: { title: '入库单管理', icon: 'Box' }
+        meta: { title: '入库单管理', icon: 'Box', permission: 'receipt:list' }
       }
     ]
   },
@@ -147,7 +152,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'ListInTaskReceive',
         component: () => import('@/module-storage-in/pages/list-in-task-receive/index.vue'),
-        meta: { title: '收货任务', icon: 'Tickets' }
+        meta: { title: '收货任务', icon: 'Tickets', permission: 'receipt:list' }
       }
     ]
   },
@@ -159,7 +164,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'ListInTaskAdd',
         component: () => import('@/module-storage-in/pages/list-in-task-add/index.vue'),
-        meta: { title: '上架任务', icon: 'Sort' }
+        meta: { title: '上架任务', icon: 'Sort', permission: 'receipt:list' }
       }
     ]
   },
@@ -171,19 +176,19 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'OutboundList',
         component: () => import('@/module-storage-out/pages/list-out/index.vue'),
-        meta: { title: '出库单管理', icon: 'TakeawayBox' }
+        meta: { title: '出库单管理', icon: 'TakeawayBox', permission: 'outbound:list' }
       },
       {
         path: 'create',
         name: 'OutboundCreate',
         component: () => import('@/module-storage-out/pages/list-out-add/index.vue'),
-        meta: { title: '新增出库单', hidden: true }
+        meta: { title: '新增出库单', hidden: true, permission: 'outbound:add' }
       },
       {
         path: 'detail/:id',
         name: 'OutboundDetail',
         component: () => import('@/module-storage-out/pages/list-out-details/index.vue'),
-        meta: { title: '出库单详情', hidden: true }
+        meta: { title: '出库单详情', hidden: true, permission: 'outbound:get' }
       }
     ]
   },
@@ -195,7 +200,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'PickingTask',
         component: () => import('@/module-storage-out/pages/task-picking/index.vue'),
-        meta: { title: '拣货任务', icon: 'List' }
+        meta: { title: '拣货任务', icon: 'List', permission: 'picking:list' }
       }
     ]
   },
@@ -207,7 +212,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'HandoverTask',
         component: () => import('@/module-storage-out/pages/task-transfer/index.vue'),
-        meta: { title: '交接任务', icon: 'Van' }
+        meta: { title: '交接任务', icon: 'Van', permission: 'handover:list' }
       }
     ]
   },
@@ -219,19 +224,19 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'CheckList',
         component: () => import('@/module-storage/pages/list/index.vue'),
-        meta: { title: '盘点单管理', icon: 'Checked' }
+        meta: { title: '盘点单管理', icon: 'Checked', permission: 'check:list' }
       },
       {
         path: 'create',
         name: 'CheckCreate',
         component: () => import('@/module-storage/pages/list-add/index.vue'),
-        meta: { title: '新增盘点单', hidden: true }
+        meta: { title: '新增盘点单', hidden: true, permission: 'check:add' }
       },
       {
         path: 'detail/:id',
         name: 'CheckDetail',
         component: () => import('@/module-storage/pages/list-details/index.vue'),
-        meta: { title: '盘点单详情', hidden: true }
+        meta: { title: '盘点单详情', hidden: true, permission: 'check:get' }
       }
     ]
   },
@@ -243,7 +248,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'CheckTask',
         component: () => import('@/module-storage/pages/list-task/index.vue'),
-        meta: { title: '盘点任务', icon: 'Tickets' }
+        meta: { title: '盘点任务', icon: 'Tickets', permission: 'check:list' }
       }
     ]
   },
@@ -255,7 +260,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'StorageLossProfit',
         component: () => import('@/module-storage/pages/storage-lose-profit/index.vue'),
-        meta: { title: '损益单管理', icon: 'TrendCharts' }
+        meta: { title: '损益单管理', icon: 'TrendCharts', permission: 'increaseDecrease:list' }
       }
     ]
   },
@@ -267,7 +272,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'StockList',
         component: () => import('@/module-storage/pages/stock/index.vue'),
-        meta: { title: '库存查询', icon: 'Box' }
+        meta: { title: '库存查询', icon: 'Box', permission: 'stock:list' }
       }
     ]
   },
@@ -279,7 +284,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'StockRecord',
         component: () => import('@/module-storage/pages/stock-record/index.vue'),
-        meta: { title: '库存流水', icon: 'Document' }
+        meta: { title: '库存流水', icon: 'Document', permission: 'stock:list' }
       }
     ]
   },
@@ -291,7 +296,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'IotManage',
         component: () => import('@/module-business/pages/iot/index.vue'),
-        meta: { title: '物联网监控', icon: 'Monitor' }
+        meta: { title: '物联网监控', icon: 'Monitor', permission: ['device:page', 'alarm:page'] }
       }
     ]
   },
@@ -303,7 +308,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'AiAssistant',
         component: () => import('@/module-business/pages/ai/index.vue'),
-        meta: { title: '智能助手', icon: 'ChatDotRound' }
+        meta: { title: '智能助手', icon: 'ChatDotRound', permission: 'ai:list' }
       }
     ]
   }
@@ -324,12 +329,12 @@ const router = createRouterInstance()
 
 let asyncRoutesRegistered = false
 
-/** 登录后把业务路由挂到 router 上（只挂一次） */
-export function registerAsyncRoutes() {
+/** 登录后把业务路由挂到 router 上（只挂一次；权限变化先 resetRouter 再挂） */
+export function registerAsyncRoutes(routes: RouteRecordRaw[] = asyncRoutes) {
   if (asyncRoutesRegistered) {
     return
   }
-  asyncRoutes.forEach(route => router.addRoute(route))
+  routes.forEach(route => router.addRoute(route))
   asyncRoutesRegistered = true
 }
 
@@ -337,10 +342,11 @@ export function resetRouter() {
   const fresh = createRouterInstance()
   router.getRoutes().forEach(route => {
     const name = route.name as string
-    if (name && fresh.hasRoute(name)) {
+    if (name && !fresh.hasRoute(name)) {
       router.removeRoute(name)
     }
   })
+  asyncRoutesRegistered = false
 }
 
 export default router

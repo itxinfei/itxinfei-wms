@@ -12,7 +12,6 @@ router.beforeEach(async (to, _from, next) => {
   NProgress.start()
 
   if (UserModule.token) {
-    registerAsyncRoutes()
     if (to.path === '/login') {
       next({ path: '/' })
       return
@@ -20,8 +19,8 @@ router.beforeEach(async (to, _from, next) => {
     if (!UserModule.name) {
       try {
         await UserModule.GetUserInfo()
-        PermissionModule.GenerateRoutes(UserModule.roles)
-        // 路由已挂载，重新解析当前地址，避免深链落到 404
+        PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
+        // 路由已按权限挂载，重新解析当前地址，避免深链落到 404
         next({ ...to, replace: true })
       } catch (e) {
         UserModule.ResetToken()
@@ -29,6 +28,9 @@ router.beforeEach(async (to, _from, next) => {
       }
       return
     }
+    // 登录接口已带回用户信息，这里直接按真实 permissions 挂载路由
+    const permitted = PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
+    registerAsyncRoutes(permitted)
     next()
   } else if (whiteList.includes(to.path)) {
     next()

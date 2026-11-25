@@ -20,7 +20,7 @@
       <div class="wms-panel">
         <div class="panel-head"><h4 class="panel-title">作业待办</h4><el-button link type="primary" @click="load">刷新</el-button></div>
         <div class="todo-grid">
-          <div v-for="item in todoCards" :key="item.key" class="todo" @click="router.push(item.path)">
+          <div v-for="item in visibleTodoCards" :key="item.key" class="todo" @click="router.push(item.path)">
             <p>{{ item.label }}</p><b>{{ todo[item.key] ?? 0 }}</b>
           </div>
         </div>
@@ -36,7 +36,7 @@
       <div class="wms-panel">
         <h4 class="panel-title">快捷入口</h4>
         <div class="quick-links">
-          <div v-for="link in quickLinks" :key="link.title" class="quick-link" @click="router.push(link.path)">
+          <div v-for="link in visibleQuickLinks" :key="link.title" class="quick-link" @click="router.push(link.path)">
             <p class="quick-title">{{ link.title }}</p>
             <p class="wms-muted">{{ link.desc }}</p>
           </div>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
@@ -62,18 +62,22 @@ const aiEnabled = ref(false)
 const stats = ref<any[]>([])
 
 const todoCards = [
-  { key: 'receiving', label: '待收货', path: '/receiving' },
-  { key: 'grounding', label: '待上架', path: '/grounding' },
-  { key: 'picking', label: '待拣货', path: '/picking' },
-  { key: 'handover', label: '待交接', path: '/handover' },
-  { key: 'increaseDecrease', label: '待审损益', path: '/loss-profit' }
+  { key: 'receiving', label: '待收货', path: '/receiving', route: 'ListInTaskReceive' },
+  { key: 'grounding', label: '待上架', path: '/grounding', route: 'ListInTaskAdd' },
+  { key: 'picking', label: '待拣货', path: '/picking', route: 'PickingTask' },
+  { key: 'handover', label: '待交接', path: '/handover', route: 'HandoverTask' },
+  { key: 'increaseDecrease', label: '待审损益', path: '/loss-profit', route: 'StorageLossProfit' }
 ]
 const quickLinks = [
-  { title: '出库管理', desc: '出库单、拣货、交接', path: '/outbound' },
-  { title: '盘点管理', desc: '盘点单、任务、损益', path: '/check' },
-  { title: '库存查询', desc: '库存分布与流水', path: '/stock' },
-  { title: '物联网监控', desc: '设备、报警与曲线', path: '/iot' }
+  { title: '出库管理', desc: '出库单、拣货、交接', path: '/outbound', route: 'OutboundList' },
+  { title: '盘点管理', desc: '盘点单、任务、损益', path: '/check', route: 'CheckList' },
+  { title: '库存查询', desc: '库存分布与流水', path: '/stock', route: 'StockList' },
+  { title: '物联网监控', desc: '设备、报警与曲线', path: '/iot', route: 'IotManage' }
 ]
+
+// 只展示当前账号有权限、已挂载的路由入口，避免受限账号点进 404
+const visibleTodoCards = computed(() => todoCards.filter(item => router.hasRoute(item.route)))
+const visibleQuickLinks = computed(() => quickLinks.filter(item => router.hasRoute(item.route)))
 
 async function load() {
   const [t, s, a, ai]: any = await Promise.all([

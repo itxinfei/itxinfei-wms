@@ -33,9 +33,10 @@ public class PermissionInterceptor implements HandlerInterceptor {
         return true;
     }
 
-    private String resolve(HttpServletRequest request) {
+    String resolve(HttpServletRequest request) {
         String uri = request.getRequestURI();
         if (uri.startsWith("/users") || uri.startsWith("/pda") || uri.startsWith("/actuator")
+                || uri.startsWith("/home") || uri.equals("/ai/status")
                 || uri.startsWith("/v3/") || uri.startsWith("/swagger") || uri.startsWith("/webjars")) {
             return null;
         }

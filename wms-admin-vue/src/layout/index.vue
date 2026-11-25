@@ -57,6 +57,7 @@ import { ArrowDown, Fold } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
 import { AppModule, DeviceType } from '@/store/modules/app'
+import { resetRouter } from '@/router'
 
 const iconMap = ElIcons as unknown as Record<string, Component>
 
@@ -88,7 +89,10 @@ const avatarText = computed(() => (UserModule.name || 'U').slice(0, 1))
 
 function handleCommand(command: string) {
   if (command === 'logout') {
-    UserModule.LogOut().finally(() => router.push('/login'))
+    UserModule.LogOut().finally(() => {
+      resetRouter()
+      router.push('/login')
+    })
   }
 }
 
