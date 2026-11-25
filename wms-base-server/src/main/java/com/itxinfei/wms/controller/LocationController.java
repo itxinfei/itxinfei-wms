@@ -39,10 +39,13 @@ public class LocationController extends BaseController {
 
     private final LocationService locationService;
     private final AreaService areaService;
+    private final com.itxinfei.wms.service.LocationLockService locationLockService;
 
-    public LocationController(LocationService locationService, AreaService areaService) {
+    public LocationController(LocationService locationService, AreaService areaService,
+                              com.itxinfei.wms.service.LocationLockService locationLockService) {
         this.locationService = locationService;
         this.areaService = areaService;
+        this.locationLockService = locationLockService;
     }
 
     @Operation(summary = "分页查询库位")
@@ -52,6 +55,7 @@ public class LocationController extends BaseController {
         IPage<LocationEntity> result = locationService.page(page, data);
         page.setRecords(result.getRecords());
         page.setTotal(result.getTotal());
+        markLocked(page.getRecords());
         return success(page);
     }
 
@@ -64,7 +68,9 @@ public class LocationController extends BaseController {
     @Operation(summary = "不分页查询库位")
     @GetMapping("/list")
     public R<List<LocationEntity>> list(@RequestParam Map<String, Object> data) {
-        return success(locationService.list(data));
+        List<LocationEntity> rows = locationService.list(data);
+        markLocked(rows);
+        return success(rows);
     }
 
     @Operation(summary = "库位详情")
@@ -294,6 +300,18 @@ public class LocationController extends BaseController {
 
     private String defaultString(String value, String defaultValue) {
         return value == null || value.isBlank() ? defaultValue : value;
+    }
+
+    private void markLocked(List<LocationEntity> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        java.util.Set<Long> locked = locationLockService.lockedLocationIds();
+        for (LocationEntity row : rows) {
+            if (locked.contains(row.getId())) {
+                row.setStatus(3);
+            }
+        }
     }
 
     private void adjustAreaCount(Long areaId, int delta) {

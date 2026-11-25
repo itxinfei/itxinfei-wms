@@ -37,6 +37,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { setServerBase, serverBase, clearSession } from '@/utils/request'
 import { flushQueue, getQueue } from '@/utils/queue'
+import { dbGet, dbRemove } from '@/utils/offline'
 
 const server = ref(serverBase())
 const queue = ref<any[]>([])
@@ -44,10 +45,10 @@ const retrying = ref(false)
 const deviceCode = ref('')
 const cacheAt = ref('')
 
-function refresh() {
-  queue.value = getQueue()
+async function refresh() {
+  queue.value = await getQueue()
   deviceCode.value = uni.getStorageSync('pda.deviceCode') || ''
-  const cache = uni.getStorageSync('pda.cache.tasks')
+  const cache = await dbGet<any>('pda.cache.tasks')
   cacheAt.value = cache?.at ? new Date(cache.at).toLocaleString() : ''
 }
 function saveServer() {
@@ -63,8 +64,8 @@ async function retry() {
     refresh()
   } finally { retrying.value = false }
 }
-function clearCache() {
-  uni.removeStorageSync('pda.cache.tasks')
+async function clearCache() {
+  await dbRemove('pda.cache.tasks')
   cacheAt.value = ''
   uni.showToast({ title: '缓存已清除', icon: 'none' })
 }
@@ -88,6 +89,7 @@ onShow(refresh)
 .qtop { display: flex; justify-content: space-between; font-size: 28rpx; }
 .qstatus { font-size: 24rpx; }
 .qstatus.pending { color: #3730a3; }
+.qstatus.submitting { color: #1f4f8f; }
 .qstatus.failed { color: #b45309; }
 .qstatus.conflict { color: #be123c; }
 .qsub { font-size: 22rpx; color: #9ca3af; margin-top: 6rpx; }

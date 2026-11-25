@@ -49,6 +49,10 @@ public class ReceiptListEntity extends BaseEntity {
     @TableField("received_num")
     private Integer receivedNum;
 
+    @Schema(description = "破损数量")
+    @TableField("damaged_num")
+    private Integer damagedNum;
+
     @Schema(description = "批次号")
     @TableField("batch_no")
     private String batchNo;
@@ -60,6 +64,10 @@ public class ReceiptListEntity extends BaseEntity {
     @Schema(description = "过期日期")
     @TableField("expire_date")
     private LocalDate expireDate;
+
+    @Schema(description = "条码（PDA 展示，不落库）")
+    @TableField(exist = false)
+    private String barCode;
 
     @Schema(description = "备注")
     @TableField("remark")

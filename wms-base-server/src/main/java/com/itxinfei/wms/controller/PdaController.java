@@ -42,6 +42,9 @@ public class PdaController extends BaseController {
     private final HandoverController handoverController;
     private final CheckTaskController checkTaskController;
     private final com.itxinfei.wms.dao.PdaSubmitLogMapper pdaSubmitLogMapper;
+    private final GoodsService goodsService;
+    private final StockService stockService;
+    private final ReceiptService receiptService;
 
     public PdaController(ReceivingService receivingService,
                          GroundingService groundingService,
@@ -56,7 +59,10 @@ public class PdaController extends BaseController {
                          PickingController pickingController,
                          HandoverController handoverController,
                          CheckTaskController checkTaskController,
-                         com.itxinfei.wms.dao.PdaSubmitLogMapper pdaSubmitLogMapper) {
+                         com.itxinfei.wms.dao.PdaSubmitLogMapper pdaSubmitLogMapper,
+                         GoodsService goodsService,
+                         StockService stockService,
+                         ReceiptService receiptService) {
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.pickingService = pickingService;
@@ -71,6 +77,9 @@ public class PdaController extends BaseController {
         this.handoverController = handoverController;
         this.checkTaskController = checkTaskController;
         this.pdaSubmitLogMapper = pdaSubmitLogMapper;
+        this.goodsService = goodsService;
+        this.stockService = stockService;
+        this.receiptService = receiptService;
     }
 
     @Operation(summary = "PDA 待办任务聚合列表")
@@ -88,7 +97,8 @@ public class PdaController extends BaseController {
                     .orderByAsc(ReceivingEntity::getCreateTime)
                     .list()
                     .forEach(item -> tasks.add(task("receiving", item.getId(), item.getCode(), item.getStatus(),
-                            item.getPlanNum(), item.getReceivedNum(), item.getOperatorName(), item.getStartTime())));
+                            item.getPlanNum(), item.getReceivedNum(), item.getOperatorName(), item.getStartTime(),
+                            item.getWarehouseId(), item.getCreateTime())));
         }
         if (all || "grounding".equals(type)) {
             groundingService.lambdaQuery()
@@ -97,7 +107,8 @@ public class PdaController extends BaseController {
                     .orderByAsc(GroundingEntity::getCreateTime)
                     .list()
                     .forEach(item -> tasks.add(task("grounding", item.getId(), item.getCode(), item.getStatus(),
-                            item.getPlanNum(), item.getPutNum(), item.getOperatorName(), item.getStartTime())));
+                            item.getPlanNum(), item.getPutNum(), item.getOperatorName(), item.getStartTime(),
+                            null, item.getCreateTime())));
         }
         if (all || "picking".equals(type)) {
             pickingService.lambdaQuery()
@@ -107,7 +118,8 @@ public class PdaController extends BaseController {
                     .orderByAsc(PickingEntity::getCreateTime)
                     .list()
                     .forEach(item -> tasks.add(task("picking", item.getId(), item.getCode(), item.getStatus(),
-                            item.getPickingNum(), item.getRealNum(), item.getPersonName(), null)));
+                            item.getPickingNum(), item.getRealNum(), item.getPersonName(), null,
+                            item.getWarehouseId(), item.getCreateTime())));
         }
         if (all || "handover".equals(type)) {
             handoverService.lambdaQuery()
@@ -116,7 +128,8 @@ public class PdaController extends BaseController {
                     .orderByAsc(HandoverEntity::getCreateTime)
                     .list()
                     .forEach(item -> tasks.add(task("handover", item.getId(), item.getCode(), item.getStatus(),
-                            null, null, item.getHandoverName(), null)));
+                            null, null, item.getHandoverName(), null,
+                            null, item.getCreateTime())));
         }
         if (all || "check".equals(type)) {
             checkTaskService.lambdaQuery()
@@ -126,7 +139,8 @@ public class PdaController extends BaseController {
                     .orderByAsc(CheckTaskEntity::getCreateTime)
                     .list()
                     .forEach(item -> tasks.add(task("check", item.getId(), item.getCode(), item.getStatus(),
-                            item.getStockTotal(), item.getCheckTotal(), item.getPersonName(), null)));
+                            item.getStockTotal(), item.getCheckTotal(), item.getPersonName(), null,
+                            item.getWarehouseId(), item.getCreateTime())));
         }
         tasks.sort(Comparator.comparingInt(t -> ((Number) t.get("status")).intValue()));
         return success(tasks);
@@ -141,31 +155,61 @@ public class PdaController extends BaseController {
             case "receiving" -> {
                 ReceivingEntity task = require(receivingService.getById(id), "收货任务不存在");
                 detail.put("task", task);
-                detail.put("rows", receiptListService.lambdaQuery()
-                        .eq(ReceiptListEntity::getMasterId, task.getReceiptId()).list());
+                List<ReceiptListEntity> rows = receiptListService.lambdaQuery()
+                        .eq(ReceiptListEntity::getMasterId, task.getReceiptId()).list();
+                rows.forEach(row -> row.setBarCode(barCodeOf(row.getGoodsId())));
+                detail.put("rows", rows);
             }
             case "grounding" -> {
                 GroundingEntity task = require(groundingService.getById(id), "上架任务不存在");
+                task.setBarCode(barCodeOf(task.getGoodsId()));
+                ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+                StockEntity suggestion = stockService.lambdaQuery()
+                        .eq(receipt != null, StockEntity::getWarehouseId, receipt == null ? null : receipt.getWarehouseId())
+                        .eq(receipt != null, StockEntity::getOwnerId, receipt == null ? null : receipt.getOwnerId())
+                        .eq(StockEntity::getGoodsId, task.getGoodsId())
+                        .eq(StockEntity::getStatus, 1)
+                        .gt(StockEntity::getFree, BigDecimal.ZERO)
+                        .orderByDesc(StockEntity::getFree)
+                        .last("LIMIT 1")
+                        .one();
+                if (suggestion != null) {
+                    task.setSuggestLocationId(suggestion.getLocationId());
+                    task.setSuggestLocationCode(suggestion.getLocationCode());
+                    task.setSuggestLocationName(suggestion.getLocationName());
+                }
                 detail.put("task", task);
                 detail.put("rows", List.of(task));
             }
             case "picking" -> {
                 PickingEntity task = require(pickingService.getById(id), "拣货任务不存在");
                 detail.put("task", task);
-                detail.put("rows", outboundListService.lambdaQuery()
-                        .eq(OutboundListEntity::getMasterId, task.getMasterId()).list());
+                List<OutboundListEntity> rows = outboundListService.lambdaQuery()
+                        .eq(OutboundListEntity::getMasterId, task.getMasterId()).list();
+                fillStockLocation(rows);
+                detail.put("rows", rows);
             }
             case "handover" -> {
                 HandoverEntity task = require(handoverService.getById(id), "交接任务不存在");
                 detail.put("task", task);
-                detail.put("rows", outboundListService.lambdaQuery()
-                        .eq(OutboundListEntity::getMasterId, task.getMasterId()).list());
+                List<OutboundListEntity> rows = outboundListService.lambdaQuery()
+                        .eq(OutboundListEntity::getMasterId, task.getMasterId()).list();
+                fillStockLocation(rows);
+                int expected = rows.stream().mapToInt(row -> {
+                    BigDecimal planned = row.getOutboundNum() == null ? BigDecimal.ZERO : row.getOutboundNum();
+                    BigDecimal diff = row.getDifferenceNum() == null ? BigDecimal.ZERO : row.getDifferenceNum();
+                    return Math.max(0, planned.subtract(diff).intValue());
+                }).sum();
+                detail.put("expectedNum", expected);
+                detail.put("rows", rows);
             }
             case "check" -> {
                 CheckTaskEntity task = require(checkTaskService.getById(id), "盘点任务不存在");
                 detail.put("task", task);
-                detail.put("rows", checkListService.lambdaQuery()
-                        .eq(CheckListEntity::getTaskId, id).list());
+                List<CheckListEntity> rows = checkListService.lambdaQuery()
+                        .eq(CheckListEntity::getTaskId, id).list();
+                rows.forEach(row -> row.setGoodsBarCode(barCodeOf(row.getGoodsCode())));
+                detail.put("rows", rows);
             }
             default -> throw new BizException("不支持的任务类型: " + type);
         }
@@ -243,6 +287,9 @@ public class PdaController extends BaseController {
                 if (extra.get("realNum") != null) {
                     complete.put("realNum", extra.get("realNum"));
                 }
+                if (extra.get("rows") instanceof List<?> list) {
+                    complete.put("rows", list);
+                }
                 pickingController.complete(complete);
             }
             case "handover" -> {
@@ -265,10 +312,17 @@ public class PdaController extends BaseController {
                     update.setId(list.getId());
                     update.setCheckNum(checkNum);
                     update.setDifferenceNum(checkNum.subtract(list.getStockNum() == null ? BigDecimal.ZERO : list.getStockNum()));
+                    if (row.get("diffReason") != null) {
+                        update.setDiffReason(String.valueOf(row.get("diffReason")));
+                    }
                     checkListService.updateById(update);
                 }
                 if (Boolean.TRUE.equals(extra.get("complete"))) {
-                    checkTaskController.complete(List.of(taskId));
+                    R<Map<String, Object>> completed = checkTaskController.complete(List.of(taskId));
+                    Object errors = completed.getData() == null ? null : completed.getData().get("errors");
+                    if (errors instanceof List<?> list && !list.isEmpty()) {
+                        throw new BizException(String.valueOf(list.get(0)));
+                    }
                 }
             }
             default -> throw new BizException("不支持的任务类型: " + type);
@@ -317,7 +371,8 @@ public class PdaController extends BaseController {
     }
 
     private Map<String, Object> task(String type, Long id, String code, Integer status,
-                                     Number plan, Number actual, String operator, LocalDateTime startTime) {
+                                     Number plan, Number actual, String operator, LocalDateTime startTime,
+                                     Long warehouseId, LocalDateTime createTime) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("type", type);
         map.put("taskId", id);
@@ -327,7 +382,41 @@ public class PdaController extends BaseController {
         map.put("actualNum", actual);
         map.put("operator", operator);
         map.put("startTime", startTime);
+        map.put("warehouseId", warehouseId);
+        map.put("createTime", createTime);
+        map.put("waitMinutes", createTime == null ? 0 : Math.max(0, java.time.Duration.between(createTime, LocalDateTime.now()).toMinutes()));
         return map;
+    }
+
+    private String barCodeOf(Long goodsId) {
+        if (goodsId == null) {
+            return null;
+        }
+        GoodsEntity goods = goodsService.getById(goodsId);
+        return goods == null ? null : goods.getBarcode();
+    }
+
+    private String barCodeOf(String goodsCode) {
+        if (goodsCode == null || goodsCode.isBlank()) {
+            return null;
+        }
+        GoodsEntity goods = goodsService.lambdaQuery().eq(GoodsEntity::getCode, goodsCode).last("LIMIT 1").one();
+        return goods == null ? null : goods.getBarcode();
+    }
+
+    private void fillStockLocation(List<OutboundListEntity> rows) {
+        for (OutboundListEntity row : rows) {
+            row.setBarCode(barCodeOf(row.getGoodsId()));
+            if (row.getStockId() == null) {
+                continue;
+            }
+            StockEntity stock = stockService.getById(row.getStockId());
+            if (stock != null) {
+                row.setLocationCode(stock.getLocationCode());
+                row.setLocationName(stock.getLocationName());
+                row.setBatchNo(stock.getBatchNo());
+            }
+        }
     }
 
     private <T> T require(T value, String message) {

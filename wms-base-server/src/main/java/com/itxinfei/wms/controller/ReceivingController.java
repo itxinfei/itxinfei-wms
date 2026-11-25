@@ -143,6 +143,10 @@ public class ReceivingController extends BaseController {
         if (num <= 0) {
             throw new BizException("收货数量必须大于 0");
         }
+        int damaged = data.get("damagedNum") == null ? 0 : Integer.parseInt(String.valueOf(data.get("damagedNum")));
+        if (damaged < 0) {
+            throw new BizException("破损数量不能小于 0");
+        }
         ReceivingEntity task = receivingService.getById(receivingId);
         if (task == null) {
             throw new BizException("收货任务不存在");
@@ -156,14 +160,22 @@ public class ReceivingController extends BaseController {
         }
         int received = detail.getReceivedNum() == null ? 0 : detail.getReceivedNum();
         int plan = detail.getPlanNum() == null ? 0 : detail.getPlanNum();
-        if (received + num > plan) {
-            throw new BizException("收货数量超过计划数量，不允许超收");
+        if (received + num + damaged > plan) {
+            throw new BizException("收货数量与破损数量之和超过计划数量，不允许超收");
         }
         ReceiptListEntity detailUpdate = new ReceiptListEntity();
         detailUpdate.setId(listId);
         detailUpdate.setReceivedNum(received + num);
+        detailUpdate.setDamagedNum((detail.getDamagedNum() == null ? 0 : detail.getDamagedNum()) + damaged);
         if (data.get("batchNo") != null) {
             detailUpdate.setBatchNo(String.valueOf(data.get("batchNo")));
+        }
+        if (data.get("produceDate") != null && !String.valueOf(data.get("produceDate")).isBlank()) {
+            try {
+                detailUpdate.setProduceDate(java.time.LocalDate.parse(String.valueOf(data.get("produceDate"))));
+            } catch (Exception e) {
+                throw new BizException("生产日期格式应为 yyyy-MM-dd");
+            }
         }
         receiptListService.updateById(detailUpdate);
 

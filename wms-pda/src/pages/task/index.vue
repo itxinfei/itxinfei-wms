@@ -3,45 +3,98 @@
     <view class="header">
       <view class="type">{{ typeLabel }}</view>
       <view class="code">{{ task.code || '加载中' }}</view>
-      <view class="meta">状态 {{ statusText }}</view>
+      <view class="meta">状态 {{ statusText }} · {{ task.warehouseName || task.areaName || '' }}</view>
     </view>
+
+    <view v-if="error" class="banner error">{{ error }}</view>
 
     <view v-if="type === 'grounding'" class="card">
       <view class="kv"><text>货品</text><b>{{ task.goodsName || task.goodsCode || '-' }}</b></view>
-      <view class="kv"><text>计划上架</text><b>{{ task.planNum ?? '-' }}</b></view>
-      <view class="kv"><text>建议库位</text><b>{{ task.locationName || task.suggestLocation || '系统未给建议，请扫码' }}</b></view>
+      <view class="kv"><text>待上架</text><b>{{ task.planNum ?? '-' }} 件</b></view>
+      <view class="kv"><text>建议库位</text><b>{{ task.suggestLocationCode || task.locationCode || '暂无建议，请扫码' }}</b></view>
+      <view v-if="task.suggestLocationName" class="muted">{{ task.suggestLocationName }}</view>
       <view class="field">
-        <view class="label">扫描/输入目标库位</view>
-        <view class="inline">
-          <input class="input" v-model="locationCode" placeholder="LOC-A-01-03-02" />
-          <button class="scan" @tap="scan('location')">扫码</button>
-        </view>
+        <view class="label">目标库位（扫或输）</view>
+        <input class="input" v-model="locationCode" placeholder="LOC-A-01-03-02" @input="e => locationCode = e.detail.value" @confirm="checkLocationText" />
       </view>
       <view class="field">
         <view class="label">上架数量</view>
         <input class="input" type="number" v-model="num" placeholder="数量" />
       </view>
+      <button class="scanWide" @tap="scanLocation">扫码库位</button>
     </view>
 
-    <view v-if="type === 'picking' || type === 'handover' || type === 'receiving'" class="card">
+    <view v-if="type === 'receiving'" class="card">
       <view v-for="(row, index) in rows" :key="row.id || index" class="line">
         <view class="lineTop">
           <view class="goods">{{ row.goodsName || row.goodsCode || ('明细 ' + (index + 1)) }}</view>
-          <view class="plan">计划 {{ row.outboundNum ?? row.planNum ?? row.receivedNum ?? '-' }}</view>
+          <view class="plan">计划 {{ row.planNum ?? '-' }} / 已收 {{ row.receivedNum ?? 0 }}</view>
         </view>
-        <view class="lineSub">{{ row.locationCode || row.locationName || '' }} {{ row.batchNo ? '批次 ' + row.batchNo : '' }}</view>
-        <view v-if="type === 'receiving'" class="inline">
-          <input class="input" type="number" v-model="row._num" placeholder="本次收货数量" />
-          <button class="scan" @tap="scan('goods', row)">扫码</button>
+        <view class="lineSub">{{ row.goodsCode }} {{ row.barCode ? '· ' + row.barCode : '' }} {{ row.batchNo ? '· 批次 ' + row.batchNo : '' }}</view>
+        <view class="inline">
+          <input class="input mini" v-model="row._goodsScan" placeholder="扫/输货品码" @input="e => row._goodsScan = e.detail.value" @confirm="checkRowGoods(row)" />
+          <button class="scan" @tap="scanRow('goods', row)">扫货品</button>
         </view>
+        <view class="grid2">
+          <input class="input" type="number" v-model="row._num" placeholder="本次实收" />
+          <input class="input" type="number" v-model="row._damagedNum" placeholder="破损数" />
+        </view>
+        <view class="grid2">
+          <input class="input" v-model="row._batchNo" placeholder="批次号" />
+          <input class="input" v-model="row._produceDate" placeholder="生产日期 yyyy-MM-dd" />
+        </view>
+        <view class="muted">可少于计划；实收 + 破损不得超过计划。</view>
       </view>
-      <view v-if="type === 'picking'" class="field">
-        <view class="label">实拣数量</view>
-        <input class="input" type="number" v-model="realNum" placeholder="默认等于应拣数量" />
+      <view class="completeRow">
+        <text>本批收完并生成上架任务</text>
+        <switch :checked="complete" color="#1f4f8f" @change="e => complete = e.detail.value" />
       </view>
-      <view v-if="type === 'handover'" class="field">
+    </view>
+
+    <view v-if="type === 'picking'" class="card">
+      <view class="kv"><text>拣货总量</text><b>{{ task.pickingNum ?? '-' }} 件</b></view>
+      <view v-for="(row, index) in rows" :key="row.id || index" class="line">
+        <view class="lineTop">
+          <view class="goods">{{ row.goodsName || row.goodsCode || ('明细 ' + (index + 1)) }}</view>
+          <view class="plan">应拣 {{ row.outboundNum ?? '-' }}</view>
+        </view>
+        <view class="lineSub">{{ row.locationCode || '未分配库位' }} {{ row.batchNo ? '· 批次 ' + row.batchNo : '' }}</view>
+        <view class="grid2">
+          <input class="input mini" v-model="row._locationScan" placeholder="扫/输库位" @input="e => row._locationScan = e.detail.value" @confirm="checkRowLocation(row)" />
+          <input class="input mini" v-model="row._goodsScan" placeholder="扫/输货品" @input="e => row._goodsScan = e.detail.value" @confirm="checkRowGoods(row)" />
+        </view>
+        <view class="inline">
+          <input class="input" type="number" v-model="row._num" :disabled="row._shortage" placeholder="实拣数量，默认应拣" />
+          <view class="shortBtn" :class="{ on: row._shortage }" @tap="toggleShortage(row)">缺货</view>
+        </view>
+        <view v-if="row._shortage" class="shortTip">已标缺货，本行按 0 件提交，差额写入拣货差异。</view>
+      </view>
+    </view>
+
+    <view v-if="type === 'handover'" class="card">
+      <view class="kv"><text>应交件数</text><b>{{ expectedNum }} 件</b></view>
+      <view v-for="(row, index) in rows" :key="row.id || index" class="line">
+        <view class="lineTop">
+          <view class="goods">{{ row.goodsName || row.goodsCode || ('明细 ' + (index + 1)) }}</view>
+          <view class="plan">已拣 {{ row.pickingNum ?? row.outboundNum ?? '-' }}</view>
+        </view>
+        <view class="lineSub">{{ row.locationCode || '' }} {{ row.batchNo ? '· 批次 ' + row.batchNo : '' }}</view>
+      </view>
+      <view class="field">
+        <view class="label">车牌号</view>
+        <input class="input" v-model="vehicleNo" placeholder="如 鄂A12345" />
+      </view>
+      <view class="field">
+        <view class="label">实交件数</view>
+        <input class="input" type="number" v-model="actualNum" placeholder="默认等于应交件数" />
+      </view>
+      <view class="field">
         <view class="label">交接人</view>
         <input class="input" v-model="handoverName" placeholder="交接人姓名" />
+      </view>
+      <view v-if="numMismatch" class="field">
+        <view class="label danger">件数不符原因（必填）</view>
+        <input class="input" v-model="mismatchReason" placeholder="说明少件/多件原因" />
       </view>
     </view>
 
@@ -55,14 +108,16 @@
           <view class="goods">{{ row.goodsName || row.goodsCode || ('库存行 ' + (index + 1)) }}</view>
           <view v-if="!blind && row.stockNum != null" class="plan">账面 {{ row.stockNum }}</view>
         </view>
-        <view class="lineSub">{{ row.locationCode || row.locationName || '' }} {{ row.batchNo ? '批次 ' + row.batchNo : '' }}</view>
-        <input class="input" type="number" v-model="row._checkNum" placeholder="实盘数量" />
+        <view class="lineSub">{{ row.locationCode || row.locationName || '' }} {{ row.batchNo ? '· 批次 ' + row.batchNo : '' }}</view>
+        <view class="grid2">
+          <input class="input mini" v-model="row._locationScan" placeholder="扫/输库位" @input="e => row._locationScan = e.detail.value" @confirm="checkRowLocation(row)" />
+          <input class="input" type="number" v-model="row._checkNum" placeholder="实盘数量" />
+        </view>
+        <view v-if="diffOverThreshold(row)" class="field tight">
+          <view class="label danger">差异率超过 5%，必须说明</view>
+          <input class="input" v-model="row._diffReason" placeholder="盘盈/盘亏原因" />
+        </view>
       </view>
-    </view>
-
-    <view v-if="type === 'receiving'" class="completeRow">
-      <text>本批收完并完成任务</text>
-      <switch :checked="complete" color="#1f4f8f" @change="e => complete = e.detail.value" />
     </view>
 
     <view class="submitBar">
@@ -79,115 +134,265 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { clientSeq, request } from '@/utils/request'
 import { enqueue } from '@/utils/queue'
+import { dbGet, dbSet } from '@/utils/offline'
 
 const type = ref('')
 const taskId = ref('')
 const detail = ref<any>({})
 const task = computed(() => detail.value.task || {})
+const expectedNum = ref(0)
 const rows = ref<any[]>([])
 const locationCode = ref('')
 const num = ref('')
-const realNum = ref('')
+const actualNum = ref('')
+const vehicleNo = ref('')
 const handoverName = ref('')
+const mismatchReason = ref('')
 const complete = ref(false)
 const blind = ref(false)
 const submitting = ref(false)
 const result = ref<any>(null)
+const error = ref('')
 const typeLabel = computed(() => ({ receiving: '收货作业', grounding: '上架作业', picking: '拣货作业', handover: '交接作业', check: '盘点作业' } as any)[type.value] || '作业')
 const statusText = computed(() => ({ 0: '待作业', 1: '进行中', 2: '已完成' } as any)[task.value.status] ?? '-')
+const numMismatch = computed(() => actualNum.value !== '' && Number(actualNum.value) !== Number(expectedNum.value))
 
-async function load() {
-  detail.value = await request<any>({ url: `/pda/task/${type.value}/${taskId.value}` })
-  rows.value = (detail.value.rows || []).map((r: any) => ({ ...r, _num: '', _checkNum: r.checkNum ?? '' }))
-  if (type.value === 'picking') realNum.value = String(task.value.pickingNum ?? '')
-  if (type.value === 'handover') handoverName.value = task.value.handoverName || ''
-  if (type.value === 'grounding') num.value = String(task.value.planNum ?? '')
+function resetRows(list: any[]) {
+  rows.value = list.map((r: any) => ({
+    ...r,
+    _num: '',
+    _damagedNum: '',
+    _batchNo: r.batchNo || '',
+    _produceDate: r.produceDate || '',
+    _checkNum: r.checkNum ?? '',
+    _diffReason: r.diffReason || '',
+    _shortage: false,
+    _locationScan: '',
+    _goodsScan: ''
+  }))
 }
-const PREFIX_KIND: Array<[string, string, string]> = [
-  ['WH-', 'warehouse', '仓库码'],
-  ['AR-', 'area', '库区码'],
-  ['LOC-', 'location', '库位码'],
-  ['SKU-', 'goods', '货品码'],
-  ['RCPT-', 'receipt', '入库单/收货任务码'],
-  ['RCV-', 'receipt', '收货任务码'],
-  ['GRD-', 'grounding', '上架任务码'],
-  ['OUT-', 'outbound', '出库单码'],
-  ['PCK-', 'picking', '拣货任务码'],
-  ['CHK-', 'check', '盘点任务码']
-]
+async function load() {
+  error.value = ''
+  try {
+    detail.value = await request<any>({ url: `/pda/task/${type.value}/${taskId.value}` })
+    resetRows(detail.value.rows || [])
+    expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
+    actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
+    if (type.value === 'picking') num.value = ''
+    if (type.value === 'handover') handoverName.value = task.value.handoverName || ''
+    if (type.value === 'grounding') {
+      num.value = String(task.value.planNum ?? '')
+      locationCode.value = task.value.locationCode || ''
+      task.value.suggestLocationCode = task.value.suggestLocationCode || task.value.locationCode || ''
+    }
+    await dbSet(`pda.cache.task.${type.value}.${taskId.value}`, { at: Date.now(), detail: detail.value })
+  } catch (e: any) {
+    const cache = await dbGet<any>(`pda.cache.task.${type.value}.${taskId.value}`)
+    if (cache?.detail) {
+      detail.value = cache.detail
+      resetRows(detail.value.rows || [])
+      expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
+      actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
+      error.value = '当前离线，使用本机缓存的任务数据'
+    } else {
+      error.value = e?.message || '任务加载失败'
+    }
+  }
+}
+
+function normalize(code: string) {
+  return (code || '').trim().toUpperCase()
+}
 function kindOf(code: string): { kind: string; label: string } | null {
-  const upper = code.toUpperCase()
-  const hit = PREFIX_KIND.find(([prefix]) => upper.startsWith(prefix))
-  if (hit) return { kind: hit[1], label: hit[2] }
-  if (/^\d{13}$/.test(code)) return { kind: 'goods', label: '货品条码' }
+  const upper = normalize(code)
+  if (upper.startsWith('LOC-')) return { kind: 'location', label: '库位码' }
+  if (upper.startsWith('SKU-') || /^\d{13}$/.test(upper)) return { kind: 'goods', label: '货品码' }
+  if (upper.startsWith('WH-')) return { kind: 'warehouse', label: '仓库码' }
+  if (upper.startsWith('AR-')) return { kind: 'area', label: '库区码' }
+  if (/^(RK|RCPT-|RCV-|GRD-)/.test(upper)) return { kind: 'task', label: '入库/上架任务码' }
+  if (/^(CK|OUT-|PCK-|PJ)/.test(upper)) return { kind: 'task', label: '出库/拣货任务码' }
+  if (/^(HJ|PD|CHK-)/.test(upper)) return { kind: 'task', label: '交接/盘点任务码' }
   return null
 }
-function scan(kind: 'location' | 'goods', row?: any) {
+function checkRowGoods(row: any, showToast = true) {
+  const code = normalize(row._goodsScan)
+  if (!code) return false
+  const goodsCode = normalize(row.goodsCode)
+  const barCode = normalize(row.barCode)
+  const sku = normalize(row.goodsCode).replace(/^SKU-/, '')
+  const matched = code === goodsCode || code === barCode || code === sku
+    || (!!goodsCode && goodsCode.endsWith(code)) || (!!barCode && barCode.endsWith(code))
+  if (!matched) {
+    const scanned = kindOf(code)
+    if (scanned && scanned.kind !== 'goods') {
+      uni.showToast({ title: `这是${scanned.label}，当前需要货品码`, icon: 'none', duration: 3000 })
+      return false
+    }
+    if (showToast) uni.showToast({ title: '货品与当前行不匹配', icon: 'none', duration: 3000 })
+    return false
+  }
+  if (showToast) uni.showToast({ title: '货品已确认', icon: 'none' })
+  return true
+}
+function checkRowLocation(row: any, showToast = true) {
+  const code = normalize(row._locationScan)
+  if (!code) return false
+  const expected = normalize(row.locationCode)
+  // 库位码可能以 PD/AR 等业务前缀开头，先按当前行精确匹配，再做类型猜测。
+  if (expected && (code === expected || expected.endsWith(code))) {
+    if (showToast) uni.showToast({ title: '库位已确认', icon: 'none' })
+    return true
+  }
+  const scanned = kindOf(code)
+  if (scanned && scanned.kind !== 'location') {
+    uni.showToast({ title: `这是${scanned.label}，当前需要库位码`, icon: 'none', duration: 3000 })
+    return false
+  }
+  if (showToast) uni.showToast({ title: `库位不匹配，应为 ${row.locationCode}`, icon: 'none', duration: 3000 })
+  return false
+}
+function checkLocationText() {
+  if (!locationCode.value) return
+  locationCode.value = locationCode.value.trim()
+}
+function scanLocation() {
   uni.scanCode({
-    success: async res => {
-      const code = (res.result || '').trim()
-      const scanned = kindOf(code)
-      if (scanned && scanned.kind !== kind) {
-        uni.showToast({ title: `这是${scanned.label}，当前需要${kind === 'location' ? '库位码' : '货品码'}`, icon: 'none', duration: 3000 })
-        return
-      }
-      if (kind === 'location') {
-        locationCode.value = code
-        uni.showToast({ title: '已扫描库位', icon: 'none' })
-      } else {
-        uni.showToast({ title: `已扫描：${code}`, icon: 'none' })
-        if (row) row._scannedCode = code
-      }
+    success: res => {
+      locationCode.value = (res.result || '').trim()
+      uni.showToast({ title: '已扫描库位', icon: 'none' })
     }
   })
 }
-async function resolveLocationId(code: string): Promise<number | null> {
+function scanRow(kind: 'location' | 'goods', row: any) {
+  uni.scanCode({
+    success: res => {
+      const code = (res.result || '').trim()
+      if (kind === 'location') row._locationScan = code
+      else row._goodsScan = code
+      kind === 'location' ? checkRowLocation(row) : checkRowGoods(row)
+    }
+  })
+}
+function toggleShortage(row: any) {
+  row._shortage = !row._shortage
+  if (row._shortage) row._num = '0'
+}
+function diffOverThreshold(row: any) {
+  if (row._checkNum === '' || row._checkNum == null || row.stockNum == null) return false
+  const stock = Number(row.stockNum)
+  const diff = Math.abs(Number(row._checkNum) - stock)
+  const rate = stock === 0 ? 1 : diff / stock
+  return rate > 0.05
+}
+function needDiffReason(row: any) {
+  return diffOverThreshold(row) && !String(row._diffReason || '').trim()
+}
+async function resolveLocationId(code: string): Promise<string | null> {
   const list = await request<any[]>({ url: `/location/list?code=${encodeURIComponent(code)}` })
   const first = (list || [])[0] || null
-  return first ? Number(first.id) : null
+  return first ? String(first.id) : null
+}
+function confirmLocationChange(): Promise<boolean> {
+  const suggested = normalize(task.value.suggestLocationCode)
+  const target = normalize(locationCode.value)
+  if (!suggested || suggested === target) return Promise.resolve(true)
+  return new Promise(resolve => {
+    uni.showModal({
+      title: '库位与建议不一致',
+      content: `建议库位 ${task.value.suggestLocationCode}，当前改为 ${locationCode.value}，确认提交？`,
+      confirmText: '确认上架',
+      success: res => resolve(!!res.confirm),
+      fail: () => resolve(false)
+    })
+  })
 }
 async function submit() {
   if (submitting.value) return
+  await nextTick()
   submitting.value = true
   let payload: any = null
   try {
     const extra: any = {}
     let submitRows: any[] = []
     if (type.value === 'receiving') {
+      for (const row of rows.value) {
+        if (row._goodsScan && !checkRowGoods(row, false)) throw new Error(`货品码不匹配：${row.goodsName}`)
+      }
       submitRows = rows.value
-        .filter(r => Number(r._num) > 0)
-        .map(r => ({ listId: r.id, num: Number(r._num), batchNo: r.batchNo }))
-      if (!submitRows.length) throw new Error('请至少填写一行收货数量')
+        .filter((r: any) => Number(r._num) > 0 || Number(r._damagedNum) > 0)
+        .map((r: any) => ({
+          listId: r.id,
+          num: Number(r._num),
+          damagedNum: Number(r._damagedNum || 0),
+          batchNo: r._batchNo || undefined,
+          produceDate: r._produceDate || undefined
+        }))
+      if (!submitRows.length) throw new Error('请至少填写一行实收或破损数量')
+      const bad = submitRows.find((r: any) => r.num == null || Number.isNaN(r.num) || r.num < 0)
+      if (bad) throw new Error('实收数量必须为 0 或正数')
       extra.complete = complete.value
     } else if (type.value === 'grounding') {
       if (!locationCode.value) throw new Error('请扫描目标库位')
+      if (!(await confirmLocationChange())) return
       const locationId = await resolveLocationId(locationCode.value)
       if (!locationId) throw new Error('库位不存在：' + locationCode.value)
       extra.locationId = locationId
       extra.num = Number(num.value || task.value.planNum || 0)
+      extra.locationChanged = normalize(locationCode.value) !== normalize(task.value.suggestLocationCode)
+      extra.suggestLocationId = task.value.suggestLocationId || null
       if (!extra.num) throw new Error('请填写上架数量')
     } else if (type.value === 'picking') {
-      extra.realNum = Number(realNum.value || task.value.pickingNum || 0)
+      let total = 0
+      for (const row of rows.value) {
+        if (row.locationCode && !checkRowLocation(row, false)) throw new Error(`库位未确认：${row.goodsName}`)
+        if (row.barCode && !checkRowGoods(row, false)) throw new Error(`货品未确认：${row.goodsName}`)
+        const plan = Number(row.outboundNum || 0)
+        const actual = row._shortage ? 0 : (row._num === '' ? plan : Number(row._num))
+        if (actual < 0) throw new Error('实拣数量不能小于 0')
+        if (actual > plan) throw new Error(`实拣数量不能超过应拣：${row.goodsName}`)
+        total += actual
+      }
+      extra.realNum = total
+      extra.rows = rows.value.map((r: any) => ({ listId: r.id, realNum: r._shortage ? 0 : Number(r._num === '' ? r.outboundNum : r._num) }))
     } else if (type.value === 'handover') {
-      extra.handoverName = handoverName.value || task.value.handoverName || 'PDA交接'
+      const expected = Number(expectedNum.value)
+      const actual = actualNum.value === '' ? expected : Number(actualNum.value)
+      if (actual < 0) throw new Error('实交件数不能小于 0')
+      if (actual !== expected && !mismatchReason.value.trim()) throw new Error('件数不符必须填写原因')
+      extra.handoverName = handoverName.value || 'PDA交接'
+      extra.vehicleNo = vehicleNo.value.trim()
+      extra.actualNum = actual
+      extra.mismatchReason = mismatchReason.value.trim()
     } else if (type.value === 'check') {
-      submitRows = rows.value.map(r => ({ listId: r.id, checkNum: Number(r._checkNum) }))
-      if (submitRows.some(r => Number.isNaN(r.checkNum))) throw new Error('请录入全部实盘数量')
+      for (const row of rows.value) {
+        if (row.locationCode && !checkRowLocation(row, false)) throw new Error(`库位未确认：${row.goodsName}`)
+      }
+      submitRows = rows.value.map((r: any) => {
+        if (r._checkNum === '' || r._checkNum == null || Number.isNaN(Number(r._checkNum))) {
+          throw new Error(`请录入实盘数量：${r.goodsName}`)
+        }
+        return { listId: r.id, checkNum: Number(r._checkNum), diffReason: r._diffReason || '' }
+      })
+      for (const row of rows.value) {
+        if (needDiffReason(row)) throw new Error(`差异率超过 5%，必须填写说明：${row.goodsName}`)
+      }
       extra.complete = true
+      extra.blind = blind.value
     }
     const deviceCode = uni.getStorageSync('pda.deviceCode') || 'DEV-0001'
-    payload = { type: type.value, taskId: Number(taskId.value), clientSeq: clientSeq(deviceCode), rows: submitRows, extra }
+    payload = { type: type.value, taskId: taskId.value, clientSeq: clientSeq(deviceCode), rows: submitRows, extra }
     result.value = await request<any>({ url: '/pda/submit', method: 'POST', data: payload })
     uni.vibrateShort({})
     uni.showToast({ title: '提交成功', icon: 'success' })
   } catch (e: any) {
     if (e?.code === 'NETWORK' && payload) {
-      enqueue(payload)
+      await enqueue(payload)
       uni.showToast({ title: '网络异常，已进入待上传队列', icon: 'none', duration: 3000 })
+      result.value = { status: '待上传', clientSeq: payload.clientSeq }
     } else {
       uni.showToast({ title: e?.message || '提交失败', icon: 'none', duration: 3000 })
     }
@@ -214,20 +419,31 @@ onLoad(options => {
 .kv text { color: #6b7280; }
 .kv b { max-width: 60%; text-align: right; }
 .small { font-size: 22rpx; font-weight: 400; }
+.muted { font-size: 22rpx; color: #9ca3af; margin-top: 10rpx; line-height: 1.5; }
 .field { margin-top: 24rpx; }
+.field.tight { margin-top: 10rpx; }
 .label { font-size: 28rpx; color: #4b5563; margin-bottom: 12rpx; }
-.inline { display: flex; gap: 12rpx; align-items: center; }
-.input { flex: 1; height: 92rpx; border: 1px solid #d8dee8; border-radius: 8rpx; padding: 0 20rpx; font-size: 32rpx; background: #fbfcfe; }
-.scan { width: 120rpx; height: 92rpx; line-height: 92rpx; background: #e8f1ff; color: #1f4f8f; font-size: 28rpx; text-align: center; border-radius: 8rpx; }
+.label.danger { color: #b91c1c; }
+.inline { display: flex; gap: 12rpx; align-items: center; margin-top: 10rpx; }
+.grid2 { display: flex; gap: 12rpx; margin-top: 10rpx; }
+.input { flex: 1; height: 88rpx; border: 1px solid #d8dee8; border-radius: 8rpx; padding: 0 20rpx; font-size: 30rpx; background: #fbfcfe; }
+.input.mini { height: 76rpx; font-size: 26rpx; }
+.scan { width: 110rpx; height: 76rpx; line-height: 76rpx; background: #e8f1ff; color: #1f4f8f; font-size: 26rpx; text-align: center; border-radius: 8rpx; }
+.scanWide { margin-top: 18rpx; height: 80rpx; line-height: 80rpx; background: #e8f1ff; color: #1f4f8f; font-size: 28rpx; border-radius: 8rpx; }
+.shortBtn { width: 110rpx; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: 8rpx; background: #fff1f2; color: #be123c; font-size: 28rpx; }
+.shortBtn.on { background: #be123c; color: #fff; }
+.shortTip { margin-top: 10rpx; font-size: 22rpx; color: #be123c; }
 .line { border-bottom: 1px solid #f1f3f5; padding: 20rpx 0; }
 .lineTop { display: flex; justify-content: space-between; font-size: 30rpx; }
 .goods { font-weight: 600; }
 .plan { color: #1f4f8f; }
-.lineSub { font-size: 24rpx; color: #9ca3af; margin: 8rpx 0 16rpx; }
+.lineSub { font-size: 24rpx; color: #9ca3af; margin: 8rpx 0 10rpx; }
 .blindRow { display: flex; justify-content: space-between; align-items: center; font-size: 28rpx; padding-bottom: 16rpx; border-bottom: 1px solid #f1f3f5; }
-.completeRow { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12rpx; padding: 24rpx; font-size: 28rpx; margin-bottom: 20rpx; }
+.completeRow { display: flex; justify-content: space-between; align-items: center; padding-top: 20rpx; font-size: 28rpx; }
 .submitBar { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 24rpx 40rpx; background: #f3f6fa; }
 .primary { height: 100rpx; line-height: 100rpx; background: #1f4f8f; color: #fff; font-size: 34rpx; border-radius: 10rpx; }
 .ghost { margin-top: 20rpx; height: 88rpx; line-height: 88rpx; background: #fff; color: #1f4f8f; border: 1px solid #1f4f8f; font-size: 30rpx; border-radius: 10rpx; }
 .resultTitle { font-size: 32rpx; font-weight: 700; color: #047857; margin-bottom: 12rpx; }
+.banner { padding: 16rpx 20rpx; border-radius: 8rpx; font-size: 26rpx; margin-bottom: 16rpx; }
+.banner.error { background: #fff4e5; color: #b45309; }
 </style>

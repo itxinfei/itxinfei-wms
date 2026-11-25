@@ -154,9 +154,29 @@ public class HandoverController extends BaseController {
         if (lists.isEmpty()) {
             throw new BizException("出库单没有明细");
         }
+        int expectedNum = 0;
         for (OutboundListEntity item : lists) {
-            BigDecimal qty = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+            BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+            BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
+            BigDecimal actual = planned.subtract(diff);
+            expectedNum += Math.max(0, actual.intValue());
+        }
+        int actualNum = data.get("actualNum") == null ? expectedNum : Integer.parseInt(String.valueOf(data.get("actualNum")));
+        if (actualNum < 0) {
+            throw new BizException("实交件数不能小于 0");
+        }
+        String mismatchReason = data.get("mismatchReason") == null ? null : String.valueOf(data.get("mismatchReason")).trim();
+        if (actualNum != expectedNum && (mismatchReason == null || mismatchReason.isBlank())) {
+            throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
+        }
+        for (OutboundListEntity item : lists) {
+            BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+            BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
+            BigDecimal qty = planned.subtract(diff);
             if (qty.compareTo(BigDecimal.ZERO) <= 0) {
+                if (item.getStockId() != null && planned.compareTo(BigDecimal.ZERO) > 0) {
+                    stockMapper.unfreeze(item.getStockId(), planned);
+                }
                 continue;
             }
             if (item.getStockId() == null) {
@@ -170,6 +190,9 @@ public class HandoverController extends BaseController {
             BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
             if (stockMapper.deduct(stock.getId(), stock.getLocationId(), qty) == 0) {
                 throw new BizException("库存不足，交接失败：" + item.getGoodsName());
+            }
+            if (planned.compareTo(qty) > 0) {
+                stockMapper.unfreeze(stock.getId(), planned.subtract(qty));
             }
             StockRecordEntity record = new StockRecordEntity();
             record.setType("OUTBOUND");
@@ -193,6 +216,11 @@ public class HandoverController extends BaseController {
         update.setId(id);
         update.setStatus(2);
         update.setCompletionTime(LocalDateTime.now());
+        update.setActualNum(actualNum);
+        update.setMismatchReason(actualNum == expectedNum ? null : mismatchReason);
+        if (data.get("vehicleNo") != null) {
+            update.setVehicleNo(String.valueOf(data.get("vehicleNo")));
+        }
         if (data.get("handoverName") != null) {
             update.setHandoverName(String.valueOf(data.get("handoverName")));
         }

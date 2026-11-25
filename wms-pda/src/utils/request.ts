@@ -43,7 +43,10 @@ export function request<T = any>(options: { url: string; method?: 'GET' | 'POST'
           uni.reLaunch({ url: '/pages/login/index' })
         }
         uni.showToast({ title: body.message || body.msg || '请求失败', icon: 'none', duration: 2500 })
-        reject(new Error(body.message || body.msg || '请求失败'))
+        reject(Object.assign(new Error(body.message || body.msg || '请求失败'), {
+          code: body.code,
+          httpStatus: res.statusCode
+        }))
       },
       fail: err => {
         uni.showToast({ title: '网络异常，请检查服务器地址', icon: 'none', duration: 2500 })

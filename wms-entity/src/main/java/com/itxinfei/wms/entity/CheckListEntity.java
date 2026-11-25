@@ -35,6 +35,7 @@ public class CheckListEntity extends BaseEntity {
     @TableField("stock_num") private BigDecimal stockNum;
     @TableField("check_num") private BigDecimal checkNum;
     @TableField("difference_num") private BigDecimal differenceNum;
+    @TableField("diff_reason") private String diffReason;
     @TableField("status") private Integer status;
     @TableField("remark") private String remark;
 }

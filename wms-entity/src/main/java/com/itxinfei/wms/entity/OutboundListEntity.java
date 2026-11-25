@@ -27,4 +27,8 @@ public class OutboundListEntity extends BaseEntity {
     @TableField("stock_id") private Long stockId;
     @TableField("status") private Integer status;
     @TableField("remark") private String remark;
+    @TableField(exist = false) private String locationCode;
+    @TableField(exist = false) private String locationName;
+    @TableField(exist = false) private String batchNo;
+    @TableField(exist = false) private String barCode;
 }

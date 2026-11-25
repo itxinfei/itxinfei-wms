@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.ext.javatime.deser.LocalDateTimeDeserializer;
 import tools.jackson.databind.ext.javatime.ser.LocalDateTimeSerializer;
 import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.ser.std.ToStringSerializer;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -25,6 +26,9 @@ public class JacksonConfig {
             SimpleModule module = new SimpleModule("wms-datetime");
             module.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(DATE_TIME));
             module.addDeserializer(LocalDateTime.class, new LocalDateTimeDeserializer(DATE_TIME));
+            // 雪花 ID 超过 JS Number 安全范围，统一序列化为字符串，避免 PDA/前端精度丢失。
+            module.addSerializer(Long.class, ToStringSerializer.instance);
+            module.addSerializer(Long.TYPE, ToStringSerializer.instance);
             builder.addModule(module);
         };
     }

@@ -93,6 +93,13 @@ public class LocationLockService {
         }
     }
 
+    /** 当前租户所有盘点锁定的库位 ID，用于库位视图显示状态色。 */
+    public java.util.Set<Long> lockedLocationIds() {
+        return new java.util.HashSet<>(jdbcTemplate.queryForList(
+                "select location_id from wms_location_lock where tenant_id = ? and status = 1 and logic_del = 1",
+                Long.class, TenantContext.require()));
+    }
+
     public void assertStockWritable(Long stockId, String action) {
         if (stockId == null) {
             return;

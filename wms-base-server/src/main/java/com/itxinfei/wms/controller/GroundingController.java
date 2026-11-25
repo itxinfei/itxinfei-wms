@@ -142,6 +142,20 @@ public class GroundingController extends BaseController {
         if (location.getStatus() != null && location.getStatus() == 0) {
             throw new BizException("库位已禁用，不能上架");
         }
+        if (location.getStatus() != null && location.getStatus() == 3) {
+            throw new BizException("库位已锁定，不能上架");
+        }
+        if (location.getMaxNum() != null && location.getMaxNum() > 0 && task.getPlanNum() != null) {
+            java.math.BigDecimal occupied = java.math.BigDecimal.ZERO;
+            for (StockEntity stock : stockService.lambdaQuery()
+                    .eq(StockEntity::getLocationId, locationId)
+                    .eq(StockEntity::getStatus, 1).list()) {
+                occupied = occupied.add(stock.getTotal() == null ? java.math.BigDecimal.ZERO : stock.getTotal());
+            }
+            if (occupied.add(java.math.BigDecimal.valueOf(task.getPlanNum())).compareTo(java.math.BigDecimal.valueOf(location.getMaxNum())) > 0) {
+                throw new BizException("库位容量不足，最大件数 " + location.getMaxNum() + "，当前已占 " + occupied.stripTrailingZeros().toPlainString());
+            }
+        }
         GroundingEntity update = new GroundingEntity();
         update.setId(id);
         update.setLocationId(locationId);

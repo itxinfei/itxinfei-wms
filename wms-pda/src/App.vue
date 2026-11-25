@@ -10,7 +10,7 @@ onLaunch(() => {
         if (r.ok || r.fail || r.conflict) {
           uni.showToast({ title: `待上传队列：成功 ${r.ok}，失败 ${r.fail}，冲突 ${r.conflict}`, icon: 'none', duration: 3000 })
         }
-      })
+      }).catch(() => {})
     }
   })
 })

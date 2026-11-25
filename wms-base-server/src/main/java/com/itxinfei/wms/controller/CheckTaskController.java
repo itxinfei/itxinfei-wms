@@ -162,6 +162,19 @@ public class CheckTaskController extends BaseController {
             }
             stockTotal = stockTotal.add(row.getStockNum() == null ? BigDecimal.ZERO : row.getStockNum());
             checkTotal = checkTotal.add(row.getCheckNum());
+            BigDecimal stockNum = row.getStockNum() == null ? BigDecimal.ZERO : row.getStockNum();
+            BigDecimal diff = row.getDifferenceNum() == null
+                    ? row.getCheckNum().subtract(stockNum)
+                    : row.getDifferenceNum();
+            if (diff.compareTo(BigDecimal.ZERO) != 0) {
+                BigDecimal rate = stockNum.compareTo(BigDecimal.ZERO) == 0
+                        ? BigDecimal.ONE
+                        : diff.abs().divide(stockNum, 6, java.math.RoundingMode.HALF_UP);
+                if (rate.compareTo(new BigDecimal("0.05")) > 0
+                        && (row.getDiffReason() == null || row.getDiffReason().isBlank())) {
+                    throw new BizException("差异率超过 5%，必须填写说明：" + row.getGoodsName());
+                }
+            }
             if (row.getDifferenceNum() != null && row.getDifferenceNum().compareTo(BigDecimal.ZERO) != 0) {
                 diffCount++;
             }

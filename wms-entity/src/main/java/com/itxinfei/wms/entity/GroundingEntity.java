@@ -93,4 +93,20 @@ public class GroundingEntity extends BaseEntity {
     @Schema(description = "备注")
     @TableField("remark")
     private String remark;
+
+    @Schema(description = "条码（PDA 展示，不落库）")
+    @TableField(exist = false)
+    private String barCode;
+
+    @Schema(description = "建议库位ID（PDA 展示，不落库）")
+    @TableField(exist = false)
+    private Long suggestLocationId;
+
+    @Schema(description = "建议库位编码（PDA 展示，不落库）")
+    @TableField(exist = false)
+    private String suggestLocationCode;
+
+    @Schema(description = "建议库位名称（PDA 展示，不落库）")
+    @TableField(exist = false)
+    private String suggestLocationName;
 }

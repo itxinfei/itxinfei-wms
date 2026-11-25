@@ -33,6 +33,35 @@ public class PickingController extends BaseController {
     private final HandoverService handoverService;
     private final CodeFactory codeFactory;
 
+    private Map<Long, BigDecimal> parseRowQtys(Object rows, BigDecimal real) {
+        Map<Long, BigDecimal> result = new java.util.HashMap<>();
+        if (!(rows instanceof List<?> list) || list.isEmpty()) {
+            return result;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> row)) {
+                throw new BizException("拣货行格式错误");
+            }
+            Object listId = row.get("listId") == null ? row.get("id") : row.get("listId");
+            Object qtyValue = row.get("realNum") == null ? row.get("num") : row.get("realNum");
+            if (listId == null || qtyValue == null) {
+                throw new BizException("拣货行必须包含 listId/realNum");
+            }
+            BigDecimal qty = new BigDecimal(String.valueOf(qtyValue));
+            if (qty.compareTo(BigDecimal.ZERO) < 0) {
+                throw new BizException("实拣数量不能小于 0");
+            }
+            result.put(Long.valueOf(String.valueOf(listId)), qty);
+            sum = sum.add(qty);
+        }
+        if (sum.compareTo(real) != 0) {
+            throw new BizException("行实拣合计 " + sum.stripTrailingZeros().toPlainString()
+                    + " 与总实拣 " + real.stripTrailingZeros().toPlainString() + " 不一致");
+        }
+        return result;
+    }
+
     public PickingController(PickingService pickingService, OutboundService outboundService,
                              OutboundListService outboundListService, HandoverService handoverService,
                              CodeFactory codeFactory) {
@@ -151,19 +180,29 @@ public class PickingController extends BaseController {
         if (outbound != null) {
             List<OutboundListEntity> lists = outboundListService.lambdaQuery()
                     .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+            Map<Long, BigDecimal> rowQtys = parseRowQtys(data.get("rows"), real);
             BigDecimal totalPlan = BigDecimal.ZERO;
             for (OutboundListEntity item : lists) {
                 totalPlan = totalPlan.add(item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum());
             }
             for (OutboundListEntity item : lists) {
-                BigDecimal picked = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
-                if (totalPlan.compareTo(BigDecimal.ZERO) > 0) {
-                    picked = picked.multiply(real).divide(totalPlan, 3, java.math.RoundingMode.DOWN);
+                BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+                BigDecimal picked;
+                if (!rowQtys.isEmpty()) {
+                    picked = rowQtys.getOrDefault(item.getId(), BigDecimal.ZERO);
+                    if (picked.compareTo(planned) > 0) {
+                        throw new BizException("行实拣数量不能超过应拣：" + item.getGoodsName());
+                    }
+                } else {
+                    picked = planned;
+                    if (totalPlan.compareTo(BigDecimal.ZERO) > 0) {
+                        picked = picked.multiply(real).divide(totalPlan, 3, java.math.RoundingMode.DOWN);
+                    }
                 }
                 OutboundListEntity listUpdate = new OutboundListEntity();
                 listUpdate.setId(item.getId());
                 listUpdate.setPickingNum(picked);
-                listUpdate.setDifferenceNum((item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum()).subtract(picked));
+                listUpdate.setDifferenceNum(planned.subtract(picked));
                 outboundListService.updateById(listUpdate);
             }
 

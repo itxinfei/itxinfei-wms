@@ -27,6 +27,9 @@ public class HandoverEntity extends BaseEntity {
     @TableField("driver_name") private String driverName;
     @TableField("driver_phone") private String driverPhone;
     @TableField("handover_name") private String handoverName;
+    @TableField("vehicle_no") private String vehicleNo;
+    @TableField("actual_num") private Integer actualNum;
+    @TableField("mismatch_reason") private String mismatchReason;
     @TableField("status") private Integer status;
     @TableField("completion_time") private LocalDateTime completionTime;
     @TableField("remark") private String remark;
