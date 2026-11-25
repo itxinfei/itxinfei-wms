@@ -5,7 +5,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.constants.CodeConstant;
 import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.factory.CodeFactory;
 import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -29,13 +31,16 @@ public class PickingController extends BaseController {
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
     private final HandoverService handoverService;
+    private final CodeFactory codeFactory;
 
     public PickingController(PickingService pickingService, OutboundService outboundService,
-                             OutboundListService outboundListService, HandoverService handoverService) {
+                             OutboundListService outboundListService, HandoverService handoverService,
+                             CodeFactory codeFactory) {
         this.pickingService = pickingService;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.handoverService = handoverService;
+        this.codeFactory = codeFactory;
     }
 
     @Operation(summary = "分页查询拣货任务")
@@ -179,7 +184,7 @@ public class PickingController extends BaseController {
                         .count();
                 if (handovers == 0) {
                     HandoverEntity handover = new HandoverEntity();
-                    handover.setCode("HJ" + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
+                    handover.setCode(codeFactory.nextCode(CodeConstant.HANDOVER));
                     handover.setMasterId(outbound.getId());
                     handover.setOutboundCode(outbound.getCode());
                     handover.setCarrierId(outbound.getCarrierId());

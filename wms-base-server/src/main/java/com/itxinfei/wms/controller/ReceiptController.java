@@ -26,7 +26,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,24 +39,25 @@ import java.util.Map;
 @Tag(name = "入库单")
 public class ReceiptController extends BaseController {
 
-    private static final DateTimeFormatter CODE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
     private final ReceiptService receiptService;
     private final ReceiptListService receiptListService;
     private final ReceivingService receivingService;
     private final GroundingService groundingService;
     private final GoodsService goodsService;
+    private final com.itxinfei.wms.factory.CodeFactory codeFactory;
 
     public ReceiptController(ReceiptService receiptService,
                              ReceiptListService receiptListService,
                              ReceivingService receivingService,
                              GroundingService groundingService,
-                             GoodsService goodsService) {
+                             GoodsService goodsService,
+                             com.itxinfei.wms.factory.CodeFactory codeFactory) {
         this.receiptService = receiptService;
         this.receiptListService = receiptListService;
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.goodsService = goodsService;
+        this.codeFactory = codeFactory;
     }
 
     @Operation(summary = "分页查询入库单")
@@ -113,7 +113,7 @@ public class ReceiptController extends BaseController {
     @Transactional(rollbackFor = Exception.class)
     public R<ReceiptEntity> save(@RequestBody @Validated(Save.class) ReceiptSaveDTO data) {
         if (data.getCode() == null || data.getCode().isBlank()) {
-            data.setCode("RK" + LocalDateTime.now().format(CODE_FORMAT));
+            data.setCode(codeFactory.nextCode(com.itxinfei.wms.common.constants.CodeConstant.RECEIPT));
         }
         data.setStatus(1);
         data.setReceivedNum(0);

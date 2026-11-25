@@ -3,7 +3,7 @@ package com.itxinfei.wms.common.constants;
 
 public interface CodeConstant {
 
-    String WAREHOUSE = "CK";
+    String WAREHOUSE = "WH";
     String AREA = "KQ";
     String LOCATION = "KW";
     // 货品类型
@@ -23,13 +23,13 @@ public interface CodeConstant {
     // 上架任务
     String GROUNDING = "SJRW";
     // 出库单
-    String OUTBOUND = "CKD";
+    String OUTBOUND = "CK";
     //波次
     String WAVE = "BC";
     // 拣货任务
-    String PICKING = "JHRW";
+    String PICKING = "PJ";
     // 交接任务
-    String HANDOVER = "JJRW";
+    String HANDOVER = "HJ";
     // 货主
     String OWNER = "HZ";
 }

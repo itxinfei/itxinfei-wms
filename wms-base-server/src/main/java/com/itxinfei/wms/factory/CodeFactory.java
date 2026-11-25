@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.itxinfei.wms.common.constants.CodeConstant;
 import com.itxinfei.wms.common.tenant.TenantContext;
 import com.itxinfei.wms.common.utils.SpringUtils;
-import com.itxinfei.wms.dao.WarehouseMapper;
+import com.itxinfei.wms.dao.*;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -13,11 +13,14 @@ import org.springframework.data.redis.support.atomic.RedisAtomicLong;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Method;
-import java.util.HashMap;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 单号生成器。按租户隔离 Redis 自增键，首次使用时从库里最后一个单号初始化，
+ * 单号生成器：前缀 + yyyyMMdd + 4 位日流水。
+ * Redis 键按「租户 + 前缀 + 日期」隔离，首次使用从当前租户当天最后一个单号初始化；
  * 不在启动期扫库，避免无租户上下文时把应用启动带崩。
  */
 @Component
@@ -25,32 +28,30 @@ import java.util.Map;
 public class CodeFactory {
 
     private static final String KEY = "BILL-CODE-INCR";
+    private static final DateTimeFormatter DATE = DateTimeFormatter.BASIC_ISO_DATE;
+    private static final int SEQ_LENGTH = 4;
 
     private final RedisTemplate<Object, Object> redisTemplate;
 
-    /** tenantId:name -> 自增器 */
-    private final Map<String, RedisAtomicLong> atomicCache = new HashMap<>();
+    /** tenantId:prefix:date -> 自增器 */
+    private final Map<String, RedisAtomicLong> atomicCache = new ConcurrentHashMap<>();
 
-    private final Map<String, Class<? extends BaseMapper<?>>> mapperMap = Map.of(
-            CodeConstant.WAREHOUSE, WarehouseMapper.class
-    );
-
-    private final Map<String, Integer> codeLength = Map.ofEntries(
-            Map.entry(CodeConstant.WAREHOUSE, 6),
-            Map.entry(CodeConstant.AREA, 6),
-            Map.entry(CodeConstant.LOCATION, 6),
-            Map.entry(CodeConstant.GOODSTYPE, 6),
-            Map.entry(CodeConstant.GOODS, 6),
-            Map.entry(CodeConstant.CHECK, 6),
-            Map.entry(CodeConstant.CHECKTASK, 6),
-            Map.entry(CodeConstant.INCREASEDECREASE, 6),
-            Map.entry(CodeConstant.RECEIPT, 6),
-            Map.entry(CodeConstant.RECEIVING, 6),
-            Map.entry(CodeConstant.GROUNDING, 6),
-            Map.entry(CodeConstant.OUTBOUND, 6),
-            Map.entry(CodeConstant.PICKING, 6),
-            Map.entry(CodeConstant.HANDOVER, 6),
-            Map.entry(CodeConstant.OWNER, 6)
+    private final Map<String, Class<? extends BaseMapper<?>>> mapperMap = Map.ofEntries(
+            Map.entry(CodeConstant.WAREHOUSE, WarehouseMapper.class),
+            Map.entry(CodeConstant.AREA, AreaMapper.class),
+            Map.entry(CodeConstant.LOCATION, LocationMapper.class),
+            Map.entry(CodeConstant.GOODSTYPE, GoodsTypeMapper.class),
+            Map.entry(CodeConstant.GOODS, GoodsMapper.class),
+            Map.entry(CodeConstant.CHECK, CheckMapper.class),
+            Map.entry(CodeConstant.CHECKTASK, CheckTaskMapper.class),
+            Map.entry(CodeConstant.INCREASEDECREASE, IncreaseDecreaseMapper.class),
+            Map.entry(CodeConstant.RECEIPT, ReceiptMapper.class),
+            Map.entry(CodeConstant.RECEIVING, ReceivingMapper.class),
+            Map.entry(CodeConstant.GROUNDING, GroundingMapper.class),
+            Map.entry(CodeConstant.OUTBOUND, OutboundMapper.class),
+            Map.entry(CodeConstant.PICKING, PickingMapper.class),
+            Map.entry(CodeConstant.HANDOVER, HandoverMapper.class),
+            Map.entry(CodeConstant.OWNER, OwnerMapper.class)
     );
 
     public CodeFactory(RedisTemplate<Object, Object> redisTemplate) {
@@ -59,26 +60,26 @@ public class CodeFactory {
 
     public String nextCode(String name) {
         Long tenantId = TenantContext.require();
-        String cacheKey = tenantId + ":" + name;
-        RedisAtomicLong atomic = atomicCache.computeIfAbsent(cacheKey, k -> initAtomic(tenantId, name));
+        String date = LocalDate.now().format(DATE);
+        String cacheKey = tenantId + ":" + name + ":" + date;
+        RedisAtomicLong atomic = atomicCache.computeIfAbsent(cacheKey, k -> initAtomic(tenantId, name, date));
         long codeNum = atomic.incrementAndGet();
-        String format = "%0" + codeLength.getOrDefault(name, 6) + "d";
-        return name + String.format(format, codeNum);
+        return name + date + String.format("%0" + SEQ_LENGTH + "d", codeNum);
     }
 
-    private RedisAtomicLong initAtomic(Long tenantId, String name) {
-        String redisKey = KEY + "-" + tenantId + "-" + name;
+    private RedisAtomicLong initAtomic(Long tenantId, String name, String date) {
+        String redisKey = KEY + "-" + tenantId + "-" + name + "-" + date;
         RedisAtomicLong atomic = new RedisAtomicLong(redisKey, redisTemplate.getConnectionFactory());
         if (atomic.get() == 0L) {
-            atomic.set(readMaxCodeNum(name));
+            atomic.set(readMaxCodeNum(name, name + date));
         }
         return atomic;
     }
 
-    /** 读当前租户该表的最后一个编码数字部分，没有则 0 */
+    /** 读当前租户该表当天最后一个编码的流水号，没有则 0 */
     @SneakyThrows
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private long readMaxCodeNum(String name) {
+    private long readMaxCodeNum(String name, String prefix) {
         Class<? extends BaseMapper<?>> mapperClass = mapperMap.get(name);
         if (mapperClass == null) {
             return 0L;
@@ -92,12 +93,12 @@ public class CodeFactory {
         }
         Method codeMethod = entity.getClass().getMethod("getCode");
         String code = (String) codeMethod.invoke(entity);
-        if (code == null || code.isBlank()) {
+        if (code == null || !code.startsWith(prefix)) {
             return 0L;
         }
-        String[] part = code.split("(?<=\\D)(?=\\d)");
+        String seq = code.substring(prefix.length());
         try {
-            return part.length > 1 ? Long.parseLong(part[1]) : 0L;
+            return Long.parseLong(seq);
         } catch (NumberFormatException e) {
             log.warn("单号解析失败: {}", code);
             return 0L;

@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.constants.CodeConstant;
 import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.dto.OutboundSaveDTO;
 import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.factory.CodeFactory;
 import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,8 +33,6 @@ import java.util.Map;
 @Tag(name = "出库单")
 public class OutboundController extends BaseController {
 
-    private static final DateTimeFormatter CODE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
     private final PickingService pickingService;
@@ -45,12 +44,14 @@ public class OutboundController extends BaseController {
     private final OwnerService ownerService;
     private final CarrierService carrierService;
     private final GoodsService goodsService;
+    private final CodeFactory codeFactory;
 
     public OutboundController(OutboundService outboundService, OutboundListService outboundListService,
                               PickingService pickingService, HandoverService handoverService,
                               StockService stockService, StockRecordService stockRecordService,
                               StockMapper stockMapper, WarehouseService warehouseService,
-                              OwnerService ownerService, CarrierService carrierService, GoodsService goodsService) {
+                              OwnerService ownerService, CarrierService carrierService, GoodsService goodsService,
+                              CodeFactory codeFactory) {
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.pickingService = pickingService;
@@ -62,6 +63,7 @@ public class OutboundController extends BaseController {
         this.ownerService = ownerService;
         this.carrierService = carrierService;
         this.goodsService = goodsService;
+        this.codeFactory = codeFactory;
     }
 
     @Operation(summary = "分页查询出库单")
@@ -117,7 +119,7 @@ public class OutboundController extends BaseController {
     @Transactional(rollbackFor = Exception.class)
     public R<OutboundEntity> save(@RequestBody OutboundSaveDTO data) {
         if (data.getCode() == null || data.getCode().isBlank()) {
-            data.setCode("CK" + LocalDateTime.now().format(CODE_FORMAT));
+            data.setCode(codeFactory.nextCode(CodeConstant.OUTBOUND));
         }
         data.setStatus(1);
         data.setWaveStatus(0);
@@ -304,7 +306,7 @@ public class OutboundController extends BaseController {
             throw new BizException("出库单没有可拣货数量：" + outbound.getCode());
         }
         PickingEntity task = new PickingEntity();
-        task.setCode("PJ" + LocalDateTime.now().format(CODE_FORMAT));
+        task.setCode(codeFactory.nextCode(CodeConstant.PICKING));
         task.setMasterId(outbound.getId());
         task.setOutboundCode(outbound.getCode());
         task.setWarehouseId(outbound.getWarehouseId());

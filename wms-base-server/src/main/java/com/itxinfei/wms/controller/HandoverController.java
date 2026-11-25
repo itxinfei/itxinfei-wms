@@ -5,8 +5,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.constants.CodeConstant;
 import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.factory.CodeFactory;
 import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,16 +34,19 @@ public class HandoverController extends BaseController {
     private final StockService stockService;
     private final StockRecordService stockRecordService;
     private final StockMapper stockMapper;
+    private final CodeFactory codeFactory;
 
     public HandoverController(HandoverService handoverService, OutboundService outboundService,
                               OutboundListService outboundListService, StockService stockService,
-                              StockRecordService stockRecordService, StockMapper stockMapper) {
+                              StockRecordService stockRecordService, StockMapper stockMapper,
+                              CodeFactory codeFactory) {
         this.handoverService = handoverService;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.stockService = stockService;
         this.stockRecordService = stockRecordService;
         this.stockMapper = stockMapper;
+        this.codeFactory = codeFactory;
     }
 
     @Operation(summary = "分页查询交接任务")
@@ -76,7 +81,7 @@ public class HandoverController extends BaseController {
     @PostMapping
     public R<HandoverEntity> save(@RequestBody HandoverEntity data) {
         if (data.getCode() == null || data.getCode().isBlank()) {
-            data.setCode("HJ" + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
+            data.setCode(codeFactory.nextCode(CodeConstant.HANDOVER));
         }
         if (data.getStatus() == null) {
             data.setStatus(0);
