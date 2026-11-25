@@ -29,6 +29,7 @@
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
         <div class="wms-toolbar-right">
+          <slot name="toolbar" />
           <el-button v-if="addApi" type="primary" @click="openCreate">新增</el-button>
         </div>
       </div>
@@ -68,8 +69,14 @@
             <span v-else>{{ row[column.prop] }}</span>
           </template>
         </el-table-column>
-        <el-table-column v-if="updateApi || deleteApi" label="操作" width="140" fixed="right">
+        <el-table-column
+          v-if="updateApi || deleteApi || $slots['row-actions']"
+          label="操作"
+          :width="$slots['row-actions'] ? 200 : 140"
+          fixed="right"
+        >
           <template #default="{ row }">
+            <slot name="row-actions" :row="row" />
             <el-button v-if="updateApi" link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button v-if="deleteApi" link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
@@ -382,6 +389,7 @@ async function handleDelete(row: any) {
 }
 
 loadData()
+defineExpose({ reload: loadData })
 </script>
 
 <style scoped>

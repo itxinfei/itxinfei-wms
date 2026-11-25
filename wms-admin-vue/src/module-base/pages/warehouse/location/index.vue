@@ -1,5 +1,6 @@
 <template>
   <SimpleCrud
+    ref="crudRef"
     title="库位"
     :page-api="getLocationPaging"
     :add-api="createLocation"
@@ -10,17 +11,74 @@
     :fields="fields"
     :filters="filters"
     dialog-width="620px"
-  />
+  >
+    <template #toolbar>
+      <el-button @click="importVisible = true">导入库位</el-button>
+    </template>
+  </SimpleCrud>
+
+  <el-dialog v-model="importVisible" title="导入库位" width="540px">
+    <el-form label-width="80px">
+      <el-form-item label="库区" required>
+        <el-select v-model="importAreaId" filterable placeholder="选择导入到的库区" style="width: 100%">
+          <el-option
+            v-for="item in areaOptions"
+            :key="String(item.value)"
+            :label="item.label"
+            :value="item.value"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="文件">
+        <el-upload
+          ref="uploadRef"
+          drag
+          :auto-upload="false"
+          :limit="1"
+          accept=".xlsx,.xls"
+          :on-change="onFileChange"
+          :on-remove="() => (importFile = null)"
+        >
+          <div class="upload-text">拖拽或点击选择 xlsx/xls 文件</div>
+          <div class="upload-tip">必填列：编码；可选列：名称、行、列、层、类型、最大件数</div>
+        </el-upload>
+      </el-form-item>
+    </el-form>
+    <el-alert
+      v-if="importResult"
+      :type="importResult.errors.length ? 'warning' : 'success'"
+      :closable="false"
+      show-icon
+      :title="`成功 ${importResult.success} 条，失败 ${importResult.errors.length} 条`"
+    >
+      <div v-for="item in importResult.errors" :key="item.row" class="import-error">
+        第 {{ item.row }} 行：{{ item.message }}
+      </div>
+    </el-alert>
+    <template #footer>
+      <el-button @click="importVisible = false">关闭</el-button>
+      <el-button type="primary" :loading="importing" @click="submitImport">开始导入</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import SimpleCrud from '@/components/simple-crud/index.vue'
 import { changeLocationStatus, deleteLocation, getLocationPaging } from '@/module-base/api/location'
 import { getAllAreaList } from '@/module-base/api/area'
-import request from '@/utils/request'
+import request, { createFormAPI } from '@/utils/request'
 
 defineOptions({ name: 'Location' })
+
+const crudRef = ref<any>()
+const importVisible = ref(false)
+const importAreaId = ref<any>('')
+const importFile = ref<File | null>(null)
+const importResult = ref<{ success: number; errors: any[] } | null>(null)
+const importing = ref(false)
+const uploadRef = ref<any>()
 
 const areas = ref<any[]>([])
 
@@ -108,8 +166,56 @@ function changeStatus(row: any, enabled: boolean) {
   return changeLocationStatus({ ...rest, status: enabled ? 1 : 0 })
 }
 
+function onFileChange(file: any) {
+  importFile.value = file.raw || null
+  importResult.value = null
+}
+
+async function submitImport() {
+  if (!importAreaId.value) {
+    ElMessage.warning('请先选择库区')
+    return
+  }
+  if (!importFile.value) {
+    ElMessage.warning('请先选择 xlsx/xls 文件')
+    return
+  }
+  const area = areas.value.find(item => String(item.id) === String(importAreaId.value))
+  const form = new FormData()
+  form.append('file', importFile.value)
+  form.append('areaId', String(importAreaId.value))
+  if (area?.warehouseId) {
+    form.append('warehouseId', String(area.warehouseId))
+  }
+  importing.value = true
+  try {
+    const res: any = await createFormAPI('/location/upload', 'post', form)
+    const data = res.data || {}
+    importResult.value = {
+      success: Number(data.successCount || 0),
+      errors: data.errors || []
+    }
+    if (importResult.value.success > 0) {
+      crudRef.value?.reload?.()
+    }
+    if (importResult.value.errors.length === 0) {
+      ElMessage.success(`导入成功 ${importResult.value.success} 条`)
+    } else {
+      ElMessage.warning(`成功 ${importResult.value.success} 条，失败 ${importResult.value.errors.length} 条`)
+    }
+  } finally {
+    importing.value = false
+  }
+}
+
 onMounted(async () => {
   const res: any = await getAllAreaList({})
   areas.value = res.data || []
 })
 </script>
+
+<style scoped>
+.upload-text { color: #374151; font-size: 14px; line-height: 1.6; }
+.upload-tip { color: #9ca3af; font-size: 12px; margin-top: 6px; }
+.import-error { color: #b45309; font-size: 12px; line-height: 1.7; }
+</style>

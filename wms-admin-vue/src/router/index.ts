@@ -85,6 +85,18 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/location-view',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'LocationView',
+        component: () => import('@/module-base/pages/warehouse/location-view/index.vue'),
+        meta: { title: '库位视图', icon: 'Grid', permission: 'location:list' }
+      }
+    ]
+  },
+  {
     path: '/goodsType',
     component: Layout,
     children: [

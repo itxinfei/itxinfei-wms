@@ -10,18 +10,66 @@
     :fields="fields"
     :filters="filters"
     dialog-width="580px"
-  />
+  >
+    <template #row-actions="{ row }">
+      <el-button link type="primary" @click="openOverview(row)">总览</el-button>
+    </template>
+  </SimpleCrud>
+
+  <el-dialog v-model="overviewVisible" title="库区总览" width="520px" destroy-on-close>
+    <div v-loading="overviewLoading" class="overview">
+      <div class="overview-title">{{ overview?.area?.code }} {{ overview?.area?.name }}</div>
+      <div class="overview-grid">
+        <div class="overview-item">
+          <div class="overview-label">库位数</div>
+          <div class="overview-value">{{ overview?.locationCount ?? 0 }}</div>
+        </div>
+        <div class="overview-item">
+          <div class="overview-label">已占用</div>
+          <div class="overview-value">{{ overview?.occupiedCount ?? 0 }}</div>
+        </div>
+        <div class="overview-item">
+          <div class="overview-label">占用率</div>
+          <div class="overview-value">{{ overview?.occupiedRate ?? 0 }}%</div>
+        </div>
+        <div class="overview-item">
+          <div class="overview-label">库存件数</div>
+          <div class="overview-value">{{ overview?.stockNum ?? 0 }}</div>
+        </div>
+      </div>
+      <el-progress
+        :percentage="Math.min(Number(overview?.occupiedRate || 0), 100)"
+        :stroke-width="10"
+        status="success"
+      />
+    </div>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import SimpleCrud from '@/components/simple-crud/index.vue'
-import { addArea, deleteArea, getAreaList, updateArea } from '@/module-base/api/area'
+import { addArea, deleteArea, getAreaList, getAreaOverview, updateArea } from '@/module-base/api/area'
 import { getAllWarehouse } from '@/module-base/api/warehouse'
 
 defineOptions({ name: 'Area' })
 
 const warehouses = ref<any[]>([])
+const overviewVisible = ref(false)
+const overviewLoading = ref(false)
+const overview = ref<any>(null)
+
+async function openOverview(row: any) {
+  overview.value = null
+  overviewVisible.value = true
+  overviewLoading.value = true
+  try {
+    const res: any = await getAreaOverview(row.id)
+    overview.value = res.data || null
+  } finally {
+    overviewLoading.value = false
+  }
+}
 
 const warehouseOptions = computed(() =>
   warehouses.value.map(item => ({ label: `${item.code} ${item.name}`, value: item.id }))
@@ -81,3 +129,34 @@ onMounted(async () => {
   warehouses.value = res.data || []
 })
 </script>
+
+<style scoped>
+.overview-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 16px;
+}
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.overview-item {
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.overview-label {
+  font-size: 12px;
+  color: #8a94a6;
+}
+.overview-value {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 600;
+  color: #1f2937;
+}
+</style>

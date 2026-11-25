@@ -9,9 +9,11 @@ import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.entity.AreaEntity;
 import com.itxinfei.wms.entity.LocationEntity;
+import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.entity.WarehouseEntity;
 import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.LocationService;
+import com.itxinfei.wms.service.StockService;
 import com.itxinfei.wms.service.WarehouseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,11 +39,14 @@ public class AreaController extends BaseController {
     private final AreaService areaService;
     private final LocationService locationService;
     private final WarehouseService warehouseService;
+    private final StockService stockService;
 
-    public AreaController(AreaService areaService, LocationService locationService, WarehouseService warehouseService) {
+    public AreaController(AreaService areaService, LocationService locationService,
+                          WarehouseService warehouseService, StockService stockService) {
         this.areaService = areaService;
         this.locationService = locationService;
         this.warehouseService = warehouseService;
+        this.stockService = stockService;
     }
 
     @Operation(summary = "分页查询库区")
@@ -115,7 +121,16 @@ public class AreaController extends BaseController {
         result.put("locationCount", total);
         result.put("occupiedCount", occupied);
         result.put("occupiedRate", total == 0 ? 0 : Math.round(occupied * 10000.0 / total) / 100.0);
-        result.put("stockNum", 0);
+        BigDecimal stockNum = BigDecimal.ZERO;
+        for (StockEntity stock : stockService.lambdaQuery()
+                .eq(StockEntity::getAreaId, id)
+                .select(StockEntity::getTotal)
+                .list()) {
+            if (stock.getTotal() != null) {
+                stockNum = stockNum.add(stock.getTotal());
+            }
+        }
+        result.put("stockNum", stockNum);
         return success(result);
     }
 
