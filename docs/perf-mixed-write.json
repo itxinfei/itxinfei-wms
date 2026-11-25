@@ -1,0 +1,23 @@
+{
+  "scenario": "mixed-200-read-write-and-50-stock-deduction",
+  "writes": 50,
+  "reads": 150,
+  "concurrency": 50,
+  "mixedSuccess": 200,
+  "mixedTotal": 200,
+  "mixedErrorRate": 0.0,
+  "mixedP50Ms": 31.0,
+  "mixedP95Ms": 144.0,
+  "mixedP99Ms": 176.0,
+  "mixedMaxMs": 184.0,
+  "createdOrders": 50,
+  "pickedSuccess": 50,
+  "pickP95Ms": 965.0,
+  "handoverSuccess": 50,
+  "handoverP95Ms": 929.0,
+  "stockTotal": 0.0,
+  "stockFrozen": 0.0,
+  "stockFree": 0.0,
+  "oversold": false,
+  "measuredAt": "2026-11-25T20:25:26"
+}
