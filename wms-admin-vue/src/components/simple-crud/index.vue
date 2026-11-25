@@ -51,6 +51,14 @@
               {{ column.map ? column.map[row[column.prop]] ?? row[column.prop] : row[column.prop] }}
             </el-tag>
             <span v-else-if="column.type === 'time'">{{ formatTime(row[column.prop]) }}</span>
+            <el-tag
+              v-else-if="column.type === 'status' && column.statusMap && isFixedStatus(row[column.prop])"
+              size="small"
+              effect="plain"
+              :type="statusTagType(column, row[column.prop])"
+            >
+              {{ statusText(column, row[column.prop]) }}
+            </el-tag>
             <el-switch
               v-else-if="column.type === 'status'"
               :model-value="row[column.prop] === 1"
@@ -147,6 +155,11 @@ import { computed, reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
+export interface CrudStatusOption {
+  label: string
+  type?: 'success' | 'info' | 'warning' | 'danger' | 'primary'
+}
+
 export interface CrudColumn {
   prop: string
   label: string
@@ -155,6 +168,7 @@ export interface CrudColumn {
   align?: 'left' | 'center' | 'right'
   type?: 'text' | 'tag' | 'time' | 'status'
   map?: Record<string, string>
+  statusMap?: Record<string, CrudStatusOption>
 }
 
 export interface CrudOption {
@@ -241,6 +255,23 @@ const rules = computed<FormRules>(() => {
 
 function formatTime(value?: string) {
   return value ? value.slice(0, 19).replace('T', ' ') : ''
+}
+
+/** 状态列默认 0/1 用开关；占用、盘点锁定等不可启停状态用标签展示 */
+function isFixedStatus(value: any) {
+  if (value === null || value === undefined || value === '') {
+    return false
+  }
+  const text = String(value)
+  return text !== '0' && text !== '1'
+}
+
+function statusText(column: CrudColumn, value: any) {
+  return column.statusMap?.[String(value)]?.label ?? String(value)
+}
+
+function statusTagType(column: CrudColumn, value: any) {
+  return column.statusMap?.[String(value)]?.type ?? 'info'
 }
 
 function buildParams() {

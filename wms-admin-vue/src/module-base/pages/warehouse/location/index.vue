@@ -58,13 +58,25 @@ const filters = computed(() => [
 
 const columns = computed(() => [
   { prop: 'code', label: '编码', width: 140 },
-  { prop: 'areaId', label: '所属库区', minWidth: 140, map: areaMap.value },
+  { prop: 'areaId', label: '所属库区', minWidth: 140, type: 'tag' as const, map: areaMap.value },
   { prop: 'rowNo', label: '行', width: 60, align: 'right' as const },
   { prop: 'colNo', label: '列', width: 60, align: 'right' as const },
   { prop: 'layerNo', label: '层', width: 60, align: 'right' as const },
   { prop: 'type', label: '类型', width: 90, type: 'tag' as const, map: typeMap },
   { prop: 'maxNum', label: '最大件数', width: 100, align: 'right' as const },
-  { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'status' as const },
+  {
+    prop: 'status',
+    label: '状态',
+    width: 110,
+    align: 'center' as const,
+    type: 'status' as const,
+    statusMap: {
+      '0': { label: '停用', type: 'info' as const },
+      '1': { label: '启用', type: 'success' as const },
+      '2': { label: '占用', type: 'warning' as const },
+      '3': { label: '盘点锁定', type: 'danger' as const }
+    }
+  },
   { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
 ])
 

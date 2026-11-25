@@ -105,6 +105,13 @@ public class LocationController extends BaseController {
     @Operation(summary = "修改库位")
     @PutMapping
     public R<Void> update(@RequestBody @Validated(Update.class) LocationEntity data) {
+        if (data.getId() != null && locationLockService.isLocationLocked(data.getId())) {
+            throw new BizException("库位正在盘点锁定，禁止修改");
+        }
+        // status=3 是列表接口用于展示盘点锁的临时值，不写回库位表
+        if (data.getStatus() != null && data.getStatus() == 3) {
+            data.setStatus(null);
+        }
         locationService.updateById(data);
         return success();
     }
@@ -118,6 +125,9 @@ public class LocationController extends BaseController {
         }
         if (location.getStatus() != null && (location.getStatus() == 2 || location.getStatus() == 3)) {
             throw new BizException("库位已占用或锁定，不能删除");
+        }
+        if (locationLockService.isLocationLocked(location.getId())) {
+            throw new BizException("库位正在盘点锁定，禁止删除");
         }
         locationService.removeById(id);
         adjustAreaCount(location.getAreaId(), -1);
