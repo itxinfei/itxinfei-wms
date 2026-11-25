@@ -35,11 +35,12 @@ public class HandoverController extends BaseController {
     private final StockRecordService stockRecordService;
     private final StockMapper stockMapper;
     private final CodeFactory codeFactory;
+    private final OutboundTaskMirrorService mirrorService;
 
     public HandoverController(HandoverService handoverService, OutboundService outboundService,
                               OutboundListService outboundListService, StockService stockService,
                               StockRecordService stockRecordService, StockMapper stockMapper,
-                              CodeFactory codeFactory) {
+                              CodeFactory codeFactory, OutboundTaskMirrorService mirrorService) {
         this.handoverService = handoverService;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
@@ -47,6 +48,7 @@ public class HandoverController extends BaseController {
         this.stockRecordService = stockRecordService;
         this.stockMapper = stockMapper;
         this.codeFactory = codeFactory;
+        this.mirrorService = mirrorService;
     }
 
     @Operation(summary = "分页查询交接任务")
@@ -177,6 +179,7 @@ public class HandoverController extends BaseController {
                 if (item.getStockId() != null && planned.compareTo(BigDecimal.ZERO) > 0) {
                     stockMapper.unfreeze(item.getStockId(), planned);
                 }
+                mirrorService.handoverList(id, outbound, item, null, planned, BigDecimal.ZERO);
                 continue;
             }
             if (item.getStockId() == null) {
@@ -211,6 +214,7 @@ public class HandoverController extends BaseController {
             record.setResultFree(beforeFree);
             record.setStatus(1);
             stockRecordService.save(record);
+            mirrorService.handoverList(id, outbound, item, stock, planned, qty);
         }
         HandoverEntity update = new HandoverEntity();
         update.setId(id);

@@ -9,7 +9,9 @@ import com.itxinfei.wms.entity.GroundingEntity;
 import com.itxinfei.wms.entity.ReceiptEntity;
 import com.itxinfei.wms.entity.ReceiptListEntity;
 import com.itxinfei.wms.entity.ReceivingEntity;
+import com.itxinfei.wms.service.BatchService;
 import com.itxinfei.wms.service.GroundingService;
+import com.itxinfei.wms.service.InboundTaskMirrorService;
 import com.itxinfei.wms.service.ReceiptListService;
 import com.itxinfei.wms.service.ReceiptService;
 import com.itxinfei.wms.service.ReceivingService;
@@ -36,15 +38,21 @@ public class ReceivingController extends BaseController {
     private final ReceiptService receiptService;
     private final ReceiptListService receiptListService;
     private final GroundingService groundingService;
+    private final BatchService batchService;
+    private final InboundTaskMirrorService mirrorService;
 
     public ReceivingController(ReceivingService receivingService,
                               ReceiptService receiptService,
                               ReceiptListService receiptListService,
-                              GroundingService groundingService) {
+                              GroundingService groundingService,
+                              BatchService batchService,
+                              InboundTaskMirrorService mirrorService) {
         this.receivingService = receivingService;
         this.receiptService = receiptService;
         this.receiptListService = receiptListService;
         this.groundingService = groundingService;
+        this.batchService = batchService;
+        this.mirrorService = mirrorService;
     }
 
     @Operation(summary = "分页查询收货任务")
@@ -222,6 +230,9 @@ public class ReceivingController extends BaseController {
             if (receivedNum <= 0) {
                 continue;
             }
+            batchService.ensure(detail.getGoodsId(), detail.getGoodsCode(), detail.getGoodsName(),
+                    detail.getBatchNo(), detail.getProduceDate(), detail.getExpireDate());
+            mirrorService.receivingList(task, receipt, detail);
             GroundingEntity grounding = new GroundingEntity();
             grounding.setCode(receipt.getCode() + "-G" + (++seq));
             grounding.setReceiptId(receipt.getId());
@@ -250,6 +261,8 @@ public class ReceivingController extends BaseController {
         receiptUpdate.setId(receipt.getId());
         receiptUpdate.setStatus(4);
         receiptService.updateById(receiptUpdate);
+        mirrorService.log(receipt.getId(), id, "RECEIVING", "COMPLETE", 2,
+                task.getOperatorId(), task.getOperatorName(), "收货完成，生成上架任务 " + seq + " 条");
         return success();
     }
 }

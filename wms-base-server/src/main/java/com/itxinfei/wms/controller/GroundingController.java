@@ -16,6 +16,7 @@ import com.itxinfei.wms.entity.StockRecordEntity;
 import com.itxinfei.wms.entity.WarehouseEntity;
 import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.GroundingService;
+import com.itxinfei.wms.service.InboundTaskMirrorService;
 import com.itxinfei.wms.service.LocationService;
 import com.itxinfei.wms.service.OwnerService;
 import com.itxinfei.wms.service.OwnerLocationService;
@@ -53,6 +54,7 @@ public class GroundingController extends BaseController {
     private final OwnerService ownerService;
     private final OwnerLocationService ownerLocationService;
     private final AreaService areaService;
+    private final InboundTaskMirrorService mirrorService;
 
     public GroundingController(GroundingService groundingService,
                               ReceiptService receiptService,
@@ -62,7 +64,8 @@ public class GroundingController extends BaseController {
                               WarehouseService warehouseService,
                               OwnerService ownerService,
                               OwnerLocationService ownerLocationService,
-                              AreaService areaService) {
+                              AreaService areaService,
+                              InboundTaskMirrorService mirrorService) {
         this.groundingService = groundingService;
         this.receiptService = receiptService;
         this.locationService = locationService;
@@ -72,6 +75,7 @@ public class GroundingController extends BaseController {
         this.ownerService = ownerService;
         this.ownerLocationService = ownerLocationService;
         this.areaService = areaService;
+        this.mirrorService = mirrorService;
     }
 
     @Operation(summary = "分页查询上架任务")
@@ -321,6 +325,8 @@ public class GroundingController extends BaseController {
             locationUpdate.setStatus(2);
             locationService.updateById(locationUpdate);
             increaseStock(task, location, num);
+            ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+            mirrorService.groundingList(task, receipt, location, num, nowPut >= plan ? 1 : 0);
         }
 
         if (nowPut >= plan) {
@@ -333,6 +339,8 @@ public class GroundingController extends BaseController {
                 receiptUpdate.setId(task.getReceiptId());
                 receiptUpdate.setStatus(6);
                 receiptService.updateById(receiptUpdate);
+                mirrorService.log(task.getReceiptId(), id, "GROUNDING", "COMPLETE", 2,
+                        null, null, "上架任务完成，实上 " + nowPut + " 件");
             }
         }
         return success();

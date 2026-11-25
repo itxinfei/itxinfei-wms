@@ -29,6 +29,8 @@ public class JacksonConfig {
             // 雪花 ID 超过 JS Number 安全范围，统一序列化为字符串，避免 PDA/前端精度丢失。
             module.addSerializer(Long.class, ToStringSerializer.instance);
             module.addSerializer(Long.TYPE, ToStringSerializer.instance);
+            // 纯文本字段统一去 HTML 标签，避免备注/名称存脚本；前端仍按文本渲染
+            module.addDeserializer(String.class, new XssStringDeserializer());
             builder.addModule(module);
         };
     }

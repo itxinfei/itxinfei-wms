@@ -8,6 +8,7 @@ import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.entity.GoodsEntity;
+import com.itxinfei.wms.service.GoodsBarcodeService;
 import com.itxinfei.wms.service.GoodsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,9 +29,11 @@ import java.util.Map;
 public class GoodsController extends BaseController {
 
     private final GoodsService goodsService;
+    private final GoodsBarcodeService goodsBarcodeService;
 
-    public GoodsController(GoodsService goodsService) {
+    public GoodsController(GoodsService goodsService, GoodsBarcodeService goodsBarcodeService) {
         this.goodsService = goodsService;
+        this.goodsBarcodeService = goodsBarcodeService;
     }
 
     @Operation(summary = "分页查询货品")
@@ -63,6 +66,7 @@ public class GoodsController extends BaseController {
         }
         validateBarcode(data, null);
         goodsService.save(data);
+        goodsBarcodeService.sync(data.getId(), data.getBarcode());
         return success(data);
     }
 
@@ -71,6 +75,9 @@ public class GoodsController extends BaseController {
     public R<Void> update(@RequestBody @Validated(Update.class) GoodsEntity data) {
         validateBarcode(data, data.getId());
         goodsService.updateById(data);
+        if (data.getBarcode() != null) {
+            goodsBarcodeService.sync(data.getId(), data.getBarcode());
+        }
         return success();
     }
 
@@ -102,6 +109,10 @@ public class GoodsController extends BaseController {
                 }
             }
         }
+        String mirrorConflict = goodsBarcodeService.findConflict(selfId, data.getBarcode());
+        if (mirrorConflict != null) {
+            throw new BizException(1003, "条码重复：" + mirrorConflict);
+        }
     }
 
     private List<String> splitBarcode(String barcode) {
@@ -118,6 +129,7 @@ public class GoodsController extends BaseController {
     @DeleteMapping
     public R<Void> delete(@RequestParam Long id) {
         goodsService.removeById(id);
+        goodsBarcodeService.deleteByGoods(id);
         return success();
     }
 }

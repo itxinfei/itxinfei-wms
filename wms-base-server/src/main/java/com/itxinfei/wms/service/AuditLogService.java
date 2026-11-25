@@ -1,6 +1,7 @@
 package com.itxinfei.wms.service;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.itxinfei.wms.common.base.SensitiveMask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,7 @@ public class AuditLogService {
             jdbcTemplate.update("INSERT INTO sys_login_log (id,tenant_id,tenant_code,username,login_type,device_code,ip,user_agent,success,message,create_time) "
                             + "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     IdWorker.getId(), tenantId, cut(tenantCode, 64), cut(username, 64), cut(loginType, 16),
-                    cut(deviceCode, 64), cut(ip, 64), cut(userAgent, 512), success ? 1 : 0, cut(message, 512),
+                    cut(deviceCode, 64), cut(ip, 64), cut(userAgent, 512), success ? 1 : 0, cut(SensitiveMask.text(message), 512),
                     Timestamp.valueOf(LocalDateTime.now()));
         } catch (Exception e) {
             log.warn("登录日志落库失败: {}", e.getMessage());
@@ -40,8 +41,8 @@ public class AuditLogService {
             jdbcTemplate.update("INSERT INTO sys_oper_log (id,tenant_id,user_id,username,method,uri,query_string,ip,status,cost_ms,trace_id,success,error_msg,create_time) "
                             + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     IdWorker.getId(), tenantId, userId, cut(username, 64), cut(method, 8), cut(uri, 255),
-                    cut(query, 1024), cut(ip, 64), status, costMs, cut(traceId, 64), success ? 1 : 0,
-                    cut(errorMsg, 512), Timestamp.valueOf(LocalDateTime.now()));
+                    cut(SensitiveMask.text(query), 1024), cut(ip, 64), status, costMs, cut(traceId, 64), success ? 1 : 0,
+                    cut(SensitiveMask.text(errorMsg), 512), Timestamp.valueOf(LocalDateTime.now()));
         } catch (Exception e) {
             log.warn("操作日志落库失败: {}", e.getMessage());
         }

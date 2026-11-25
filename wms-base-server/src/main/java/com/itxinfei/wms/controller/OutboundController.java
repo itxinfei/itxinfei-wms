@@ -46,13 +46,15 @@ public class OutboundController extends BaseController {
     private final GoodsService goodsService;
     private final CodeFactory codeFactory;
     private final LocationLockService locationLockService;
+    private final OutboundTaskMirrorService mirrorService;
 
     public OutboundController(OutboundService outboundService, OutboundListService outboundListService,
                               PickingService pickingService, HandoverService handoverService,
                               StockService stockService, StockRecordService stockRecordService,
                               StockMapper stockMapper, WarehouseService warehouseService,
                               OwnerService ownerService, CarrierService carrierService, GoodsService goodsService,
-                              CodeFactory codeFactory, LocationLockService locationLockService) {
+                              CodeFactory codeFactory, LocationLockService locationLockService,
+                              OutboundTaskMirrorService mirrorService) {
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.pickingService = pickingService;
@@ -66,6 +68,7 @@ public class OutboundController extends BaseController {
         this.goodsService = goodsService;
         this.codeFactory = codeFactory;
         this.locationLockService = locationLockService;
+        this.mirrorService = mirrorService;
     }
 
     @Operation(summary = "分页查询出库单")
@@ -240,6 +243,7 @@ public class OutboundController extends BaseController {
             throw new BizException("出库单没有明细：" + outbound.getCode());
         }
         BigDecimal total = BigDecimal.ZERO;
+        List<OutboundTaskMirrorService.Allocation> allocations = new ArrayList<>();
         for (OutboundListEntity item : lists) {
             BigDecimal need = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
             if (need.compareTo(BigDecimal.ZERO) <= 0) {
@@ -283,6 +287,9 @@ public class OutboundController extends BaseController {
                     update.setStatus(2);
                     outboundListService.updateById(update);
                     firstChunk = false;
+                    allocations.add(new OutboundTaskMirrorService.Allocation(item.getId(), stock.getId(),
+                            stock.getLocationId(), stock.getLocationCode(), item.getGoodsId(),
+                            item.getGoodsCode(), item.getGoodsName(), stock.getBatchNo(), take));
                 } else {
                     OutboundListEntity split = new OutboundListEntity();
                     split.setMasterId(item.getMasterId());
@@ -296,6 +303,9 @@ public class OutboundController extends BaseController {
                     split.setStatus(2);
                     split.setRemark("库存分配拆分");
                     outboundListService.save(split);
+                    allocations.add(new OutboundTaskMirrorService.Allocation(split.getId(), stock.getId(),
+                            stock.getLocationId(), stock.getLocationCode(), item.getGoodsId(),
+                            item.getGoodsCode(), item.getGoodsName(), stock.getBatchNo(), take));
                 }
                 remaining = remaining.subtract(take);
                 total = total.add(take);
@@ -321,6 +331,7 @@ public class OutboundController extends BaseController {
         task.setDifferenceNum(BigDecimal.ZERO);
         task.setStatus(0);
         pickingService.save(task);
+        mirrorService.pickingList(task, outbound, allocations);
 
         OutboundEntity update = new OutboundEntity();
         update.setId(id);

@@ -32,17 +32,23 @@ public class CheckTaskController extends BaseController {
     private final IncreaseDecreaseService increaseDecreaseService;
     private final CodeFactory codeFactory;
     private final LocationLockService locationLockService;
+    private final CheckTaskMirrorService mirrorService;
+    private final IncreaseDecreaseMirrorService lossMirrorService;
 
     public CheckTaskController(CheckTaskService checkTaskService, CheckService checkService,
                                CheckListService checkListService,
                                IncreaseDecreaseService increaseDecreaseService,
-                               CodeFactory codeFactory, LocationLockService locationLockService) {
+                               CodeFactory codeFactory, LocationLockService locationLockService,
+                               CheckTaskMirrorService mirrorService,
+                               IncreaseDecreaseMirrorService lossMirrorService) {
         this.checkTaskService = checkTaskService;
         this.checkService = checkService;
         this.checkListService = checkListService;
         this.increaseDecreaseService = increaseDecreaseService;
         this.codeFactory = codeFactory;
         this.locationLockService = locationLockService;
+        this.mirrorService = mirrorService;
+        this.lossMirrorService = lossMirrorService;
     }
 
     @Operation(summary = "分页查询盘点任务")
@@ -179,6 +185,7 @@ public class CheckTaskController extends BaseController {
                 diffCount++;
             }
         }
+        mirrorService.mirror(id);
         CheckTaskEntity update = new CheckTaskEntity();
         update.setId(id);
         update.setStatus(2);
@@ -353,6 +360,7 @@ public class CheckTaskController extends BaseController {
             loss.setGoodsName(row.getGoodsName());
             loss.setRemark("盘点差异 " + (row.getDifferenceNum().compareTo(BigDecimal.ZERO) > 0 ? "盘盈" : "盘亏"));
             increaseDecreaseService.save(loss);
+            lossMirrorService.mirror(loss);
         }
         CheckTaskEntity taskUpdate = new CheckTaskEntity();
         taskUpdate.setId(id);

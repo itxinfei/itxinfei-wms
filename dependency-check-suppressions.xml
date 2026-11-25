@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!--
+      CVE-2025-15104 命中 CPE cpe:/a:validator:validator，属于 dependency-check 对
+      hibernate-validator 的 CPE 误匹配。官方已在 DependencyCheck issue #8249 中确认并
+      加入内置误报抑制；这里保留显式抑制，避免离线数据未更新时再次误报。
+    -->
+    <suppress>
+        <notes>False positive: dependency-check issue #8249, CPE cpe:/a:validator:validator does not identify Hibernate Validator.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.hibernate\.validator/hibernate-validator@.*$</packageUrl>
+        <cve>CVE-2025-15104</cve>
+    </suppress>
+</suppressions>
