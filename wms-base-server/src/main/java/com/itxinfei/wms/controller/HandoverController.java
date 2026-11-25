@@ -168,7 +168,7 @@ public class HandoverController extends BaseController {
             }
             BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
             BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
-            if (stockMapper.deduct(stock.getId(), qty) == 0) {
+            if (stockMapper.deduct(stock.getId(), stock.getLocationId(), qty) == 0) {
                 throw new BizException("库存不足，交接失败：" + item.getGoodsName());
             }
             StockRecordEntity record = new StockRecordEntity();

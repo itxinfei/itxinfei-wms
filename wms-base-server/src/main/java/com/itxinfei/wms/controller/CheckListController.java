@@ -27,13 +27,16 @@ public class CheckListController extends BaseController {
     private final CheckService checkService;
     private final StockService stockService;
     private final GoodsService goodsService;
+    private final LocationLockService locationLockService;
 
     public CheckListController(CheckListService checkListService, CheckService checkService,
-                               StockService stockService, GoodsService goodsService) {
+                               StockService stockService, GoodsService goodsService,
+                               LocationLockService locationLockService) {
         this.checkListService = checkListService;
         this.checkService = checkService;
         this.stockService = stockService;
         this.goodsService = goodsService;
+        this.locationLockService = locationLockService;
     }
 
     @Operation(summary = "分页查询盘点清单")
@@ -147,6 +150,7 @@ public class CheckListController extends BaseController {
             stockIds.add(Long.valueOf(String.valueOf(item)));
         }
         List<StockEntity> stocks = stockService.listByIds(stockIds);
+        List<StockEntity> newlyAdded = new ArrayList<>();
         int added = 0;
         for (StockEntity stock : stocks) {
             long exists = checkListService.lambdaQuery()
@@ -176,8 +180,10 @@ public class CheckListController extends BaseController {
             item.setDifferenceNum(BigDecimal.ZERO);
             item.setStatus(1);
             checkListService.save(item);
+            newlyAdded.add(stock);
             added++;
         }
+        locationLockService.lockForCheck(masterId, check.getCode(), newlyAdded);
         CheckEntity update = new CheckEntity();
         update.setId(masterId);
         update.setGoodsTotal(checkListService.lambdaQuery()

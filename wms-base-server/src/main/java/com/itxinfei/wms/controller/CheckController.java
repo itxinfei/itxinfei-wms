@@ -29,11 +29,13 @@ public class CheckController extends BaseController {
     private final AreaService areaService;
     private final OwnerService ownerService;
     private final com.itxinfei.wms.factory.CodeFactory codeFactory;
+    private final LocationLockService locationLockService;
 
     public CheckController(CheckService checkService, CheckListService checkListService,
                            CheckTaskService checkTaskService, WarehouseService warehouseService,
                            AreaService areaService, OwnerService ownerService,
-                           com.itxinfei.wms.factory.CodeFactory codeFactory) {
+                           com.itxinfei.wms.factory.CodeFactory codeFactory,
+                           LocationLockService locationLockService) {
         this.checkService = checkService;
         this.checkListService = checkListService;
         this.checkTaskService = checkTaskService;
@@ -41,6 +43,7 @@ public class CheckController extends BaseController {
         this.areaService = areaService;
         this.ownerService = ownerService;
         this.codeFactory = codeFactory;
+        this.locationLockService = locationLockService;
     }
 
     @Operation(summary = "分页查询盘点单")
@@ -134,12 +137,14 @@ public class CheckController extends BaseController {
         }
         checkListService.lambdaUpdate().eq(CheckListEntity::getMasterId, id).remove();
         checkTaskService.lambdaUpdate().eq(CheckTaskEntity::getMasterId, id).remove();
+        locationLockService.releaseForCheck(id);
         checkService.removeById(id);
         return success();
     }
 
     @Operation(summary = "取消盘点单")
     @PutMapping("/cancel")
+    @Transactional(rollbackFor = Exception.class)
     public R<Void> cancel(@RequestBody Map<String, Object> data) {
         Long id = Long.valueOf(String.valueOf(data.get("id")));
         CheckEntity check = checkService.getById(id);
@@ -151,6 +156,7 @@ public class CheckController extends BaseController {
         update.setStatus(6);
         update.setReason(data.get("reason") == null ? "手工取消" : String.valueOf(data.get("reason")));
         checkService.updateById(update);
+        locationLockService.releaseForCheck(id);
         return success();
     }
 

@@ -31,16 +31,18 @@ public class CheckTaskController extends BaseController {
     private final CheckListService checkListService;
     private final IncreaseDecreaseService increaseDecreaseService;
     private final CodeFactory codeFactory;
+    private final LocationLockService locationLockService;
 
     public CheckTaskController(CheckTaskService checkTaskService, CheckService checkService,
                                CheckListService checkListService,
                                IncreaseDecreaseService increaseDecreaseService,
-                               CodeFactory codeFactory) {
+                               CodeFactory codeFactory, LocationLockService locationLockService) {
         this.checkTaskService = checkTaskService;
         this.checkService = checkService;
         this.checkListService = checkListService;
         this.increaseDecreaseService = increaseDecreaseService;
         this.codeFactory = codeFactory;
+        this.locationLockService = locationLockService;
     }
 
     @Operation(summary = "分页查询盘点任务")
@@ -199,6 +201,9 @@ public class CheckTaskController extends BaseController {
                 checkUpdate.setId(check.getId());
                 checkUpdate.setStatus(target);
                 checkService.updateById(checkUpdate);
+                if (target == 5) {
+                    locationLockService.releaseForCheck(check.getId());
+                }
             }
         }
         return task.getCode();
@@ -344,6 +349,7 @@ public class CheckTaskController extends BaseController {
         checkUpdate.setId(task.getMasterId());
         checkUpdate.setStatus(5);
         checkService.updateById(checkUpdate);
+        locationLockService.releaseForCheck(task.getMasterId());
         return firstCode;
     }
 

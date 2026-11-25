@@ -45,13 +45,14 @@ public class OutboundController extends BaseController {
     private final CarrierService carrierService;
     private final GoodsService goodsService;
     private final CodeFactory codeFactory;
+    private final LocationLockService locationLockService;
 
     public OutboundController(OutboundService outboundService, OutboundListService outboundListService,
                               PickingService pickingService, HandoverService handoverService,
                               StockService stockService, StockRecordService stockRecordService,
                               StockMapper stockMapper, WarehouseService warehouseService,
                               OwnerService ownerService, CarrierService carrierService, GoodsService goodsService,
-                              CodeFactory codeFactory) {
+                              CodeFactory codeFactory, LocationLockService locationLockService) {
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.pickingService = pickingService;
@@ -64,6 +65,7 @@ public class OutboundController extends BaseController {
         this.carrierService = carrierService;
         this.goodsService = goodsService;
         this.codeFactory = codeFactory;
+        this.locationLockService = locationLockService;
     }
 
     @Operation(summary = "分页查询出库单")
@@ -266,7 +268,8 @@ public class OutboundController extends BaseController {
                     continue;
                 }
                 BigDecimal take = free.min(remaining);
-                if (stockMapper.freeze(stock.getId(), take) == 0) {
+                locationLockService.assertLocationWritable(stock.getLocationId(), "出库库存分配");
+                if (stockMapper.freeze(stock.getId(), stock.getLocationId(), take) == 0) {
                     // 并发下库存已被占用，换下一行继续分配
                     continue;
                 }
