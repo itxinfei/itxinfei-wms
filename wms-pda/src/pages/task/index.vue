@@ -332,8 +332,8 @@ async function submit() {
           produceDate: r._produceDate || undefined
         }))
       if (!submitRows.length) throw new Error('请至少填写一行实收或破损数量')
-      const bad = submitRows.find((r: any) => r.num == null || Number.isNaN(r.num) || r.num < 0)
-      if (bad) throw new Error('实收数量必须为 0 或正数')
+      const bad = submitRows.find((r: any) => !r.num || r.num <= 0)
+      if (bad) throw new Error('有破损时也必须填写实收数量，整行破损暂不支持')
       extra.complete = complete.value
     } else if (type.value === 'grounding') {
       if (!locationCode.value) throw new Error('请扫描目标库位')
