@@ -384,7 +384,8 @@ public class PdaController extends BaseController {
         map.put("startTime", startTime);
         map.put("warehouseId", warehouseId);
         map.put("createTime", createTime);
-        map.put("waitMinutes", createTime == null ? 0 : Math.max(0, java.time.Duration.between(createTime, LocalDateTime.now()).toMinutes()));
+        map.put("waitMinutes", createTime == null ? 0
+                : (int) Math.max(0, java.time.Duration.between(createTime, LocalDateTime.now()).toMinutes()));
         return map;
     }
 
