@@ -1,0 +1,26 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/index",
+      "style": { "navigationBarTitleText": "登录/设备绑定" }
+    },
+    {
+      "path": "pages/tasks/index",
+      "style": { "navigationBarTitleText": "待办任务", "enablePullDownRefresh": true }
+    },
+    {
+      "path": "pages/task/index",
+      "style": { "navigationBarTitleText": "作业" }
+    },
+    {
+      "path": "pages/settings/index",
+      "style": { "navigationBarTitleText": "设置" }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "心飞 WMS",
+    "navigationBarBackgroundColor": "#1f4f8f",
+    "backgroundColor": "#f3f6fa"
+  }
+}
