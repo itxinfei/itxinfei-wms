@@ -49,3 +49,11 @@ backend-vm-err.log
 ### MQTT 客户端本地持久化 ###
 wms-iot-server-*/
 
+
+### 前端依赖与本地日志（不入库） ###
+node_modules/
+*.log
+*.err
+*.out
+.env
+.env.local
