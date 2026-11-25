@@ -65,6 +65,22 @@ public class ReceiptListEntity extends BaseEntity {
     @TableField("expire_date")
     private LocalDate expireDate;
 
+    @Schema(description = "作业库区ID（按库区拆收货任务）")
+    @TableField("area_id")
+    private Long areaId;
+
+    @Schema(description = "货主ID（按货主拆收货任务）")
+    @TableField("owner_id")
+    private Long ownerId;
+
+    @Schema(description = "作业组（按作业组拆收货任务）")
+    @TableField("work_group")
+    private String workGroup;
+
+    @Schema(description = "所属收货任务ID")
+    @TableField("receiving_id")
+    private Long receivingId;
+
     @Schema(description = "条码（PDA 展示，不落库）")
     @TableField(exist = false)
     private String barCode;

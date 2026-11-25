@@ -1,7 +1,7 @@
 function defaultBase(): string {
-  let base = 'http://localhost:8773'
+  // 统一默认指向局域网 WMS 服务，手持机与 H5 壳都不能访问 loopback；现场可在登录页改成实际地址。
+  let base = 'http://192.168.20.88:8773'
   // #ifdef APP-PLUS
-  // 手持机不能访问 loopback，默认指向局域网 WMS 服务；现场可在登录页改成实际地址。
   base = 'http://192.168.20.88:8773'
   // #endif
   return base

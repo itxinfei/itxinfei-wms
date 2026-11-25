@@ -38,6 +38,14 @@ public class ReceivingEntity extends BaseEntity {
     @TableField("area_id")
     private Long areaId;
 
+    @Schema(description = "货主ID")
+    @TableField("owner_id")
+    private Long ownerId;
+
+    @Schema(description = "作业组")
+    @TableField("work_group")
+    private String workGroup;
+
     @Schema(description = "作业员ID")
     @TableField("operator_id")
     private Long operatorId;

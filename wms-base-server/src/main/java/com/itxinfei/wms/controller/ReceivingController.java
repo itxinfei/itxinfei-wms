@@ -166,6 +166,9 @@ public class ReceivingController extends BaseController {
         if (detail == null || !detail.getMasterId().equals(task.getReceiptId())) {
             throw new BizException("明细行不属于该收货任务");
         }
+        if (detail.getReceivingId() != null && !detail.getReceivingId().equals(receivingId)) {
+            throw new BizException("明细行已拆分到其他收货任务");
+        }
         int received = detail.getReceivedNum() == null ? 0 : detail.getReceivedNum();
         int plan = detail.getPlanNum() == null ? 0 : detail.getPlanNum();
         if (received + num + damaged > plan) {
@@ -221,9 +224,12 @@ public class ReceivingController extends BaseController {
         if (receipt == null) {
             throw new BizException("入库单不存在");
         }
-        List<ReceiptListEntity> details = receiptListService.lambdaQuery()
-                .eq(ReceiptListEntity::getMasterId, receipt.getId())
+        List<ReceiptListEntity> taskDetails = receiptListService.lambdaQuery()
+                .eq(ReceiptListEntity::getReceivingId, id)
                 .list();
+        List<ReceiptListEntity> details = taskDetails.isEmpty()
+                ? receiptListService.lambdaQuery().eq(ReceiptListEntity::getMasterId, receipt.getId()).list()
+                : taskDetails;
         int seq = 0;
         for (ReceiptListEntity detail : details) {
             int receivedNum = detail.getReceivedNum() == null ? 0 : detail.getReceivedNum();
@@ -234,7 +240,7 @@ public class ReceivingController extends BaseController {
                     detail.getBatchNo(), detail.getProduceDate(), detail.getExpireDate());
             mirrorService.receivingList(task, receipt, detail);
             GroundingEntity grounding = new GroundingEntity();
-            grounding.setCode(receipt.getCode() + "-G" + (++seq));
+            grounding.setCode(task.getCode() + "-G" + (++seq));
             grounding.setReceiptId(receipt.getId());
             grounding.setReceivingId(id);
             grounding.setListId(detail.getId());
@@ -257,10 +263,17 @@ public class ReceivingController extends BaseController {
         taskUpdate.setEndTime(LocalDateTime.now());
         receivingService.updateById(taskUpdate);
 
-        ReceiptEntity receiptUpdate = new ReceiptEntity();
-        receiptUpdate.setId(receipt.getId());
-        receiptUpdate.setStatus(4);
-        receiptService.updateById(receiptUpdate);
+        long pending = receivingService.lambdaQuery()
+                .eq(ReceivingEntity::getReceiptId, receipt.getId())
+                .ne(ReceivingEntity::getStatus, 2)
+                .ne(ReceivingEntity::getStatus, 3)
+                .count();
+        if (pending == 0) {
+            ReceiptEntity receiptUpdate = new ReceiptEntity();
+            receiptUpdate.setId(receipt.getId());
+            receiptUpdate.setStatus(4);
+            receiptService.updateById(receiptUpdate);
+        }
         mirrorService.log(receipt.getId(), id, "RECEIVING", "COMPLETE", 2,
                 task.getOperatorId(), task.getOperatorName(), "收货完成，生成上架任务 " + seq + " 条");
         return success();

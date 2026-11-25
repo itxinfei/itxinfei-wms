@@ -175,14 +175,53 @@ public class ReceiptController extends BaseController {
                 .ne(ReceivingEntity::getStatus, 3)
                 .count();
         if (active == 0) {
-            ReceivingEntity task = new ReceivingEntity();
-            task.setCode(receipt.getCode() + "-R1");
-            task.setReceiptId(id);
-            task.setWarehouseId(receipt.getWarehouseId());
-            task.setPlanNum(receipt.getPlanNum());
-            task.setReceivedNum(0);
-            task.setStatus(0);
-            receivingService.save(task);
+            List<ReceiptListEntity> details = receiptListService.lambdaQuery()
+                    .eq(ReceiptListEntity::getMasterId, id)
+                    .list();
+            if (details.isEmpty()) {
+                ReceivingEntity task = new ReceivingEntity();
+                task.setCode(receipt.getCode() + "-R1");
+                task.setReceiptId(id);
+                task.setWarehouseId(receipt.getWarehouseId());
+                task.setOwnerId(receipt.getOwnerId());
+                task.setPlanNum(receipt.getPlanNum());
+                task.setReceivedNum(0);
+                task.setStatus(0);
+                receivingService.save(task);
+            } else {
+                // 按库区 + 货主 + 作业组拆分收货任务；未指定时归入同一默认任务。
+                Map<String, List<ReceiptListEntity>> groups = new LinkedHashMap<>();
+                for (ReceiptListEntity detail : details) {
+                    Long areaId = detail.getAreaId();
+                    Long ownerId = detail.getOwnerId() == null ? receipt.getOwnerId() : detail.getOwnerId();
+                    String workGroup = detail.getWorkGroup() == null ? "" : detail.getWorkGroup().trim();
+                    String key = (areaId == null ? "" : areaId) + "|" + (ownerId == null ? "" : ownerId) + "|" + workGroup;
+                    groups.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(detail);
+                }
+                int seq = 0;
+                for (Map.Entry<String, List<ReceiptListEntity>> group : groups.entrySet()) {
+                    List<ReceiptListEntity> rows = group.getValue();
+                    ReceiptListEntity first = rows.get(0);
+                    int planNum = rows.stream()
+                            .mapToInt(row -> row.getPlanNum() == null ? 0 : row.getPlanNum())
+                            .sum();
+                    ReceivingEntity task = new ReceivingEntity();
+                    task.setCode(receipt.getCode() + "-R" + (++seq));
+                    task.setReceiptId(id);
+                    task.setWarehouseId(receipt.getWarehouseId());
+                    task.setAreaId(first.getAreaId());
+                    task.setOwnerId(first.getOwnerId() == null ? receipt.getOwnerId() : first.getOwnerId());
+                    task.setWorkGroup(first.getWorkGroup());
+                    task.setPlanNum(planNum);
+                    task.setReceivedNum(0);
+                    task.setStatus(0);
+                    receivingService.save(task);
+                    receiptListService.lambdaUpdate()
+                            .in(ReceiptListEntity::getId, rows.stream().map(ReceiptListEntity::getId).toList())
+                            .set(ReceiptListEntity::getReceivingId, task.getId())
+                            .update();
+                }
+            }
         }
         ReceiptEntity update = new ReceiptEntity();
         update.setId(id);
