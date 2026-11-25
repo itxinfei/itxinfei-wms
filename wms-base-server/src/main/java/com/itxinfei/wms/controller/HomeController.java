@@ -32,12 +32,13 @@ public class HomeController extends BaseController {
     private final AreaService areaService;
     private final OutboundService outboundService;
     private final ReceiptService receiptService;
+    private final IncreaseDecreaseService increaseDecreaseService;
 
     public HomeController(ReceivingService receivingService, GroundingService groundingService,
                           PickingService pickingService, HandoverService handoverService,
                           StockService stockService, LocationService locationService,
                           AreaService areaService, OutboundService outboundService,
-                          ReceiptService receiptService) {
+                          ReceiptService receiptService, IncreaseDecreaseService increaseDecreaseService) {
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.pickingService = pickingService;
@@ -47,6 +48,7 @@ public class HomeController extends BaseController {
         this.areaService = areaService;
         this.outboundService = outboundService;
         this.receiptService = receiptService;
+        this.increaseDecreaseService = increaseDecreaseService;
     }
 
     @Operation(summary = "待办统计")
@@ -57,7 +59,8 @@ public class HomeController extends BaseController {
         result.put("grounding", countGrounding());
         result.put("picking", countPicking());
         result.put("handover", countHandover());
-        result.put("increaseDecrease", 0);
+        result.put("increaseDecrease", increaseDecreaseService.lambdaQuery()
+                .eq(IncreaseDecreaseEntity::getStatus, 1).count());
         return success(result);
     }
 
@@ -110,19 +113,28 @@ public class HomeController extends BaseController {
                 .ge(OutboundEntity::getCreateTime, today.atStartOfDay())
                 .count();
         long received = 0;
-        long shipped = 0;
-        for (ReceivingEntity task : receivingService.list()) {
+        for (ReceivingEntity task : receivingService.lambdaQuery()
+                .ge(ReceivingEntity::getCreateTime, today.atStartOfDay()).list()) {
             received += task.getReceivedNum() == null ? 0 : task.getReceivedNum();
         }
-        for (OutboundEntity outbound : outboundService.lambdaQuery().eq(OutboundEntity::getStatus, 6).list()) {
+        long shipped = 0;
+        for (OutboundEntity outbound : outboundService.lambdaQuery()
+                .eq(OutboundEntity::getStatus, 6)
+                .ge(OutboundEntity::getCreateTime, today.atStartOfDay()).list()) {
             shipped += outbound.getGoodsNum() == null ? 0 : outbound.getGoodsNum();
+        }
+        BigDecimal checkDiff = BigDecimal.ZERO;
+        for (IncreaseDecreaseEntity item : increaseDecreaseService.lambdaQuery()
+                .eq(IncreaseDecreaseEntity::getStatus, 2)
+                .ge(IncreaseDecreaseEntity::getCreateTime, today.atStartOfDay()).list()) {
+            checkDiff = checkDiff.add(item.getIdNum() == null ? BigDecimal.ZERO : item.getIdNum());
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("inbound", inboundTasks);
         result.put("outbound", outboundTasks);
         result.put("receivedNum", received);
         result.put("shippedNum", shipped);
-        result.put("checkDiff", 0);
+        result.put("checkDiff", checkDiff);
         return success(result);
     }
 

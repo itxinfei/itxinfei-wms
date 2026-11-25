@@ -115,6 +115,13 @@ public class CheckListController extends BaseController {
         return success();
     }
 
+    @Operation(summary = "按盘点单查询清单")
+    @GetMapping("/masterId")
+    public R<List<CheckListEntity>> getByMaster(@RequestParam Long masterId) {
+        return success(checkListService.lambdaQuery()
+                .eq(CheckListEntity::getMasterId, masterId).list());
+    }
+
     @Operation(summary = "按盘点单删除清单")
     @DeleteMapping("/masterId")
     public R<Void> deleteByMaster(@RequestParam Long masterId) {

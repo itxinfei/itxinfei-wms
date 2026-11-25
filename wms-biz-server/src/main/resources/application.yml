@@ -55,7 +55,43 @@ security:
   captcha-enabled: false
   dev-init: false
 
+ai:
+  enabled: ${AI_ENABLED:false}
+  provider: ${AI_PROVIDER:ark}
+  base-url: ${AI_BASE_URL:https://ark.cn-beijing.volces.com/api/v3}
+  api-key: ${AI_API_KEY:}
+  model: ${AI_MODEL:}
+  temperature: 0.2
+  timeout-seconds: 60
+  max-concurrency: 5
+
+iot:
+  mqtt-enabled: ${IOT_MQTT_ENABLED:false}
+  broker-url: ${IOT_MQTT_BROKER:tcp://192.168.20.88:1883}
+  username: ${IOT_MQTT_USERNAME:}
+  password: ${IOT_MQTT_PASSWORD:}
+  client-id: wms-iot-server
+  influx-url: ${IOT_INFLUX_URL:http://192.168.20.88:8181}
+  influx-db: wms_iot
+  heartbeat-seconds: 30
+  offline-multiplier: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+info:
+  env:
+    enabled: true
+
 logging:
   level:
     root: info
     com.itxinfei.wms: debug
+  pattern:
+    level: "%5p [%X{traceId:-}]"

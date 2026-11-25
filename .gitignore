@@ -45,3 +45,7 @@ backend-vm.log
 backend-vm.err
 
 backend-vm-err.log
+
+### MQTT 客户端本地持久化 ###
+wms-iot-server-*/
+

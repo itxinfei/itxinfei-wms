@@ -241,27 +241,64 @@ public class OutboundController extends BaseController {
             if (need.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
+            // 按创建时间（近似先进先出）逐行取库存，单条明细可拆到多个库位/批次
             List<StockEntity> stocks = stockService.lambdaQuery()
                     .eq(StockEntity::getWarehouseId, outbound.getWarehouseId())
                     .eq(StockEntity::getOwnerId, outbound.getOwnerId())
                     .eq(StockEntity::getGoodsId, item.getGoodsId())
                     .eq(StockEntity::getStatus, 1)
-                    .apply("free >= {0}", need)
+                    .gt(StockEntity::getFree, BigDecimal.ZERO)
                     .orderByAsc(StockEntity::getCreateTime)
                     .list();
             if (stocks.isEmpty()) {
                 throw new BizException(5002, "库存不足：" + item.getGoodsName() + " 需要 " + need.stripTrailingZeros().toPlainString());
             }
-            StockEntity stock = stocks.get(0);
-            if (stockMapper.freeze(stock.getId(), need) == 0) {
-                throw new BizException(5002, "库存不足或已被占用：" + item.getGoodsName());
+            BigDecimal remaining = need;
+            boolean firstChunk = true;
+            for (StockEntity stock : stocks) {
+                if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+                    break;
+                }
+                BigDecimal free = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
+                if (free.compareTo(BigDecimal.ZERO) <= 0) {
+                    continue;
+                }
+                BigDecimal take = free.min(remaining);
+                if (stockMapper.freeze(stock.getId(), take) == 0) {
+                    // 并发下库存已被占用，换下一行继续分配
+                    continue;
+                }
+                if (firstChunk) {
+                    OutboundListEntity update = new OutboundListEntity();
+                    update.setId(item.getId());
+                    update.setStockId(stock.getId());
+                    update.setOutboundNum(take);
+                    update.setPickingNum(BigDecimal.ZERO);
+                    update.setDifferenceNum(BigDecimal.ZERO);
+                    update.setStatus(2);
+                    outboundListService.updateById(update);
+                    firstChunk = false;
+                } else {
+                    OutboundListEntity split = new OutboundListEntity();
+                    split.setMasterId(item.getMasterId());
+                    split.setGoodsId(item.getGoodsId());
+                    split.setGoodsCode(item.getGoodsCode());
+                    split.setGoodsName(item.getGoodsName());
+                    split.setOutboundNum(take);
+                    split.setPickingNum(BigDecimal.ZERO);
+                    split.setDifferenceNum(BigDecimal.ZERO);
+                    split.setStockId(stock.getId());
+                    split.setStatus(2);
+                    split.setRemark("库存分配拆分");
+                    outboundListService.save(split);
+                }
+                remaining = remaining.subtract(take);
+                total = total.add(take);
             }
-            OutboundListEntity update = new OutboundListEntity();
-            update.setId(item.getId());
-            update.setStockId(stock.getId());
-            update.setStatus(2);
-            outboundListService.updateById(update);
-            total = total.add(need);
+            if (remaining.compareTo(BigDecimal.ZERO) > 0) {
+                throw new BizException(5002, "库存不足：" + item.getGoodsName()
+                        + " 缺口 " + remaining.stripTrailingZeros().toPlainString());
+            }
         }
         if (total.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BizException("出库单没有可拣货数量：" + outbound.getCode());

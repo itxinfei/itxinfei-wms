@@ -51,4 +51,12 @@ public class SysTenantEntity extends BaseEntity {
     @Schema(description = "最大仓库数")
     @TableField("max_warehouse")
     private Integer maxWarehouse;
+
+    @Schema(description = "AI 租户日配额")
+    @TableField("ai_daily_quota")
+    private Integer aiDailyQuota;
+
+    @Schema(description = "AI 用户日配额")
+    @TableField("ai_user_daily_quota")
+    private Integer aiUserDailyQuota;
 }

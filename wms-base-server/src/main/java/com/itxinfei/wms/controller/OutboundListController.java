@@ -146,6 +146,13 @@ public class OutboundListController extends BaseController {
         return success();
     }
 
+    @Operation(summary = "查询主单下的出库明细")
+    @GetMapping("/masterId")
+    public R<List<OutboundListEntity>> getByMaster(@RequestParam Long masterId) {
+        return success(outboundListService.lambdaQuery()
+                .eq(OutboundListEntity::getMasterId, masterId).list());
+    }
+
     @Operation(summary = "按主单删除明细")
     @DeleteMapping("/masterId")
     public R<Void> deleteByMaster(@RequestParam Long masterId) {

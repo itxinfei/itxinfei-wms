@@ -25,7 +25,14 @@ public enum ErrorCode {
     LOGIN_FAILED(6003, "用户名或密码错误"),
     NO_PERMISSION(6004, "无权访问该功能"),
     TENANT_DISABLED(6005, "租户已停用"),
-    DEVICE_NOT_AUTH(6006, "设备未授权");
+    DEVICE_NOT_AUTH(6006, "设备未授权"),
+
+    AI_DISABLED(7001, "AI 未启用"),
+    AI_QUOTA_EXCEEDED(7002, "AI 配额已用完"),
+    AI_RATE_LIMITED(7003, "请求过于频繁，请稍后再试"),
+    AI_UPSTREAM_ERROR(7004, "AI 服务暂不可用"),
+
+    IOT_DISABLED(8001, "IOT 接入未启用");
 
     private final int code;
     private final String message;

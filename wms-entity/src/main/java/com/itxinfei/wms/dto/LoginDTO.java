@@ -25,6 +25,9 @@ public class LoginDTO {
     @Schema(description = "终端类型：pc / pda")
     private String loginType;
 
+    @Schema(description = "PDA 设备编码（loginType=pda 必填）")
+    private String deviceCode;
+
     @Schema(description = "验证码")
     private String captchaCode;
 

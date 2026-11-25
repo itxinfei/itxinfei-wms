@@ -1,0 +1,170 @@
+package com.itxinfei.wms.iot;
+
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
+import com.itxinfei.wms.config.IotProperties;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * InfluxDB 3 Core HTTP 适配：line protocol 写入 + SQL 查询。
+ * 开发环境 3.12.1 无认证，生产可加 token 环境变量。
+ */
+@Slf4j
+@Service
+public class InfluxService {
+
+    private final IotProperties properties;
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(3)).build();
+
+    public InfluxService(IotProperties properties) {
+        this.properties = properties;
+    }
+
+    public void writeMetric(Long tenantId, Long deviceId, String deviceType, String metric, double value, long seq, long timestampMs) {
+        String line = "device_metric,tenant_id=" + tenantId
+                + ",device_id=" + deviceId
+                + ",device_type=" + escapeTag(deviceType == null ? "OTHER" : deviceType)
+                + ",metric=" + escapeTag(metric)
+                + " value=" + value + ",seq=" + seq + "i " + timestampMs;
+        String url = properties.getInfluxUrl() + "/api/v3/write_lp?db="
+                + URLEncoder.encode(properties.getInfluxDb(), StandardCharsets.UTF_8) + "&precision=millisecond";
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(5))
+                    .header("Content-Type", "text/plain")
+                    .POST(HttpRequest.BodyPublishers.ofString(line))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 300) {
+                log.warn("Influx 写入失败 status={} body={}", response.statusCode(), response.body());
+            }
+        } catch (Exception e) {
+            log.warn("Influx 写入异常: {}", e.getMessage());
+        }
+    }
+
+    public boolean ping() {
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(properties.getInfluxUrl() + "/health"))
+                    .timeout(Duration.ofSeconds(3))
+                    .GET()
+                    .build();
+            return httpClient.send(request, HttpResponse.BodyHandlers.ofString()).statusCode() < 300;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public List<Map<String, Object>> queryMetric(Long deviceId, String metric, String range, int maxPoints) {
+        String sql = "SELECT time, metric, value FROM device_metric WHERE device_id = " + deviceId
+                + (metric == null || metric.isBlank() ? "" : " AND metric = '" + metric.replace("'", "") + "'")
+                + " AND time >= now() - interval '" + safeRange(range) + "' ORDER BY time";
+        String body = JSONUtil.createObj().set("db", properties.getInfluxDb()).set("q", sql).set("format", "json").toString();
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(properties.getInfluxUrl() + "/api/v3/query_sql"))
+                    .timeout(Duration.ofSeconds(8))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 300) {
+                log.warn("Influx 查询失败 status={} body={}", response.statusCode(), response.body());
+                return List.of();
+            }
+            JSONArray array = JSONUtil.parseArray(response.body());
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (Object item : array) {
+                JSONObject object = (JSONObject) item;
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("time", object.getStr("time"));
+                row.put("metric", object.getStr("metric"));
+                row.put("value", object.getDouble("value"));
+                rows.add(row);
+            }
+            return downsample(rows, maxPoints);
+        } catch (Exception e) {
+            log.warn("Influx 查询异常: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    public long countMetric(String range) {
+        String sql = "SELECT count(*) AS cnt FROM device_metric WHERE time >= now() - interval '" + safeRange(range) + "'";
+        String body = JSONUtil.createObj().set("db", properties.getInfluxDb()).set("q", sql).set("format", "json").toString();
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(properties.getInfluxUrl() + "/api/v3/query_sql"))
+                    .timeout(Duration.ofSeconds(8))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 300) {
+                return 0;
+            }
+            JSONArray array = JSONUtil.parseArray(response.body());
+            if (array.isEmpty()) {
+                return 0;
+            }
+            return ((JSONObject) array.get(0)).getLong("cnt", 0L);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private List<Map<String, Object>> downsample(List<Map<String, Object>> rows, int maxPoints) {
+        if (rows.size() <= maxPoints || maxPoints <= 0) {
+            return rows;
+        }
+        int step = (int) Math.ceil((double) rows.size() / maxPoints);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i += step) {
+            double sum = 0;
+            int count = 0;
+            Map<String, Object> last = rows.get(i);
+            for (int j = i; j < Math.min(i + step, rows.size()); j++) {
+                Object value = rows.get(j).get("value");
+                if (value instanceof Number number) {
+                    sum += number.doubleValue();
+                    count++;
+                }
+                last = rows.get(j);
+            }
+            Map<String, Object> point = new LinkedHashMap<>(last);
+            if (count > 0) {
+                point.put("value", Math.round(sum / count * 1000) / 1000.0);
+            }
+            result.add(point);
+        }
+        return result;
+    }
+
+    private String safeRange(String range) {
+        if (range == null || range.isBlank()) {
+            return "24 hours";
+        }
+        String normalized = range.trim().toLowerCase();
+        if (normalized.matches("^[0-9]{1,3} (hour|hours|day|days|minute|minutes)$")) {
+            return normalized;
+        }
+        return "24 hours";
+    }
+
+    private String escapeTag(String value) {
+        return value == null ? "" : value.replace(" ", "\\ ").replace(",", "\\,").replace("=", "\\=");
+    }
+}

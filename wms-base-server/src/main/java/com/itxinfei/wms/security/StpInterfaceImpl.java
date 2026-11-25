@@ -1,12 +1,15 @@
 package com.itxinfei.wms.security;
 
 import cn.dev33.satoken.stp.StpInterface;
+import cn.hutool.json.JSONUtil;
 import com.itxinfei.wms.dao.SysRolePermissionMapper;
 import com.itxinfei.wms.dao.SysUserMapper;
 import com.itxinfei.wms.entity.SysUserEntity;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -18,10 +21,13 @@ public class StpInterfaceImpl implements StpInterface {
 
     private final SysUserMapper userMapper;
     private final SysRolePermissionMapper rolePermissionMapper;
+    private final StringRedisTemplate redisTemplate;
 
-    public StpInterfaceImpl(SysUserMapper userMapper, SysRolePermissionMapper rolePermissionMapper) {
+    public StpInterfaceImpl(SysUserMapper userMapper, SysRolePermissionMapper rolePermissionMapper,
+                            StringRedisTemplate redisTemplate) {
         this.userMapper = userMapper;
         this.rolePermissionMapper = rolePermissionMapper;
+        this.redisTemplate = redisTemplate;
     }
 
     @Override
@@ -30,10 +36,24 @@ public class StpInterfaceImpl implements StpInterface {
         if (user == null || user.getRoleCode() == null || user.getRoleCode().isBlank()) {
             return List.of();
         }
+        String cacheKey = "perm:" + user.getTenantId() + ":" + loginId;
+        try {
+            String cached = redisTemplate.opsForValue().get(cacheKey);
+            if (cached != null) {
+                return JSONUtil.toList(cached, String.class);
+            }
+        } catch (Exception ignored) {
+            // Redis 不可用时直接查库
+        }
         try {
             List<String> permissions = rolePermissionMapper.selectPermissions(user.getRoleCode());
             if (permissions == null || permissions.isEmpty()) {
-                return "ADMIN".equals(user.getRoleCode()) ? List.of("*") : List.of();
+                permissions = "ADMIN".equals(user.getRoleCode()) ? List.of("*") : List.of();
+            }
+            try {
+                redisTemplate.opsForValue().set(cacheKey, JSONUtil.toJsonStr(permissions), Duration.ofMinutes(30));
+            } catch (Exception ignored) {
+                // 缓存失败不影响鉴权
             }
             return permissions;
         } catch (Exception e) {

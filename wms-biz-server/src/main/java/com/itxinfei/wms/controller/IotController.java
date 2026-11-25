@@ -1,0 +1,300 @@
+package com.itxinfei.wms.controller;
+
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.tenant.TenantContext;
+import com.itxinfei.wms.config.IotProperties;
+import com.itxinfei.wms.entity.AlarmRecordEntity;
+import com.itxinfei.wms.entity.AlarmRuleEntity;
+import com.itxinfei.wms.entity.DeviceEntity;
+import com.itxinfei.wms.iot.InfluxService;
+import com.itxinfei.wms.iot.IotIngestService;
+import com.itxinfei.wms.service.AlarmRecordService;
+import com.itxinfei.wms.service.AlarmRuleService;
+import com.itxinfei.wms.service.DeviceBizService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.*;
+
+@Slf4j
+@RestController
+@RequestMapping("/iot")
+@Tag(name = "IOT 物联网")
+public class IotController extends BaseController {
+
+    private final DeviceBizService deviceService;
+    private final AlarmRuleService ruleService;
+    private final AlarmRecordService recordService;
+    private final InfluxService influxService;
+    private final IotIngestService ingestService;
+    private final IotProperties properties;
+
+    public IotController(DeviceBizService deviceService,
+                         AlarmRuleService ruleService,
+                         AlarmRecordService recordService,
+                         InfluxService influxService,
+                         IotIngestService ingestService,
+                         IotProperties properties) {
+        this.deviceService = deviceService;
+        this.ruleService = ruleService;
+        this.recordService = recordService;
+        this.influxService = influxService;
+        this.ingestService = ingestService;
+        this.properties = properties;
+    }
+
+    @Operation(summary = "设备分页")
+    @GetMapping("/device/page")
+    public R<Page<DeviceEntity>> devicePage(@RequestParam Map<String, Object> data) {
+        Page<DeviceEntity> page = getPage();
+        IPage<DeviceEntity> result = deviceService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "设备详情")
+    @GetMapping("/device/{id}")
+    public R<DeviceEntity> device(@PathVariable Long id) {
+        return success(deviceService.getById(id));
+    }
+
+    @Operation(summary = "新增设备")
+    @PostMapping("/device")
+    public R<DeviceEntity> addDevice(@RequestBody DeviceEntity data) {
+        if (data.getDeviceCode() == null || data.getDeviceCode().isBlank()) {
+            throw new BizException("设备编码不能为空");
+        }
+        if (deviceService.lambdaQuery().eq(DeviceEntity::getDeviceCode, data.getDeviceCode()).count() > 0) {
+            throw new BizException("设备编码已存在");
+        }
+        if (data.getDeviceType() == null || data.getDeviceType().isBlank()) {
+            data.setDeviceType("OTHER");
+        }
+        if (data.getProtocol() == null || data.getProtocol().isBlank()) {
+            data.setProtocol("MQTT");
+        }
+        if (data.getSecret() == null || data.getSecret().isBlank()) {
+            data.setSecret(UUID.randomUUID().toString().replace("-", ""));
+        }
+        data.setStatus(data.getStatus() == null ? 0 : data.getStatus());
+        deviceService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改设备")
+    @PutMapping("/device")
+    public R<Void> updateDevice(@RequestBody DeviceEntity data) {
+        deviceService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除设备")
+    @DeleteMapping("/device")
+    public R<Void> deleteDevice(@RequestParam Long id) {
+        deviceService.removeById(id);
+        return success();
+    }
+
+    @Operation(summary = "设备指标曲线")
+    @GetMapping("/device/{id}/metrics")
+    public R<List<Map<String, Object>>> metrics(@PathVariable Long id,
+                                                @RequestParam(required = false) String metric,
+                                                @RequestParam(required = false, defaultValue = "24 hours") String range,
+                                                @RequestParam(required = false) Integer step) {
+        DeviceEntity device = deviceService.getById(id);
+        if (device == null) {
+            throw new BizException("设备不存在");
+        }
+        return success(influxService.queryMetric(id, metric, range, step == null ? 300 : Math.min(step, 500)));
+    }
+
+    @Operation(summary = "设备当前状态")
+    @GetMapping("/device/{id}/status")
+    public R<Map<String, Object>> deviceStatus(@PathVariable Long id) {
+        DeviceEntity device = deviceService.getById(id);
+        if (device == null) {
+            throw new BizException("设备不存在");
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("id", device.getId());
+        result.put("deviceCode", device.getDeviceCode());
+        result.put("status", device.getStatus());
+        result.put("lastHeartbeat", device.getLastHeartbeat());
+        result.put("firmware", device.getFirmware());
+        return success(result);
+    }
+
+    @Operation(summary = "设备下线/报修等状态变更")
+    @PutMapping("/device/status")
+    public R<Void> updateDeviceStatus(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        Integer status = Integer.valueOf(String.valueOf(data.get("status")));
+        DeviceEntity update = new DeviceEntity();
+        update.setId(id);
+        update.setStatus(status);
+        deviceService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "报警规则分页")
+    @GetMapping("/alarm/rule/page")
+    public R<Page<AlarmRuleEntity>> rulePage(@RequestParam Map<String, Object> data) {
+        Page<AlarmRuleEntity> page = getPage();
+        IPage<AlarmRuleEntity> result = ruleService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "报警规则列表")
+    @GetMapping("/alarm/rule")
+    public R<List<AlarmRuleEntity>> ruleList(@RequestParam Map<String, Object> data) {
+        return success(ruleService.list(data));
+    }
+
+    @Operation(summary = "新增报警规则")
+    @PostMapping("/alarm/rule")
+    public R<AlarmRuleEntity> addRule(@RequestBody AlarmRuleEntity data) {
+        if (data.getEnabled() == null) {
+            data.setEnabled(1);
+        }
+        if (data.getNotifyChannels() == null) {
+            data.setNotifyChannels("station");
+        }
+        ruleService.save(data);
+        return success(data);
+    }
+
+    @Operation(summary = "修改报警规则")
+    @PutMapping("/alarm/rule")
+    public R<Void> updateRule(@RequestBody AlarmRuleEntity data) {
+        ruleService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除报警规则")
+    @DeleteMapping("/alarm/rule")
+    public R<Void> deleteRule(@RequestParam Long id) {
+        ruleService.removeById(id);
+        return success();
+    }
+
+    @Operation(summary = "报警记录分页")
+    @GetMapping("/alarm/page")
+    public R<Page<AlarmRecordEntity>> alarmPage(@RequestParam Map<String, Object> data) {
+        Page<AlarmRecordEntity> page = getPage();
+        IPage<AlarmRecordEntity> result = recordService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "确认报警")
+    @RequestMapping(value = "/alarm/ack", method = {RequestMethod.POST, RequestMethod.PUT})
+    public R<Void> ackAlarm(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        AlarmRecordEntity record = requireAlarm(id);
+        if (!"TRIGGERED".equals(record.getStatus())) {
+            throw new BizException("当前报警状态不能确认");
+        }
+        AlarmRecordEntity update = new AlarmRecordEntity();
+        update.setId(id);
+        update.setStatus("ACKED");
+        update.setAckUser(StpUtil.getLoginIdAsLong());
+        update.setAckName(StpUtil.getSession().getString("username"));
+        update.setAckTime(LocalDateTime.now());
+        recordService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "关闭报警（误报需填原因）")
+    @RequestMapping(value = "/alarm/close", method = {RequestMethod.POST, RequestMethod.PUT})
+    public R<Void> closeAlarm(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        AlarmRecordEntity record = requireAlarm(id);
+        if ("CLOSED".equals(record.getStatus())) {
+            return success();
+        }
+        String reason = data.get("reason") == null ? null : String.valueOf(data.get("reason"));
+        if (reason == null || reason.isBlank()) {
+            throw new BizException("关闭报警必须填写原因");
+        }
+        AlarmRecordEntity update = new AlarmRecordEntity();
+        update.setId(id);
+        update.setStatus("CLOSED");
+        update.setCloseUser(StpUtil.getLoginIdAsLong());
+        update.setCloseName(StpUtil.getSession().getString("username"));
+        update.setCloseTime(LocalDateTime.now());
+        update.setCloseReason(reason);
+        recordService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "IOT 总览")
+    @GetMapping("/overview")
+    public R<Map<String, Object>> overview() {
+        long total = deviceService.count();
+        long online = deviceService.lambdaQuery().eq(DeviceEntity::getStatus, 1).count();
+        long activeAlarm = recordService.lambdaQuery()
+                .in(AlarmRecordEntity::getStatus, "TRIGGERED", "ACKED").count();
+        long p1Alarm = recordService.lambdaQuery()
+                .in(AlarmRecordEntity::getStatus, "TRIGGERED", "ACKED")
+                .eq(AlarmRecordEntity::getLevel, "P1").count();
+        long todayPoints = influxService.countMetric("24 hours");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("deviceTotal", total);
+        result.put("deviceOnline", online);
+        result.put("onlineRate", total == 0 ? 0 : BigDecimal.valueOf(online * 100.0 / total).setScale(1, java.math.RoundingMode.HALF_UP));
+        result.put("activeAlarm", activeAlarm);
+        result.put("p1Alarm", p1Alarm);
+        result.put("reportedPoints24h", todayPoints);
+        result.put("mqttEnabled", properties.isMqttEnabled());
+        return success(result);
+    }
+
+    @Operation(summary = "模拟上报（开发联调用，走与 MQTT 相同入库/报警链路）")
+    @PostMapping("/mock/telemetry")
+    public R<Map<String, Object>> mock(@RequestBody Map<String, Object> data) {
+        String deviceCode = data.get("deviceCode") == null ? null : String.valueOf(data.get("deviceCode"));
+        if (deviceCode == null) {
+            throw new BizException("deviceCode 不能为空");
+        }
+        Map<String, Double> metrics = new LinkedHashMap<>();
+        Object raw = data.get("metrics");
+        if (raw instanceof Map<?, ?> map) {
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getValue() instanceof Number number) {
+                    metrics.put(String.valueOf(entry.getKey()), number.doubleValue());
+                }
+            }
+        }
+        long seq = data.get("seq") == null ? System.currentTimeMillis() : Long.parseLong(String.valueOf(data.get("seq")));
+        long ts = data.get("ts") == null ? System.currentTimeMillis() : Long.parseLong(String.valueOf(data.get("ts")));
+        ingestService.ingest(TenantContext.require(), deviceCode, metrics, seq, ts);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("accepted", true);
+        result.put("deviceCode", deviceCode);
+        result.put("metrics", metrics);
+        return success(result);
+    }
+
+    private AlarmRecordEntity requireAlarm(Long id) {
+        AlarmRecordEntity record = recordService.getById(id);
+        if (record == null) {
+            throw new BizException("报警记录不存在");
+        }
+        return record;
+    }
+}

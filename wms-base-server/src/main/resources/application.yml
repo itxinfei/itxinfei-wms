@@ -61,8 +61,23 @@ security:
   dev-username: admin
   dev-password: "123456"
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+info:
+  env:
+    enabled: true
+
 logging:
   level:
     root: info
     com.itxinfei.wms: debug
     com.itxinfei.wms.dao: debug
+  pattern:
+    level: "%5p [%X{traceId:-}]"
