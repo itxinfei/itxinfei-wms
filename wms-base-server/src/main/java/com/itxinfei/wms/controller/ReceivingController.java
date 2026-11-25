@@ -100,7 +100,7 @@ public class ReceivingController extends BaseController {
     @Operation(summary = "收货任务详情")
     @GetMapping("/{id}")
     public R<ReceivingEntity> get(@PathVariable Long id) {
-        return success(receivingService.getById(id));
+        return success(requireFound(receivingService.getById(id)));
     }
 
     @Operation(summary = "分派收货任务")

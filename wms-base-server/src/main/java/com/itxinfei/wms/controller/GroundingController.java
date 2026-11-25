@@ -9,6 +9,7 @@ import com.itxinfei.wms.entity.AreaEntity;
 import com.itxinfei.wms.entity.GroundingEntity;
 import com.itxinfei.wms.entity.LocationEntity;
 import com.itxinfei.wms.entity.OwnerEntity;
+import com.itxinfei.wms.entity.OwnerLocationEntity;
 import com.itxinfei.wms.entity.ReceiptEntity;
 import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.entity.StockRecordEntity;
@@ -17,6 +18,7 @@ import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.GroundingService;
 import com.itxinfei.wms.service.LocationService;
 import com.itxinfei.wms.service.OwnerService;
+import com.itxinfei.wms.service.OwnerLocationService;
 import com.itxinfei.wms.service.ReceiptService;
 import com.itxinfei.wms.service.StockRecordService;
 import com.itxinfei.wms.service.StockService;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -47,6 +51,7 @@ public class GroundingController extends BaseController {
     private final StockRecordService stockRecordService;
     private final WarehouseService warehouseService;
     private final OwnerService ownerService;
+    private final OwnerLocationService ownerLocationService;
     private final AreaService areaService;
 
     public GroundingController(GroundingService groundingService,
@@ -56,6 +61,7 @@ public class GroundingController extends BaseController {
                               StockRecordService stockRecordService,
                               WarehouseService warehouseService,
                               OwnerService ownerService,
+                              OwnerLocationService ownerLocationService,
                               AreaService areaService) {
         this.groundingService = groundingService;
         this.receiptService = receiptService;
@@ -64,6 +70,7 @@ public class GroundingController extends BaseController {
         this.stockRecordService = stockRecordService;
         this.warehouseService = warehouseService;
         this.ownerService = ownerService;
+        this.ownerLocationService = ownerLocationService;
         this.areaService = areaService;
     }
 
@@ -120,7 +127,85 @@ public class GroundingController extends BaseController {
     @Operation(summary = "上架任务详情")
     @GetMapping("/{id}")
     public R<GroundingEntity> get(@PathVariable Long id) {
-        return success(groundingService.getById(id));
+        return success(requireFound(groundingService.getById(id)));
+    }
+
+    @Operation(summary = "推荐上架库位")
+    @GetMapping("/recommend")
+    public R<List<Map<String, Object>>> recommend(@RequestParam Long receiptId,
+                                                  @RequestParam Long goodsId,
+                                                  @RequestParam(required = false) Integer num) {
+        ReceiptEntity receipt = receiptService.getById(receiptId);
+        if (receipt == null) {
+            throw new BizException("入库单不存在");
+        }
+        int qty = num == null || num <= 0 ? 0 : num;
+        List<LocationEntity> locations = locationService.lambdaQuery()
+                .eq(LocationEntity::getWarehouseId, receipt.getWarehouseId())
+                .in(LocationEntity::getStatus, 1, 2)
+                .list();
+        if (locations.isEmpty()) {
+            return success(List.of());
+        }
+        // 只推荐货主已授权的库位；没配授权则不推荐，避免给出会被 2010 拦截的库位
+        List<Long> authorized = ownerLocationService.lambdaQuery()
+                .eq(OwnerLocationEntity::getOwnerId, receipt.getOwnerId())
+                .eq(OwnerLocationEntity::getStatus, 1)
+                .list().stream()
+                .map(OwnerLocationEntity::getLocationId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        if (authorized.isEmpty()) {
+            return success(List.of());
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (LocationEntity location : locations) {
+            if (!authorized.contains(location.getId())) {
+                continue;
+            }
+            AreaEntity area = location.getAreaId() == null ? null : areaService.getById(location.getAreaId());
+            if (area != null && area.getStatus() != null && area.getStatus() != 1) {
+                continue;
+            }
+            java.math.BigDecimal occupied = java.math.BigDecimal.ZERO;
+            java.math.BigDecimal sameGoods = java.math.BigDecimal.ZERO;
+            for (StockEntity stock : stockService.lambdaQuery()
+                    .eq(StockEntity::getLocationId, location.getId())
+                    .eq(StockEntity::getStatus, 1).list()) {
+                java.math.BigDecimal total = stock.getTotal() == null
+                        ? java.math.BigDecimal.ZERO : stock.getTotal();
+                occupied = occupied.add(total);
+                if (goodsId.equals(stock.getGoodsId())) {
+                    sameGoods = sameGoods.add(total);
+                }
+            }
+            int freeCapacity = location.getMaxNum() == null || location.getMaxNum() <= 0
+                    ? Integer.MAX_VALUE
+                    : location.getMaxNum() - occupied.intValue();
+            if (qty > 0 && freeCapacity < qty) {
+                continue;
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("locationId", location.getId());
+            item.put("locationCode", location.getCode());
+            item.put("locationName", location.getName());
+            item.put("warehouseId", location.getWarehouseId());
+            item.put("areaId", location.getAreaId());
+            item.put("areaName", area == null ? null : area.getName());
+            item.put("freeCapacity", freeCapacity == Integer.MAX_VALUE ? -1 : freeCapacity);
+            item.put("sameGoodsQty", sameGoods);
+            item.put("reason", sameGoods.signum() > 0 ? "同货品合并，减少搬运" : "空闲库位，容量满足");
+            result.add(item);
+        }
+        result.sort((a, b) -> {
+            int same = ((java.math.BigDecimal) b.get("sameGoodsQty"))
+                    .compareTo((java.math.BigDecimal) a.get("sameGoodsQty"));
+            if (same != 0) {
+                return same;
+            }
+            return Integer.compare((Integer) a.get("freeCapacity"), (Integer) b.get("freeCapacity"));
+        });
+        return success(result.stream().limit(10).toList());
     }
 
     @Operation(summary = "分配库位并开始上架")
@@ -144,6 +229,17 @@ public class GroundingController extends BaseController {
         }
         if (location.getStatus() != null && location.getStatus() == 3) {
             throw new BizException("库位已锁定，不能上架");
+        }
+        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+        if (receipt != null && receipt.getOwnerId() != null) {
+            long authorized = ownerLocationService.lambdaQuery()
+                    .eq(OwnerLocationEntity::getOwnerId, receipt.getOwnerId())
+                    .eq(OwnerLocationEntity::getLocationId, locationId)
+                    .eq(OwnerLocationEntity::getStatus, 1)
+                    .count();
+            if (authorized == 0) {
+                throw new BizException(2010, "该货主未授权此库位，不能上架");
+            }
         }
         if (location.getMaxNum() != null && location.getMaxNum() > 0 && task.getPlanNum() != null) {
             java.math.BigDecimal occupied = java.math.BigDecimal.ZERO;
@@ -172,7 +268,6 @@ public class GroundingController extends BaseController {
         }
         groundingService.updateById(update);
 
-        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
         if (receipt != null && receipt.getStatus() == 4) {
             ReceiptEntity receiptUpdate = new ReceiptEntity();
             receiptUpdate.setId(receipt.getId());

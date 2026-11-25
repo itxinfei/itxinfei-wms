@@ -51,13 +51,13 @@ public class OwnerController extends BaseController {
     @Operation(summary = "货主详情")
     @GetMapping("/detail/{id}")
     public R<OwnerEntity> detail(@PathVariable Long id) {
-        return success(ownerService.getById(id));
+        return success(requireFound(ownerService.getById(id)));
     }
 
     @Operation(summary = "货主详情（契约路径）")
     @GetMapping("/{id}")
     public R<OwnerEntity> get(@PathVariable Long id) {
-        return success(ownerService.getById(id));
+        return success(requireFound(ownerService.getById(id)));
     }
 
     @Operation(summary = "新增货主")

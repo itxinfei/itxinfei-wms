@@ -58,7 +58,10 @@
               <div class="stock-track">
                 <div class="stock-fill owner" :style="{ width: barWidth(item.qty, stockUse.owner) }"></div>
               </div>
-              <span class="stock-qty">{{ formatQty(item.qty) }}</span>
+              <span class="stock-qty">
+                {{ formatQty(item.qty) }} 件
+                <span class="stock-loc">{{ item.locations || 0 }} 库位 · {{ item.locationRate || 0 }}%</span>
+              </span>
             </div>
           </template>
           <el-empty v-else description="暂无库存" :image-size="60" />
@@ -71,7 +74,10 @@
               <div class="stock-track">
                 <div class="stock-fill goods" :style="{ width: barWidth(item.qty, stockUse.goods) }"></div>
               </div>
-              <span class="stock-qty">{{ formatQty(item.qty) }}</span>
+              <span class="stock-qty">
+                {{ formatQty(item.qty) }} 件
+                <span class="stock-loc">{{ item.locations || 0 }} 库位 · {{ item.locationRate || 0 }}%</span>
+              </span>
             </div>
           </template>
           <el-empty v-else description="暂无库存" :image-size="60" />
@@ -167,12 +173,13 @@ onMounted(load)
 .quick-title { margin: 0; font-size: 13px; font-weight: 600; }
 .stock-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .stock-col-title { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--wms-text-secondary); }
-.stock-row { display: grid; grid-template-columns: 96px 1fr 76px; align-items: center; gap: 10px; margin-bottom: 9px; }
+.stock-row { display: grid; grid-template-columns: 96px 1fr 122px; align-items: center; gap: 10px; margin-bottom: 9px; }
 .stock-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stock-track { height: 10px; border-radius: 3px; background: #f0f2f5; overflow: hidden; }
 .stock-fill { height: 100%; border-radius: 3px; }
 .stock-fill.owner { background: #2563eb; }
 .stock-fill.goods { background: #0f9f8f; }
-.stock-qty { font-size: 13px; text-align: right; color: #303133; font-variant-numeric: tabular-nums; }
+.stock-qty { font-size: 13px; text-align: right; color: #303133; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.stock-loc { display: block; font-size: 11px; color: #909399; }
 @media (max-width: 992px) { .stat-grid, .two-col { grid-template-columns: 1fr; } .stock-cols { grid-template-columns: 1fr; } }
 </style>

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.NotFoundException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
@@ -91,7 +92,7 @@ public class ReceiptController extends BaseController {
     public R<Map<String, Object>> detail(@PathVariable Long id) {
         ReceiptEntity header = receiptService.getById(id);
         if (header == null) {
-            throw new BizException("入库单不存在");
+            throw new NotFoundException("入库单不存在");
         }
         List<ReceiptListEntity> lists = receiptListService.lambdaQuery()
                 .eq(ReceiptListEntity::getMasterId, id).list();
@@ -105,7 +106,7 @@ public class ReceiptController extends BaseController {
     @Operation(summary = "入库单详情")
     @GetMapping("/{id}")
     public R<ReceiptEntity> get(@PathVariable Long id) {
-        return success(receiptService.getById(id));
+        return success(requireFound(receiptService.getById(id)));
     }
 
     @Operation(summary = "新增入库单")
@@ -201,6 +202,15 @@ public class ReceiptController extends BaseController {
         }
         if (receipt.getStatus() != 1 && receipt.getStatus() != 2) {
             throw new BizException("已开始上架或已完成的入库单不能取消");
+        }
+        if (receipt.getStatus() == 2) {
+            long received = receiptListService.lambdaQuery()
+                    .eq(ReceiptListEntity::getMasterId, id)
+                    .gt(ReceiptListEntity::getReceivedNum, 0)
+                    .count();
+            if (received > 0) {
+                throw new BizException(2021, "已产生收货实绩，不能取消入库单");
+            }
         }
         ReceiptEntity update = new ReceiptEntity();
         update.setId(id);

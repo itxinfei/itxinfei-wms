@@ -63,7 +63,7 @@ public class IncreaseDecreaseController extends BaseController {
     @Operation(summary = "损益单详情")
     @GetMapping("/{id}")
     public R<IncreaseDecreaseEntity> get(@PathVariable Long id) {
-        return success(increaseDecreaseService.getById(id));
+        return success(requireFound(increaseDecreaseService.getById(id)));
     }
 
     @Operation(summary = "新增损益单")

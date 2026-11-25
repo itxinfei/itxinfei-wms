@@ -52,7 +52,7 @@ public class StockController extends BaseController {
     @Operation(summary = "库存详情")
     @GetMapping("/{id}")
     public R<StockEntity> get(@PathVariable Long id) {
-        return success(stockService.getById(id));
+        return success(requireFound(stockService.getById(id)));
     }
 
     @Operation(summary = "新增库存")

@@ -3,6 +3,7 @@ package com.itxinfei.wms.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
@@ -51,7 +52,7 @@ public class GoodsController extends BaseController {
     @Operation(summary = "货品详情")
     @GetMapping("/{id}")
     public R<GoodsEntity> get(@PathVariable Long id) {
-        return success(goodsService.getById(id));
+        return success(requireFound(goodsService.getById(id)));
     }
 
     @Operation(summary = "新增货品")
@@ -60,6 +61,7 @@ public class GoodsController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
+        validateBarcode(data, null);
         goodsService.save(data);
         return success(data);
     }
@@ -67,8 +69,49 @@ public class GoodsController extends BaseController {
     @Operation(summary = "修改货品")
     @PutMapping
     public R<Void> update(@RequestBody @Validated(Update.class) GoodsEntity data) {
+        validateBarcode(data, data.getId());
         goodsService.updateById(data);
         return success();
+    }
+
+    /**
+     * 条码租户内唯一，并支持英文/中文逗号分隔的一品多码；任一条码与其他货品重复即拒绝。
+     */
+    private void validateBarcode(GoodsEntity data, Long selfId) {
+        List<String> incoming = splitBarcode(data.getBarcode());
+        if (incoming.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < incoming.size(); i++) {
+            for (int j = i + 1; j < incoming.size(); j++) {
+                if (incoming.get(i).equals(incoming.get(j))) {
+                    throw new BizException(1003, "条码重复：" + incoming.get(i));
+                }
+            }
+        }
+        List<GoodsEntity> existing = goodsService.lambdaQuery()
+                .select(GoodsEntity::getId, GoodsEntity::getBarcode)
+                .isNotNull(GoodsEntity::getBarcode)
+                .ne(selfId != null, GoodsEntity::getId, selfId)
+                .list();
+        for (GoodsEntity goods : existing) {
+            List<String> codes = splitBarcode(goods.getBarcode());
+            for (String code : codes) {
+                if (incoming.contains(code)) {
+                    throw new BizException(1003, "条码重复：" + code);
+                }
+            }
+        }
+    }
+
+    private List<String> splitBarcode(String barcode) {
+        if (barcode == null || barcode.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(barcode.split("[,，]"))
+                .map(String::trim)
+                .filter(code -> !code.isEmpty())
+                .toList();
     }
 
     @Operation(summary = "删除货品")

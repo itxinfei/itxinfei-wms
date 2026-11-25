@@ -31,6 +31,7 @@ public class PickingController extends BaseController {
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
     private final HandoverService handoverService;
+    private final ShortageService shortageService;
     private final CodeFactory codeFactory;
 
     private Map<Long, BigDecimal> parseRowQtys(Object rows, BigDecimal real) {
@@ -64,11 +65,12 @@ public class PickingController extends BaseController {
 
     public PickingController(PickingService pickingService, OutboundService outboundService,
                              OutboundListService outboundListService, HandoverService handoverService,
-                             CodeFactory codeFactory) {
+                             ShortageService shortageService, CodeFactory codeFactory) {
         this.pickingService = pickingService;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.handoverService = handoverService;
+        this.shortageService = shortageService;
         this.codeFactory = codeFactory;
     }
 
@@ -97,7 +99,7 @@ public class PickingController extends BaseController {
     @Operation(summary = "拣货任务详情")
     @GetMapping("/{id}")
     public R<PickingEntity> get(@PathVariable Long id) {
-        return success(pickingService.getById(id));
+        return success(requireFound(pickingService.getById(id)));
     }
 
     @Operation(summary = "新增拣货任务")
@@ -185,6 +187,7 @@ public class PickingController extends BaseController {
             for (OutboundListEntity item : lists) {
                 totalPlan = totalPlan.add(item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum());
             }
+            Map<Long, BigDecimal> pickedByList = new java.util.HashMap<>();
             for (OutboundListEntity item : lists) {
                 BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
                 BigDecimal picked;
@@ -199,6 +202,7 @@ public class PickingController extends BaseController {
                         picked = picked.multiply(real).divide(totalPlan, 3, java.math.RoundingMode.DOWN);
                     }
                 }
+                pickedByList.put(item.getId(), picked);
                 OutboundListEntity listUpdate = new OutboundListEntity();
                 listUpdate.setId(item.getId());
                 listUpdate.setPickingNum(picked);
@@ -216,6 +220,39 @@ public class PickingController extends BaseController {
                 outboundUpdate.setId(outbound.getId());
                 outboundUpdate.setStatus(4);
                 outboundService.updateById(outboundUpdate);
+
+                // 同一货品可能被拆到多个库位/批次，缺货记录按货品汇总，避免唯一键冲突
+                Map<Long, ShortageEntity> shortages = new java.util.LinkedHashMap<>();
+                for (OutboundListEntity item : lists) {
+                    BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+                    BigDecimal picked = pickedByList.getOrDefault(item.getId(), BigDecimal.ZERO);
+                    ShortageEntity record = shortages.computeIfAbsent(item.getGoodsId(), k -> {
+                        ShortageEntity row = new ShortageEntity();
+                        row.setMasterId(outbound.getId());
+                        row.setOutboundCode(outbound.getCode());
+                        row.setWarehouseId(outbound.getWarehouseId());
+                        row.setOwnerId(outbound.getOwnerId());
+                        row.setGoodsId(item.getGoodsId());
+                        row.setGoodsCode(item.getGoodsCode());
+                        row.setGoodsName(item.getGoodsName());
+                        row.setPlanNum(BigDecimal.ZERO);
+                        row.setPickedNum(BigDecimal.ZERO);
+                        row.setShortageNum(BigDecimal.ZERO);
+                        row.setStatus(0);
+                        row.setRemark("拣货差异自动生成");
+                        return row;
+                    });
+                    record.setPlanNum(record.getPlanNum().add(planned));
+                    record.setPickedNum(record.getPickedNum().add(picked));
+                }
+                for (ShortageEntity record : shortages.values()) {
+                    BigDecimal shortage = record.getPlanNum().subtract(record.getPickedNum());
+                    if (shortage.compareTo(BigDecimal.ZERO) <= 0) {
+                        continue;
+                    }
+                    record.setShortageNum(shortage);
+                    shortageService.save(record);
+                }
 
                 long handovers = handoverService.lambdaQuery()
                         .eq(HandoverEntity::getMasterId, outbound.getId())

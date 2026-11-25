@@ -26,6 +26,13 @@ public class GlobalExceptionHandler {
         return R.<Void>fail(e.getCode(), e.getMessage()).withPath(request.getRequestURI());
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<R<Void>> handleNotFound(NotFoundException e, HttpServletRequest request) {
+        R<Void> body = R.<Void>fail(ErrorCode.NOT_FOUND.getCode(), e.getMessage())
+                .withPath(request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    }
+
     @ExceptionHandler({MethodArgumentNotValidException.class, BindException.class})
     public R<Void> handleValid(Exception e, HttpServletRequest request) {
         FieldError fieldError = null;

@@ -7,10 +7,21 @@ const request = axios.create({
   timeout: 15000
 })
 
+function newRequestId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
 request.interceptors.request.use(
   config => {
     if (UserModule.token) {
       config.headers.Authorization = `Bearer ${UserModule.token}`
+    }
+    const method = (config.method || 'get').toUpperCase()
+    if (method !== 'GET' && !config.headers['X-Request-Id']) {
+      config.headers['X-Request-Id'] = newRequestId()
     }
     return config
   },

@@ -41,6 +41,30 @@
         </el-table-column>
       </el-table>
     </div>
+
+    <div v-if="shortages.length" class="wms-panel">
+      <div class="page-title" style="margin-bottom: 10px">缺货记录</div>
+      <el-table :data="shortages" border size="small">
+        <el-table-column type="index" label="#" width="50" />
+        <el-table-column prop="goodsCode" label="货品编码" width="150" />
+        <el-table-column prop="goodsName" label="货品名称" min-width="180" />
+        <el-table-column prop="planNum" label="应拣数量" width="110" align="right" />
+        <el-table-column prop="pickedNum" label="实拣数量" width="110" align="right" />
+        <el-table-column prop="shortageNum" label="缺货数量" width="110" align="right" />
+        <el-table-column prop="status" label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.status === 0 ? 'danger' : row.status === 1 ? 'success' : 'info'">
+              {{ row.status === 0 ? '待补发' : row.status === 1 ? '已补发' : '已关闭' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="100" align="center">
+          <template #default="{ row }">
+            <el-button v-if="row.status === 0" link type="primary" @click="markShortage(row)">标记已补发</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
   </div>
 </template>
 
@@ -55,6 +79,7 @@ const route = useRoute()
 const router = useRouter()
 const header = ref<any>({})
 const lists = ref<any[]>([])
+const shortages = ref<any[]>([])
 const id = route.params.id
 const statusText = (s: number) => ({ 1: '新建', 2: '拣货中', 3: '已取消', 4: '拣货完成', 5: '交接中', 6: '交接完成' } as any)[s] || '-'
 const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 19)
@@ -62,6 +87,18 @@ async function load() {
   const res: any = await request({ url: `/outbound/detail/${id}`, method: 'get' })
   header.value = res.data?.header || {}
   lists.value = res.data?.lists || []
+  if ((header.value.status || 0) >= 4) {
+    const shortageRes: any = await request({ url: '/shortage/list', method: 'get', params: { masterId: id } })
+    shortages.value = shortageRes.data || []
+  } else {
+    shortages.value = []
+  }
+}
+async function markShortage(row: any) {
+  const { value } = await ElMessageBox.prompt('可填写补发说明', '标记已补发', { inputValue: '已补发货' })
+  await request({ url: '/shortage/status', method: 'put', data: { id: row.id, status: 1, remark: value } })
+  ElMessage.success('已更新缺货状态')
+  load()
 }
 async function createPicking() {
   await ElMessageBox.confirm('生成拣货任务并锁定库存？', '确认', { type: 'warning' })

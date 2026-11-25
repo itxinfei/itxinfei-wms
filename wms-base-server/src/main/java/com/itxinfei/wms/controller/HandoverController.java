@@ -74,7 +74,7 @@ public class HandoverController extends BaseController {
     @Operation(summary = "交接任务详情")
     @GetMapping("/{id}")
     public R<HandoverEntity> get(@PathVariable Long id) {
-        return success(handoverService.getById(id));
+        return success(requireFound(handoverService.getById(id)));
     }
 
     @Operation(summary = "新增交接任务")

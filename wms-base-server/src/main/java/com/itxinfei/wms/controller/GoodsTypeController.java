@@ -50,7 +50,7 @@ public class GoodsTypeController extends BaseController {
     @Operation(summary = "货品类型详情")
     @GetMapping("/{id}")
     public R<GoodsTypeEntity> get(@PathVariable Long id) {
-        return success(goodsTypeService.getById(id));
+        return success(requireFound(goodsTypeService.getById(id)));
     }
 
     @Operation(summary = "新增货品类型")

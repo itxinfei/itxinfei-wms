@@ -9,8 +9,10 @@ import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.entity.AreaEntity;
 import com.itxinfei.wms.entity.LocationEntity;
+import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.LocationService;
+import com.itxinfei.wms.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -39,12 +41,15 @@ public class LocationController extends BaseController {
 
     private final LocationService locationService;
     private final AreaService areaService;
+    private final StockService stockService;
     private final com.itxinfei.wms.service.LocationLockService locationLockService;
 
     public LocationController(LocationService locationService, AreaService areaService,
+                              StockService stockService,
                               com.itxinfei.wms.service.LocationLockService locationLockService) {
         this.locationService = locationService;
         this.areaService = areaService;
+        this.stockService = stockService;
         this.locationLockService = locationLockService;
     }
 
@@ -76,7 +81,7 @@ public class LocationController extends BaseController {
     @Operation(summary = "库位详情")
     @GetMapping("/{id}")
     public R<LocationEntity> get(@PathVariable Long id) {
-        return success(locationService.getById(id));
+        return success(requireFound(locationService.getById(id)));
     }
 
     @Operation(summary = "新增库位")
@@ -97,6 +102,7 @@ public class LocationController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
+        validateLocation(data, null);
         locationService.save(data);
         adjustAreaCount(data.getAreaId(), 1);
         return success(data);
@@ -112,7 +118,14 @@ public class LocationController extends BaseController {
         if (data.getStatus() != null && data.getStatus() == 3) {
             data.setStatus(null);
         }
+        LocationEntity old = locationService.getById(data.getId());
+        LocationEntity merged = mergeLocation(old, data);
+        validateLocation(merged, data.getId());
         locationService.updateById(data);
+        if (old != null && merged.getAreaId() != null && !merged.getAreaId().equals(old.getAreaId())) {
+            adjustAreaCount(old.getAreaId(), -1);
+            adjustAreaCount(merged.getAreaId(), 1);
+        }
         return success();
     }
 
@@ -129,9 +142,59 @@ public class LocationController extends BaseController {
         if (locationLockService.isLocationLocked(location.getId())) {
             throw new BizException("库位正在盘点锁定，禁止删除");
         }
+        long stockCount = stockService.lambdaQuery()
+                .eq(StockEntity::getLocationId, id)
+                .gt(StockEntity::getTotal, BigDecimal.ZERO)
+                .count();
+        if (stockCount > 0) {
+            throw new BizException("库位仍有库存，不能删除");
+        }
         locationService.removeById(id);
         adjustAreaCount(location.getAreaId(), -1);
         return success();
+    }
+
+    private void validateLocation(LocationEntity data, Long selfId) {
+        if (data.getAreaId() == null) {
+            throw new BizException("所属库区不能为空");
+        }
+        if (data.getCode() == null || data.getCode().isBlank()) {
+            throw new BizException("库位编码不能为空");
+        }
+        long sameCode = locationService.lambdaQuery()
+                .eq(LocationEntity::getAreaId, data.getAreaId())
+                .eq(LocationEntity::getCode, data.getCode())
+                .ne(selfId != null, LocationEntity::getId, selfId)
+                .count();
+        if (sameCode > 0) {
+            throw new BizException(1003, "同库区下库位编码重复：" + data.getCode());
+        }
+        if (data.getRowNo() != null && data.getColNo() != null && data.getLayerNo() != null) {
+            long sameCoordinate = locationService.lambdaQuery()
+                    .eq(LocationEntity::getAreaId, data.getAreaId())
+                    .eq(LocationEntity::getRowNo, data.getRowNo())
+                    .eq(LocationEntity::getColNo, data.getColNo())
+                    .eq(LocationEntity::getLayerNo, data.getLayerNo())
+                    .ne(selfId != null, LocationEntity::getId, selfId)
+                    .count();
+            if (sameCoordinate > 0) {
+                throw new BizException(1001, "同库区下行列层坐标重复："
+                        + data.getRowNo() + "/" + data.getColNo() + "/" + data.getLayerNo());
+            }
+        }
+    }
+
+    private LocationEntity mergeLocation(LocationEntity old, LocationEntity update) {
+        if (old == null) {
+            return update;
+        }
+        LocationEntity merged = new LocationEntity();
+        merged.setAreaId(update.getAreaId() == null ? old.getAreaId() : update.getAreaId());
+        merged.setCode(update.getCode() == null ? old.getCode() : update.getCode());
+        merged.setRowNo(update.getRowNo() == null ? old.getRowNo() : update.getRowNo());
+        merged.setColNo(update.getColNo() == null ? old.getColNo() : update.getColNo());
+        merged.setLayerNo(update.getLayerNo() == null ? old.getLayerNo() : update.getLayerNo());
+        return merged;
     }
 
     @Operation(summary = "库位Excel批量导入")
@@ -142,6 +205,9 @@ public class LocationController extends BaseController {
                                          @RequestParam(required = false) Long warehouseId) {
         if (file == null || file.isEmpty()) {
             throw new BizException("导入文件不能为空");
+        }
+        if (file.getSize() > 50L * 1024 * 1024) {
+            throw new BizException("文件不能超过 50MB");
         }
         String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
         if (!filename.endsWith(".xlsx") && !filename.endsWith(".xls")) {

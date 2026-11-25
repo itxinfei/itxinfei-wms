@@ -97,7 +97,7 @@ public class OutboundController extends BaseController {
     @Operation(summary = "出库单详情")
     @GetMapping("/{id}")
     public R<OutboundEntity> get(@PathVariable Long id) {
-        return success(outboundService.getById(id));
+        return success(requireFound(outboundService.getById(id)));
     }
 
     @Operation(summary = "出库单详情（含明细）")
@@ -105,7 +105,7 @@ public class OutboundController extends BaseController {
     public R<Map<String, Object>> detail(@PathVariable Long id) {
         OutboundEntity header = outboundService.getById(id);
         if (header == null) {
-            throw new BizException("出库单不存在");
+            throw new com.itxinfei.wms.common.base.NotFoundException("出库单不存在");
         }
         List<OutboundListEntity> lists = outboundListService.lambdaQuery()
                 .eq(OutboundListEntity::getMasterId, id).list();

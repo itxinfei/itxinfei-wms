@@ -566,7 +566,7 @@ async function openDetail(row: any) {
 Promise.all([
   getAllWarehouse({}),
   getAllOwner({}),
-  getAllGoodsList({})
+  getAllGoodsList({ status: 1 })
 ]).then(([wh, ow, gd]: any[]) => {
   warehouses.value = wh.data || []
   owners.value = ow.data || []

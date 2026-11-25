@@ -70,7 +70,7 @@ public class CheckTaskController extends BaseController {
     @Operation(summary = "盘点任务详情")
     @RequestMapping(value = "/{id}", method = {RequestMethod.GET, RequestMethod.POST})
     public R<CheckTaskEntity> get(@PathVariable Long id) {
-        return success(checkTaskService.getById(id));
+        return success(requireFound(checkTaskService.getById(id)));
     }
 
     @Operation(summary = "新增盘点任务")

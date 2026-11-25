@@ -34,6 +34,7 @@
         <div class="editor">
           <el-input v-model="question" type="textarea" :rows="2" placeholder="输入问题，Enter 发送，Shift+Enter 换行" @keydown.enter.exact.prevent="send()" />
           <el-button type="primary" :loading="sending" @click="send()">发送</el-button>
+          <el-button @click="newChat">新会话</el-button>
         </div>
       </div>
 
@@ -63,6 +64,7 @@ const logs = ref<any[]>([])
 const messages = ref<any[]>([])
 const question = ref('')
 const sending = ref(false)
+const conversationId = ref('')
 const chatBox = ref<HTMLElement>()
 const quickQuestions = ['今天有哪些待办？', '哪些单据异常？', '当前库存情况', '有哪些空闲库位？', '今日运营日报']
 const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 19)
@@ -88,7 +90,8 @@ async function send(text?: string) {
   question.value = ''
   sending.value = true
   try {
-    const res: any = await request({ url: '/ai/chat', method: 'post', data: { scene: 'assistant', question: q } })
+    const res: any = await request({ url: '/ai/chat', method: 'post', data: { scene: 'assistant', question: q, conversationId: conversationId.value } })
+    conversationId.value = res.data?.conversationId || conversationId.value
     messages.value.push({ role: 'assistant', content: res.data?.answer || '（无回答）', sources: res.data?.sources || [] })
     load()
   } catch (e: any) {
@@ -100,6 +103,10 @@ async function send(text?: string) {
   }
 }
 onMounted(load)
+function newChat() {
+  conversationId.value = ''
+  messages.value = []
+}
 </script>
 
 <style scoped>

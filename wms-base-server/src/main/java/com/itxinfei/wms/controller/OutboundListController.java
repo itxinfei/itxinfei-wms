@@ -70,7 +70,7 @@ public class OutboundListController extends BaseController {
     @Operation(summary = "查询出库明细")
     @GetMapping("/{id}")
     public R<OutboundListEntity> get(@PathVariable Long id) {
-        return success(outboundListService.getById(id));
+        return success(requireFound(outboundListService.getById(id)));
     }
 
     @Operation(summary = "新增出库明细")

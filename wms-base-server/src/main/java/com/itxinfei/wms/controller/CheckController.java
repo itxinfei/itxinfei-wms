@@ -71,7 +71,7 @@ public class CheckController extends BaseController {
     @Operation(summary = "盘点单详情")
     @GetMapping("/{id}")
     public R<CheckEntity> get(@PathVariable Long id) {
-        return success(checkService.getById(id));
+        return success(requireFound(checkService.getById(id)));
     }
 
     @Operation(summary = "盘点单详情（含清单与任务）")

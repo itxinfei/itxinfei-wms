@@ -137,28 +137,125 @@ public class AiService {
 
         long start = System.currentTimeMillis();
         String traceId = UUID.randomUUID().toString().replace("-", "");
+        String safeSceneName = safeScene(scene);
+        String convId = conversationId == null || conversationId.isBlank()
+                ? UUID.randomUUID().toString().replace("-", "").substring(0, 20)
+                : conversationId.trim();
+        String cacheKey = "ai:cache:" + tenantId + ":" + safeSceneName + ":"
+                + stockVersion() + ":"
+                + Integer.toHexString(Objects.hash(question.replaceAll("\\s+", " ").trim()));
         try {
+            String cached = redisTemplate.opsForValue().get(cacheKey);
+            if (cached != null && !cached.isBlank()) {
+                Map<String, Object> result = new LinkedHashMap<>(JSONUtil.parseObj(cached));
+                result.put("conversationId", convId);
+                result.put("cached", true);
+                result.put("dataTime", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                appendHistory(tenantId, userId, convId, question,
+                        String.valueOf(result.getOrDefault("answer", "")));
+                logCall(tenantId, userId, safeSceneName, question, result, "SUCCESS",
+                        (int) (System.currentTimeMillis() - start), traceId);
+                return result;
+            }
             if (!concurrency.tryAcquire(10, TimeUnit.SECONDS)) {
                 throw new BizException(ErrorCode.AI_RATE_LIMITED);
             }
             try {
                 Map<String, Object> toolData = buildToolData(question);
-                Map<String, Object> result = callModel(scene, question, conversationId, toolData, traceId);
+                List<Map<String, String>> history = loadHistory(tenantId, userId, convId);
+                Map<String, Object> result = callModel(safeSceneName, question, convId, toolData, history, traceId);
+                result.put("conversationId", convId);
+                result.put("cached", false);
                 result.put("dataTime", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-                logCall(tenantId, userId, scene, question, result, "SUCCESS", (int) (System.currentTimeMillis() - start), traceId);
+                appendHistory(tenantId, userId, convId, question,
+                        String.valueOf(result.getOrDefault("answer", "")));
+                try {
+                    redisTemplate.opsForValue().set(cacheKey, JSONUtil.toJsonStr(result), Duration.ofMinutes(5));
+                } catch (Exception ignored) {
+                    // 缓存不可用不影响回答
+                }
+                logCall(tenantId, userId, safeSceneName, question, result, "SUCCESS",
+                        (int) (System.currentTimeMillis() - start), traceId);
                 return result;
             } finally {
                 concurrency.release();
             }
         } catch (BizException e) {
-            logCall(tenantId, userId, scene, question, Map.of("error", e.getMessage()), "FAILED",
+            logCall(tenantId, userId, safeSceneName, question, Map.of("error", e.getMessage()), "FAILED",
                     (int) (System.currentTimeMillis() - start), traceId);
             throw e;
         } catch (Exception e) {
             recordFailure(tenantId);
-            logCall(tenantId, userId, scene, question, Map.of("error", e.getMessage()), "FAILED",
+            logCall(tenantId, userId, safeSceneName, question, Map.of("error", e.getMessage()), "FAILED",
                     (int) (System.currentTimeMillis() - start), traceId);
             throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "AI 服务调用失败：" + e.getMessage());
+        }
+    }
+
+    private List<Map<String, String>> loadHistory(long tenantId, long userId, String conversationId) {
+        List<Map<String, String>> history = new ArrayList<>();
+        try {
+            List<String> items = redisTemplate.opsForList()
+                    .range(conversationKey(tenantId, userId, conversationId), -20, -1);
+            if (items == null) {
+                return history;
+            }
+            for (String item : items) {
+                JSONObject json = JSONUtil.parseObj(item);
+                String role = json.getStr("role");
+                String content = json.getStr("content");
+                if (role != null && content != null) {
+                    history.add(Map.of("role", role, "content", content));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("AI 会话历史读取失败: {}", e.getMessage());
+        }
+        return history;
+    }
+
+    private void appendHistory(long tenantId, long userId, String conversationId,
+                               String question, String answer) {
+        try {
+            String key = conversationKey(tenantId, userId, conversationId);
+            redisTemplate.opsForList().rightPush(key, JSONUtil.toJsonStr(
+                    Map.of("role", "user", "content", question)));
+            if (answer != null && !answer.isBlank()) {
+                redisTemplate.opsForList().rightPush(key, JSONUtil.toJsonStr(
+                        Map.of("role", "assistant", "content", answer)));
+            }
+            redisTemplate.opsForList().trim(key, -20, -1);
+            redisTemplate.expire(key, Duration.ofMinutes(30));
+        } catch (Exception e) {
+            log.warn("AI 会话历史写入失败: {}", e.getMessage());
+        }
+    }
+
+    private String conversationKey(long tenantId, long userId, String conversationId) {
+        return "ai:session:" + tenantId + ":" + userId + ":" + conversationId;
+    }
+
+    /**
+     * 库存数据版本：行数 + 在库量 + 可用量。任何入库/出库/损益都会改变该值，
+     * 用作同问缓存的版本号，避免库存变化后仍返回旧答案。
+     */
+    private String stockVersion() {
+        try {
+            List<Map<String, Object>> rows = stockMapper.selectMaps(
+                    Wrappers.<StockEntity>query()
+                            .select("COUNT(*) AS cnt",
+                                    "COALESCE(SUM(total),0) AS total_sum",
+                                    "COALESCE(SUM(free),0) AS free_sum"));
+            if (rows == null || rows.isEmpty()) {
+                return "0-0-0";
+            }
+            Map<String, Object> row = rows.get(0);
+            return String.valueOf(row.get("cnt")) + "-"
+                    + String.valueOf(row.get("total_sum")) + "-"
+                    + String.valueOf(row.get("free_sum"));
+        } catch (Exception e) {
+            log.warn("AI 库存版本读取失败: {}", e.getMessage());
+            return "na";
         }
     }
 
@@ -199,13 +296,18 @@ public class AiService {
     }
 
     private Map<String, Object> callModel(String scene, String question, String conversationId,
-                                          Map<String, Object> toolData, String traceId) throws Exception {
+                                          Map<String, Object> toolData,
+                                          List<Map<String, String>> history,
+                                          String traceId) throws Exception {
         if (properties.getApiKey() == null || properties.getApiKey().isBlank()
                 || properties.getModel() == null || properties.getModel().isBlank()) {
             throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "未配置 ai.api-key / ai.model");
         }
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
+        if (history != null) {
+            messages.addAll(history);
+        }
         messages.add(Map.of("role", "user", "content",
                 "问题：" + question + "\n场景：" + safeScene(scene)
                         + "\n工具数据（JSON，数字以此为准）：\n" + JSONUtil.toJsonStr(toolData)));

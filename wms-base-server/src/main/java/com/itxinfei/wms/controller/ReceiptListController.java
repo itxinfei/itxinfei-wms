@@ -89,7 +89,7 @@ public class ReceiptListController extends BaseController {
     @Operation(summary = "入库单明细详情")
     @GetMapping("/{id}")
     public R<ReceiptListEntity> get(@PathVariable Long id) {
-        return success(receiptListService.getById(id));
+        return success(requireFound(receiptListService.getById(id)));
     }
 
     @Operation(summary = "按主单汇总")
@@ -315,6 +315,13 @@ public class ReceiptListController extends BaseController {
     private ImportParse parseImportFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new BizException("请选择 Excel 文件");
+        }
+        if (file.getSize() > 50L * 1024 * 1024) {
+            throw new BizException("文件不能超过 50MB");
+        }
+        String filename = file.getOriginalFilename() == null ? "" : file.getOriginalFilename().toLowerCase();
+        if (!filename.endsWith(".xlsx") && !filename.endsWith(".xls")) {
+            throw new BizException("仅支持 xlsx/xls 文件");
         }
         List<ImportRow> rows = new ArrayList<>();
         List<String> errors = new ArrayList<>();

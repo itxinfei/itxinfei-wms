@@ -3,11 +3,14 @@ package com.itxinfei.wms.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.dto.WarehouseDTO;
+import com.itxinfei.wms.entity.AreaEntity;
 import com.itxinfei.wms.entity.WarehouseEntity;
+import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.WarehouseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -36,9 +39,11 @@ import java.util.Map;
 public class WarehouseController extends BaseController {
 
     private final WarehouseService warehouseService;
+    private final AreaService areaService;
 
-    public WarehouseController(WarehouseService warehouseService) {
+    public WarehouseController(WarehouseService warehouseService, AreaService areaService) {
         this.warehouseService = warehouseService;
+        this.areaService = areaService;
     }
 
     @Operation(summary = "分页查询仓库")
@@ -60,7 +65,7 @@ public class WarehouseController extends BaseController {
     @Operation(summary = "仓库详情")
     @GetMapping("/{id}")
     public R<WarehouseEntity> get(@PathVariable Long id) {
-        return success(warehouseService.getById(id));
+        return success(requireFound(warehouseService.getById(id)));
     }
 
     @Operation(summary = "新增仓库")
@@ -69,9 +74,8 @@ public class WarehouseController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
-        if (data.getIncludedNum() == null) {
-            data.setIncludedNum(0);
-        }
+        // 库区数量只由库区增删回写，新增仓库时忽略前端传值
+        data.setIncludedNum(0);
         warehouseService.save(data);
         return success(data);
     }
@@ -79,6 +83,17 @@ public class WarehouseController extends BaseController {
     @Operation(summary = "修改仓库")
     @PutMapping
     public R<Void> update(@RequestBody @Validated(Update.class) WarehouseDTO data) {
+        if (data.getStatus() != null && data.getStatus() == 0) {
+            long activeAreas = areaService.lambdaQuery()
+                    .eq(AreaEntity::getWarehouseId, data.getId())
+                    .eq(AreaEntity::getStatus, 1)
+                    .count();
+            if (activeAreas > 0) {
+                throw new BizException(1002, "仓库下还有 " + activeAreas + " 个启用库区，不能停用");
+            }
+        }
+        // 不允许前端直接改库区数量
+        data.setIncludedNum(null);
         warehouseService.updateById(data);
         return success();
     }

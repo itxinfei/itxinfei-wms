@@ -64,7 +64,7 @@ public class CheckListController extends BaseController {
     @Operation(summary = "盘点清单详情")
     @GetMapping("/{id}")
     public R<CheckListEntity> get(@PathVariable Long id) {
-        return success(checkListService.getById(id));
+        return success(requireFound(checkListService.getById(id)));
     }
 
     @Operation(summary = "新增盘点清单")

@@ -26,12 +26,22 @@ export function clearSession() {
 
 export function request<T = any>(options: { url: string; method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; data?: any }): Promise<T> {
   return new Promise((resolve, reject) => {
+    const method = options.method || 'GET'
+    const header: Record<string, string> = {}
+    if (token()) {
+      header.Authorization = `Bearer ${token()}`
+    }
+    if (method !== 'GET') {
+      // 重试必须复用同一 requestId，服务端才能按 X-Request-Id 去重
+      const body = options.data || {}
+      header['X-Request-Id'] = String(body.requestId || body.clientSeq || clientSeq('REQ'))
+    }
     uni.request({
       url: serverBase() + options.url,
-      method: options.method || 'GET',
+      method,
       data: options.data,
       timeout: 15000,
-      header: token() ? { Authorization: `Bearer ${token()}` } : {},
+      header,
       success: res => {
         const body: any = res.data || {}
         if (body.code === 200) {

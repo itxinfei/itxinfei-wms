@@ -18,6 +18,16 @@ public abstract class BaseController {
         return R.ok();
     }
 
+    /**
+     * 按 id 查询无结果统一抛 404，不再返回 data=null 掩盖越权/不存在差异。
+     */
+    protected <T> T requireFound(T value) {
+        if (value == null) {
+            throw new NotFoundException();
+        }
+        return value;
+    }
+
     protected <T> Page<T> getPage() {
         return new Page<>(longParam("current", 1L), longParam("size", 10L));
     }

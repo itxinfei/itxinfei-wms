@@ -51,7 +51,7 @@ public class OwnerLocationController extends BaseController {
     @Operation(summary = "授权库位详情")
     @GetMapping("/{id}")
     public R<OwnerLocationEntity> get(@PathVariable Long id) {
-        return success(ownerLocationService.getById(id));
+        return success(requireFound(ownerLocationService.getById(id)));
     }
 
     @Operation(summary = "新增授权库位")

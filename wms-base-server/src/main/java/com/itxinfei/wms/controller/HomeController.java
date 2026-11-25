@@ -89,19 +89,31 @@ public class HomeController extends BaseController {
     @GetMapping("/stockUseStatus")
     public R<Map<String, Object>> stockUseStatus() {
         List<StockEntity> stocks = stockService.lambdaQuery()
-                .select(StockEntity::getOwnerName, StockEntity::getGoodsName, StockEntity::getTotal)
+                .select(StockEntity::getOwnerName, StockEntity::getGoodsName,
+                        StockEntity::getTotal, StockEntity::getLocationId)
                 .gt(StockEntity::getTotal, BigDecimal.ZERO)
                 .list();
         Map<String, BigDecimal> byOwner = new HashMap<>();
         Map<String, BigDecimal> byGoods = new HashMap<>();
+        Map<String, Set<Long>> ownerLocations = new HashMap<>();
+        Map<String, Set<Long>> goodsLocations = new HashMap<>();
+        Set<Long> allLocations = new HashSet<>();
         for (StockEntity stock : stocks) {
             BigDecimal qty = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
-            byOwner.merge(empty(stock.getOwnerName()), qty, BigDecimal::add);
-            byGoods.merge(empty(stock.getGoodsName()), qty, BigDecimal::add);
+            String owner = empty(stock.getOwnerName());
+            String goods = empty(stock.getGoodsName());
+            byOwner.merge(owner, qty, BigDecimal::add);
+            byGoods.merge(goods, qty, BigDecimal::add);
+            if (stock.getLocationId() != null) {
+                allLocations.add(stock.getLocationId());
+                ownerLocations.computeIfAbsent(owner, k -> new HashSet<>()).add(stock.getLocationId());
+                goodsLocations.computeIfAbsent(goods, k -> new HashSet<>()).add(stock.getLocationId());
+            }
         }
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("owner", top(byOwner));
-        result.put("goods", top(byGoods));
+        result.put("owner", top(byOwner, ownerLocations, allLocations.size()));
+        result.put("goods", top(byGoods, goodsLocations, allLocations.size()));
+        result.put("totalLocations", allLocations.size());
         return success(result);
     }
 
@@ -161,15 +173,21 @@ public class HomeController extends BaseController {
         return value == null ? "" : value;
     }
 
-    private List<Map<String, Object>> top(Map<String, BigDecimal> data) {
+    private List<Map<String, Object>> top(Map<String, BigDecimal> data,
+                                          Map<String, Set<Long>> locations,
+                                          int totalLocations) {
         return data.entrySet().stream()
                 .filter(e -> !e.getKey().isBlank() && e.getValue().signum() > 0)
                 .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
                 .limit(10)
                 .map(e -> {
+                    int locationCount = locations.getOrDefault(e.getKey(), Set.of()).size();
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("name", e.getKey());
                     item.put("qty", e.getValue());
+                    item.put("locations", locationCount);
+                    item.put("locationRate", totalLocations == 0 ? 0
+                            : Math.round(locationCount * 100.0 / totalLocations));
                     return item;
                 })
                 .toList();

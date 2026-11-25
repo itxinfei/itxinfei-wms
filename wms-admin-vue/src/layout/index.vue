@@ -5,11 +5,29 @@
         <span class="logo-mark">心</span>
         <span class="logo-text">心飞 WMS</span>
       </div>
-      <el-menu :default-active="activeMenu" class="layout-menu" router>
-        <el-menu-item v-for="menu in menus" :key="menu.path" :index="menu.path">
-          <el-icon v-if="menu.icon"><component :is="menu.icon" /></el-icon>
-          <span>{{ menu.title }}</span>
-        </el-menu-item>      </el-menu>
+      <el-menu
+        ref="menuRef"
+        :default-active="activeMenu"
+        :default-openeds="defaultOpeneds"
+        unique-opened
+        router
+        class="layout-menu"
+      >
+        <el-menu-item index="/dashboard">
+          <el-icon><Odometer /></el-icon>
+          <span>工作台</span>
+        </el-menu-item>
+        <el-sub-menu v-for="group in menuGroups" :key="group.key" :index="group.key">
+          <template #title>
+            <el-icon><component :is="group.icon" /></el-icon>
+            <span class="group-title">{{ group.title }}</span>
+            <span class="group-count">{{ group.items.length }}</span>
+          </template>
+          <el-menu-item v-for="item in group.items" :key="item.path" :index="item.path">
+            <span>{{ item.title }}</span>
+          </el-menu-item>
+        </el-sub-menu>
+      </el-menu>
     </aside>
 
     <div class="layout-main">
@@ -50,14 +68,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import * as ElIcons from '@element-plus/icons-vue'
-import { ArrowDown, Fold } from '@element-plus/icons-vue'
+import { ArrowDown, Fold, Odometer } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
 import { UserModule } from '@/store/modules/user'
 import { AppModule, DeviceType } from '@/store/modules/app'
 import { resetRouter } from '@/router'
+import { FALLBACK_GROUP, MENU_GROUPS } from '@/config/menu'
 
 const iconMap = ElIcons as unknown as Record<string, Component>
 
@@ -68,20 +87,54 @@ const router = useRouter()
 
 const activeMenu = computed(() => route.path)
 const aiEnabled = ref(false)
+const menuRef = ref<{ open: (index: string) => void } | null>(null)
 
-const menus = computed(() => {
+/** 当前账号已挂载、且应该在菜单里出现的页面路由 */
+const menuRoutes = computed(() => {
   // 依赖当前路径，保证动态挂载的路由在导航后能刷新菜单
   void route.path
   return router
     .getRoutes()
     .filter(r => r.meta && r.meta.title && !r.meta.hidden && r.path.startsWith('/'))
     .filter(r => r.path !== '/ai' || aiEnabled.value)
-    .map(r => ({
-      path: r.path,
-      title: r.meta.title as string,
-      icon: iconMap[(r.meta.icon as string) || ''] || null
-    }))
 })
+
+/** 按 MENU_GROUPS 归类；没有登记的页面落到「其他」，只保留有内容的分组 */
+const menuGroups = computed(() => {
+  const routes = menuRoutes.value
+  const byName = new Map(routes.map(r => [String(r.name || ''), r]))
+  const used = new Set<string>()
+  const groups = MENU_GROUPS.map(group => {
+    const items = group.routes
+      .map(name => byName.get(name))
+      .filter((r): r is (typeof routes)[number] => !!r)
+      .map(r => {
+        used.add(String(r.name))
+        return { path: r.path, title: r.meta.title as string }
+      })
+    return { key: group.key, title: group.title, icon: iconMap[group.icon] || null, items }
+  }).filter(group => group.items.length)
+
+  const rest = routes
+    .filter(r => !used.has(String(r.name)) && r.path !== '/dashboard')
+    .map(r => ({ path: r.path, title: r.meta.title as string }))
+  if (rest.length) {
+    groups.push({ key: FALLBACK_GROUP.key, title: FALLBACK_GROUP.title, icon: iconMap[FALLBACK_GROUP.icon] || null, items: rest })
+  }
+  return groups
+})
+
+/** 当前页面所在的分组，进页面时自动展开 */
+const activeGroupKey = computed(() => menuGroups.value.find(g => g.items.some(item => item.path === route.path))?.key || '')
+
+const defaultOpeneds = computed(() => (activeGroupKey.value ? [activeGroupKey.value] : []))
+
+function openActiveGroup() {
+  const key = activeGroupKey.value
+  if (key) {
+    menuRef.value?.open(key)
+  }
+}
 
 const currentTitle = computed(() => (route.meta.title as string) || '')
 
@@ -96,6 +149,13 @@ function handleCommand(command: string) {
   }
 }
 
+/** 切换页面时展开当前页面所属分组（unique-opened 会自动收起其他分组） */
+watch(
+  () => route.path,
+  () => nextTick(openActiveGroup),
+  { flush: 'post' }
+)
+
 function resizeHandler() {
   AppModule.ToggleDevice(window.innerWidth < 992 ? DeviceType.Mobile : DeviceType.Desktop)
   if (window.innerWidth < 992) {
@@ -106,6 +166,7 @@ function resizeHandler() {
 onMounted(() => {
   resizeHandler()
   window.addEventListener('resize', resizeHandler)
+  nextTick(openActiveGroup)
   request({ url: '/ai/status', method: 'get' })
     .then((res: any) => { aiEnabled.value = !!res.data?.enabled })
     .catch(() => { aiEnabled.value = false })
@@ -162,6 +223,72 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   border-right: none;
   flex: 1;
   overflow-y: auto;
+  padding: 6px 8px;
+  --el-menu-bg-color: #ffffff;
+  --el-menu-text-color: var(--wms-text);
+  --el-menu-hover-bg-color: #f3f4f6;
+  --el-menu-item-height: 38px;
+  --el-menu-sub-item-height: 34px;
+  --el-menu-base-level-padding: 12px;
+  --el-menu-level-padding: 24px;
+  --el-menu-icon-width: 20px;
+}
+
+.layout-menu :deep(.el-menu-item),
+.layout-menu :deep(.el-sub-menu__title) {
+  margin: 2px 0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.layout-menu :deep(.el-menu-item:hover),
+.layout-menu :deep(.el-sub-menu__title:hover) {
+  background: #f3f4f6;
+}
+
+.layout-menu :deep(.el-menu-item.is-active) {
+  background: var(--wms-primary-light);
+  color: var(--wms-primary);
+  font-weight: 600;
+}
+
+.layout-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+  color: var(--wms-primary);
+  font-weight: 600;
+}
+
+.layout-menu :deep(.el-sub-menu .el-menu-item) {
+  color: var(--wms-text-secondary);
+}
+
+.layout-menu :deep(.el-sub-menu .el-menu-item.is-active) {
+  color: var(--wms-primary);
+}
+
+.group-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-count {
+  flex: none;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f3f4f6;
+  color: var(--wms-text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  text-align: center;
+}
+
+.layout-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) .group-count {
+  background: var(--wms-primary-light);
+  color: var(--wms-primary);
 }
 
 .layout-main {

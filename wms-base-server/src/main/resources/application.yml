@@ -19,6 +19,10 @@ spring:
       password: ${REDIS_PASSWORD:123456}
       database: 1
       timeout: 3000ms
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 55MB
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml

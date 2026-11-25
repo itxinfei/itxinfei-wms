@@ -51,7 +51,7 @@ public class CarrierController extends BaseController {
     @Operation(summary = "承运商详情")
     @GetMapping("/{id}")
     public R<CarrierEntity> get(@PathVariable Long id) {
-        return success(carrierService.getById(id));
+        return success(requireFound(carrierService.getById(id)));
     }
 
     @Operation(summary = "新增承运商")

@@ -101,7 +101,7 @@ public class AreaController extends BaseController {
     @Operation(summary = "库区详情")
     @GetMapping("/{id}")
     public R<AreaEntity> get(@PathVariable Long id) {
-        return success(areaService.getById(id));
+        return success(requireFound(areaService.getById(id)));
     }
 
     @Operation(summary = "库区总览")
@@ -151,7 +151,14 @@ public class AreaController extends BaseController {
     @Operation(summary = "修改库区")
     @PutMapping
     public R<Void> update(@RequestBody @Validated(Update.class) AreaEntity data) {
+        AreaEntity old = areaService.getById(data.getId());
+        data.setIncludedNum(null);
         areaService.updateById(data);
+        if (old != null && data.getWarehouseId() != null
+                && !data.getWarehouseId().equals(old.getWarehouseId())) {
+            adjustWarehouseCount(old.getWarehouseId(), -1);
+            adjustWarehouseCount(data.getWarehouseId(), 1);
+        }
         return success();
     }
 
@@ -162,8 +169,10 @@ public class AreaController extends BaseController {
         if (area == null) {
             return success();
         }
-        if (area.getIncludedNum() != null && area.getIncludedNum() > 0) {
-            throw new BizException("库区下还有库位，不能删除");
+        long locationCount = locationService.lambdaQuery()
+                .eq(LocationEntity::getAreaId, id).count();
+        if (locationCount > 0) {
+            throw new BizException("库区下还有 " + locationCount + " 个库位，不能删除");
         }
         areaService.removeById(id);
         adjustWarehouseCount(area.getWarehouseId(), -1);
