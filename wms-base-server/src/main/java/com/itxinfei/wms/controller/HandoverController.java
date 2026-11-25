@@ -1,0 +1,215 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.dao.StockMapper;
+import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.service.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 交接任务：交接完成才扣减库存并写流水。
+ */
+@RestController
+@RequestMapping("/handover")
+@Tag(name = "交接任务")
+public class HandoverController extends BaseController {
+
+    private final HandoverService handoverService;
+    private final OutboundService outboundService;
+    private final OutboundListService outboundListService;
+    private final StockService stockService;
+    private final StockRecordService stockRecordService;
+    private final StockMapper stockMapper;
+
+    public HandoverController(HandoverService handoverService, OutboundService outboundService,
+                              OutboundListService outboundListService, StockService stockService,
+                              StockRecordService stockRecordService, StockMapper stockMapper) {
+        this.handoverService = handoverService;
+        this.outboundService = outboundService;
+        this.outboundListService = outboundListService;
+        this.stockService = stockService;
+        this.stockRecordService = stockRecordService;
+        this.stockMapper = stockMapper;
+    }
+
+    @Operation(summary = "分页查询交接任务")
+    @GetMapping("/page")
+    public R<Page<HandoverEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<HandoverEntity> page = getPage();
+        IPage<HandoverEntity> result = handoverService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询交接任务（含明细）")
+    @GetMapping("/pageDetail")
+    public R<Page<HandoverEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        return page(data);
+    }
+
+    @Operation(summary = "不分页查询交接任务")
+    @GetMapping("/list")
+    public R<List<HandoverEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(handoverService.list(data));
+    }
+
+    @Operation(summary = "交接任务详情")
+    @GetMapping("/{id}")
+    public R<HandoverEntity> get(@PathVariable Long id) {
+        return success(handoverService.getById(id));
+    }
+
+    @Operation(summary = "新增交接任务")
+    @PostMapping
+    public R<HandoverEntity> save(@RequestBody HandoverEntity data) {
+        if (data.getCode() == null || data.getCode().isBlank()) {
+            data.setCode("HJ" + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss")));
+        }
+        if (data.getStatus() == null) {
+            data.setStatus(0);
+        }
+        handoverService.save(data);
+        markOutbound(data.getMasterId(), 5);
+        return success(data);
+    }
+
+    @Operation(summary = "修改交接任务")
+    @PutMapping
+    public R<Void> update(@RequestBody HandoverEntity data) {
+        handoverService.updateById(data);
+        return success();
+    }
+
+    @Operation(summary = "删除交接任务")
+    @DeleteMapping
+    public R<Void> delete(@RequestParam Long id) {
+        handoverService.removeById(id);
+        return success();
+    }
+
+    @Operation(summary = "分派交接任务")
+    @PutMapping("/distribute")
+    public R<Void> distribute(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        HandoverEntity task = handoverService.getById(id);
+        if (task == null) {
+            throw new BizException("交接任务不存在");
+        }
+        HandoverEntity update = new HandoverEntity();
+        update.setId(id);
+        update.setStatus(1);
+        if (data.get("driverName") != null) {
+            update.setDriverName(String.valueOf(data.get("driverName")));
+        }
+        if (data.get("driverPhone") != null) {
+            update.setDriverPhone(String.valueOf(data.get("driverPhone")));
+        }
+        if (data.get("handoverName") != null) {
+            update.setHandoverName(String.valueOf(data.get("handoverName")));
+        }
+        if (data.get("license") != null) {
+            update.setRemark(String.valueOf(data.get("license")));
+        }
+        handoverService.updateById(update);
+        markOutbound(task.getMasterId(), 5);
+        return success();
+    }
+
+    @Operation(summary = "交接完成：扣减库存并写流水")
+    @PutMapping("/complete")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> complete(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        HandoverEntity task = handoverService.getById(id);
+        if (task == null) {
+            throw new BizException("交接任务不存在");
+        }
+        if (task.getStatus() == 2) {
+            return success();
+        }
+        OutboundEntity outbound = outboundService.getById(task.getMasterId());
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+        if (lists.isEmpty()) {
+            throw new BizException("出库单没有明细");
+        }
+        for (OutboundListEntity item : lists) {
+            BigDecimal qty = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+            if (qty.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            if (item.getStockId() == null) {
+                throw new BizException("明细未分配库存，不能交接：" + item.getGoodsName());
+            }
+            StockEntity stock = stockService.getById(item.getStockId());
+            if (stock == null) {
+                throw new BizException("库存记录不存在");
+            }
+            BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
+            BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
+            if (stockMapper.deduct(stock.getId(), qty) == 0) {
+                throw new BizException("库存不足，交接失败：" + item.getGoodsName());
+            }
+            StockRecordEntity record = new StockRecordEntity();
+            record.setType("OUTBOUND");
+            record.setWay("HANDOVER");
+            record.setSourceId(outbound.getId());
+            record.setCode(outbound.getCode());
+            record.setLocationId(stock.getLocationId());
+            record.setLocationName(stock.getLocationName());
+            record.setGoodsId(stock.getGoodsId());
+            record.setGoodsName(stock.getGoodsName());
+            record.setBatchNo(stock.getBatchNo());
+            record.setOriginal(before);
+            record.setOriginalFree(beforeFree);
+            record.setAlteration(qty.negate());
+            record.setResult(before.subtract(qty));
+            record.setResultFree(beforeFree);
+            record.setStatus(1);
+            stockRecordService.save(record);
+        }
+        HandoverEntity update = new HandoverEntity();
+        update.setId(id);
+        update.setStatus(2);
+        update.setCompletionTime(LocalDateTime.now());
+        if (data.get("handoverName") != null) {
+            update.setHandoverName(String.valueOf(data.get("handoverName")));
+        }
+        handoverService.updateById(update);
+
+        OutboundEntity outboundUpdate = new OutboundEntity();
+        outboundUpdate.setId(outbound.getId());
+        outboundUpdate.setStatus(6);
+        outboundService.updateById(outboundUpdate);
+        return success();
+    }
+
+    private void markOutbound(Long masterId, int status) {
+        if (masterId == null) {
+            return;
+        }
+        OutboundEntity outbound = outboundService.getById(masterId);
+        if (outbound != null && outbound.getStatus() >= 4 && outbound.getStatus() < 6) {
+            OutboundEntity update = new OutboundEntity();
+            update.setId(masterId);
+            update.setStatus(status);
+            outboundService.updateById(update);
+        }
+    }
+}

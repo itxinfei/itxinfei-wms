@@ -1,0 +1,370 @@
+package com.itxinfei.wms.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.dao.StockMapper;
+import com.itxinfei.wms.dto.OutboundSaveDTO;
+import com.itxinfei.wms.entity.*;
+import com.itxinfei.wms.service.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 出库单：建单、取消、生成拣货任务。
+ */
+@Slf4j
+@RestController
+@RequestMapping("/outbound")
+@Tag(name = "出库单")
+public class OutboundController extends BaseController {
+
+    private static final DateTimeFormatter CODE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final OutboundService outboundService;
+    private final OutboundListService outboundListService;
+    private final PickingService pickingService;
+    private final HandoverService handoverService;
+    private final StockService stockService;
+    private final StockRecordService stockRecordService;
+    private final StockMapper stockMapper;
+    private final WarehouseService warehouseService;
+    private final OwnerService ownerService;
+    private final CarrierService carrierService;
+    private final GoodsService goodsService;
+
+    public OutboundController(OutboundService outboundService, OutboundListService outboundListService,
+                              PickingService pickingService, HandoverService handoverService,
+                              StockService stockService, StockRecordService stockRecordService,
+                              StockMapper stockMapper, WarehouseService warehouseService,
+                              OwnerService ownerService, CarrierService carrierService, GoodsService goodsService) {
+        this.outboundService = outboundService;
+        this.outboundListService = outboundListService;
+        this.pickingService = pickingService;
+        this.handoverService = handoverService;
+        this.stockService = stockService;
+        this.stockRecordService = stockRecordService;
+        this.stockMapper = stockMapper;
+        this.warehouseService = warehouseService;
+        this.ownerService = ownerService;
+        this.carrierService = carrierService;
+        this.goodsService = goodsService;
+    }
+
+    @Operation(summary = "分页查询出库单")
+    @GetMapping("/page")
+    public R<IPage<OutboundEntity>> page(@RequestParam Map<String, Object> data) {
+        Page<OutboundEntity> page = getPage();
+        IPage<OutboundEntity> result = outboundService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "分页查询出库单（含明细）")
+    @GetMapping("/pageDetail")
+    public R<Page<OutboundEntity>> pageDetail(@RequestParam Map<String, Object> data) {
+        Page<OutboundEntity> page = getPage();
+        IPage<OutboundEntity> result = outboundService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        return success(page);
+    }
+
+    @Operation(summary = "不分页查询出库单")
+    @GetMapping("/list")
+    public R<List<OutboundEntity>> list(@RequestParam Map<String, Object> data) {
+        return success(outboundService.list(data));
+    }
+
+    @Operation(summary = "出库单详情")
+    @GetMapping("/{id}")
+    public R<OutboundEntity> get(@PathVariable Long id) {
+        return success(outboundService.getById(id));
+    }
+
+    @Operation(summary = "出库单详情（含明细）")
+    @GetMapping("/detail/{id}")
+    public R<Map<String, Object>> detail(@PathVariable Long id) {
+        OutboundEntity header = outboundService.getById(id);
+        if (header == null) {
+            throw new BizException("出库单不存在");
+        }
+        List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                .eq(OutboundListEntity::getMasterId, id).list();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("header", header);
+        result.put("idList", lists);
+        result.put("lists", lists);
+        return success(result);
+    }
+
+    @Operation(summary = "新增出库单")
+    @PostMapping
+    @Transactional(rollbackFor = Exception.class)
+    public R<OutboundEntity> save(@RequestBody OutboundSaveDTO data) {
+        if (data.getCode() == null || data.getCode().isBlank()) {
+            data.setCode("CK" + LocalDateTime.now().format(CODE_FORMAT));
+        }
+        data.setStatus(1);
+        data.setWaveStatus(0);
+        fillNames(data);
+        if (data.getGoodsNum() == null) {
+            data.setGoodsNum(0);
+        }
+        if (data.getGoodsTotal() == null) {
+            data.setGoodsTotal(BigDecimal.ZERO);
+        }
+        outboundService.save(data);
+        List<OutboundListEntity> details = detailsOf(data);
+        if (!details.isEmpty()) {
+            saveDetails(data, details);
+        }
+        return success(data);
+    }
+
+    @Operation(summary = "修改出库单")
+    @PutMapping
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> update(@RequestBody OutboundSaveDTO data) {
+        OutboundEntity outbound = outboundService.getById(data.getId());
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        if (outbound.getStatus() != 1) {
+            throw new BizException("仅新建状态可修改");
+        }
+        fillNames(data);
+        outboundService.updateById(data);
+        List<OutboundListEntity> details = detailsOf(data);
+        if (!details.isEmpty()) {
+            outboundListService.lambdaUpdate().eq(OutboundListEntity::getMasterId, data.getId()).remove();
+            saveDetails(data, details);
+        }
+        return success();
+    }
+
+    @Operation(summary = "删除出库单")
+    @DeleteMapping
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> delete(@RequestParam Long id) {
+        OutboundEntity outbound = outboundService.getById(id);
+        if (outbound == null) {
+            return success();
+        }
+        if (outbound.getStatus() != 1 && outbound.getStatus() != 3) {
+            throw new BizException("已开始作业的出库单不能删除");
+        }
+        outboundListService.lambdaUpdate().eq(OutboundListEntity::getMasterId, id).remove();
+        outboundService.removeById(id);
+        return success();
+    }
+
+    @Operation(summary = "取消出库单并释放锁定库存")
+    @PutMapping("/cancel")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Void> cancel(@RequestBody Map<String, Object> data) {
+        Long id = Long.valueOf(String.valueOf(data.get("id")));
+        OutboundEntity outbound = outboundService.getById(id);
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        if (outbound.getStatus() != 1 && outbound.getStatus() != 2) {
+            throw new BizException("已开始拣货或已完成的出库单不能取消");
+        }
+        if (outbound.getStatus() == 2) {
+            List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                    .eq(OutboundListEntity::getMasterId, id).list();
+            for (OutboundListEntity item : lists) {
+                if (item.getStockId() != null) {
+                    stockMapper.unfreeze(item.getStockId(), item.getOutboundNum());
+                }
+            }
+            pickingService.lambdaUpdate().eq(PickingEntity::getMasterId, id)
+                    .ne(PickingEntity::getStatus, 2).set(PickingEntity::getStatus, 3).update();
+            handoverService.lambdaUpdate().eq(HandoverEntity::getMasterId, id)
+                    .ne(HandoverEntity::getStatus, 2).set(HandoverEntity::getStatus, 3).update();
+        }
+        OutboundEntity update = new OutboundEntity();
+        update.setId(id);
+        update.setStatus(3);
+        update.setCancelReason(data.get("reason") == null ? "手工取消" : String.valueOf(data.get("reason")));
+        update.setCancelTime(LocalDateTime.now());
+        outboundService.updateById(update);
+        return success();
+    }
+
+    @Operation(summary = "生成拣货任务并锁定库存")
+    @PostMapping("/picking")
+    @Transactional(rollbackFor = Exception.class)
+    public R<Map<String, Object>> picking(@RequestBody Object body) {
+        List<Long> ids = parseIds(body);
+        List<String> codes = new ArrayList<>();
+        for (Long id : ids) {
+            codes.add(createPicking(id));
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("results", codes);
+        result.put("ids", ids);
+        return success(result);
+    }
+
+    private String createPicking(Long id) {
+        OutboundEntity outbound = outboundService.getById(id);
+        if (outbound == null) {
+            throw new BizException("出库单不存在：" + id);
+        }
+        if (outbound.getStatus() != 1) {
+            throw new BizException("仅新建状态可生成拣货任务：" + outbound.getCode());
+        }
+        List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                .eq(OutboundListEntity::getMasterId, id).list();
+        if (lists.isEmpty()) {
+            throw new BizException("出库单没有明细：" + outbound.getCode());
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (OutboundListEntity item : lists) {
+            BigDecimal need = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+            if (need.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            List<StockEntity> stocks = stockService.lambdaQuery()
+                    .eq(StockEntity::getWarehouseId, outbound.getWarehouseId())
+                    .eq(StockEntity::getOwnerId, outbound.getOwnerId())
+                    .eq(StockEntity::getGoodsId, item.getGoodsId())
+                    .eq(StockEntity::getStatus, 1)
+                    .apply("free >= {0}", need)
+                    .orderByAsc(StockEntity::getCreateTime)
+                    .list();
+            if (stocks.isEmpty()) {
+                throw new BizException(5002, "库存不足：" + item.getGoodsName() + " 需要 " + need.stripTrailingZeros().toPlainString());
+            }
+            StockEntity stock = stocks.get(0);
+            if (stockMapper.freeze(stock.getId(), need) == 0) {
+                throw new BizException(5002, "库存不足或已被占用：" + item.getGoodsName());
+            }
+            OutboundListEntity update = new OutboundListEntity();
+            update.setId(item.getId());
+            update.setStockId(stock.getId());
+            update.setStatus(2);
+            outboundListService.updateById(update);
+            total = total.add(need);
+        }
+        if (total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BizException("出库单没有可拣货数量：" + outbound.getCode());
+        }
+        PickingEntity task = new PickingEntity();
+        task.setCode("PJ" + LocalDateTime.now().format(CODE_FORMAT));
+        task.setMasterId(outbound.getId());
+        task.setOutboundCode(outbound.getCode());
+        task.setWarehouseId(outbound.getWarehouseId());
+        task.setWarehouseName(outbound.getWarehouseName());
+        task.setOwnerId(outbound.getOwnerId());
+        task.setOwnerName(outbound.getOwnerName());
+        task.setPickingNum(total);
+        task.setRealNum(BigDecimal.ZERO);
+        task.setDifferenceNum(BigDecimal.ZERO);
+        task.setStatus(0);
+        pickingService.save(task);
+
+        OutboundEntity update = new OutboundEntity();
+        update.setId(id);
+        update.setStatus(2);
+        update.setWaveStatus(1);
+        outboundService.updateById(update);
+        return task.getCode();
+    }
+
+    private List<Long> parseIds(Object body) {
+        List<Long> ids = new ArrayList<>();
+        if (body instanceof List<?> list) {
+            for (Object item : list) {
+                ids.add(Long.valueOf(String.valueOf(item)));
+            }
+        } else if (body instanceof Map<?, ?> map) {
+            Object value = map.get("ids") != null ? map.get("ids") : map.get("id");
+            if (value instanceof List<?> list) {
+                for (Object item : list) {
+                    ids.add(Long.valueOf(String.valueOf(item)));
+                }
+            } else if (value != null) {
+                ids.add(Long.valueOf(String.valueOf(value)));
+            }
+        }
+        if (ids.isEmpty()) {
+            throw new BizException("请选择出库单");
+        }
+        return ids;
+    }
+
+    private void fillNames(OutboundSaveDTO data) {
+        WarehouseEntity warehouse = data.getWarehouseId() == null ? null : warehouseService.getById(data.getWarehouseId());
+        if (warehouse != null) {
+            data.setWarehouseName(warehouse.getName());
+        }
+        OwnerEntity owner = data.getOwnerId() == null ? null : ownerService.getById(data.getOwnerId());
+        if (owner != null) {
+            data.setOwnerName(owner.getName());
+        }
+        CarrierEntity carrier = data.getCarrierId() == null ? null : carrierService.getById(data.getCarrierId());
+        if (carrier != null) {
+            data.setCarrierName(carrier.getName());
+        }
+    }
+
+    private List<OutboundListEntity> detailsOf(OutboundSaveDTO data) {
+        if (data.getLists() != null && !data.getLists().isEmpty()) {
+            return data.getLists();
+        }
+        if (data.getIdList() != null && !data.getIdList().isEmpty()) {
+            return data.getIdList();
+        }
+        return List.of();
+    }
+
+    private void saveDetails(OutboundSaveDTO data, List<OutboundListEntity> lists) {
+        BigDecimal totalQty = BigDecimal.ZERO;
+        BigDecimal totalVolume = BigDecimal.ZERO;
+        for (OutboundListEntity item : lists) {
+            if (item.getGoodsId() == null) {
+                throw new BizException("明细行货品不能为空");
+            }
+            GoodsEntity goods = goodsService.getById(item.getGoodsId());
+            if (goods == null) {
+                throw new BizException("货品不存在：" + item.getGoodsId());
+            }
+            if (item.getOutboundNum() == null || item.getOutboundNum().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BizException("明细行出库数量必须大于 0");
+            }
+            item.setMasterId(data.getId());
+            item.setGoodsCode(goods.getCode());
+            item.setGoodsName(goods.getName());
+            item.setStatus(item.getStatus() == null ? 1 : item.getStatus());
+            item.setPickingNum(BigDecimal.ZERO);
+            item.setDifferenceNum(BigDecimal.ZERO);
+            totalQty = totalQty.add(item.getOutboundNum());
+            if (goods.getVolume() != null) {
+                totalVolume = totalVolume.add(goods.getVolume().multiply(item.getOutboundNum()));
+            }
+        }
+        outboundListService.saveBatch(lists);
+        OutboundEntity update = new OutboundEntity();
+        update.setId(data.getId());
+        update.setGoodsNum(totalQty.intValue());
+        update.setVolumeTotal(totalVolume);
+        outboundService.updateById(update);
+    }
+}
