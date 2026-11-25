@@ -1,9 +1,16 @@
 <template>
-  <view class="page">
+  <view :class="['page', isDark ? 'dark' : '']">
     <view class="card">
       <view class="title">服务器</view>
       <input class="input" v-model="server" placeholder="http://127.0.0.1:8773" />
       <button class="btn" @tap="saveServer">保存地址</button>
+    </view>
+
+    <view class="card">
+      <view class="title">作业提示</view>
+      <view class="row"><text>提示音与震动</text><switch :checked="!muted" color="#1f4f8f" @change="toggleMute" /></view>
+      <view class="row"><text>深色模式</text><switch :checked="isDark" color="#1f4f8f" @change="toggleDark" /></view>
+      <view class="muted">成功短震一声，失败长震两声；关闭后完全静音。</view>
     </view>
 
     <view class="card">
@@ -38,7 +45,11 @@ import { ref } from 'vue'
 import { setServerBase, serverBase, clearSession } from '@/utils/request'
 import { flushQueue, getQueue } from '@/utils/queue'
 import { dbGet, dbRemove } from '@/utils/offline'
+import { isMuted, setMuted } from '@/utils/feedback'
+import { setDarkMode, useTheme } from '@/utils/theme'
 
+const { isDark } = useTheme()
+const muted = ref(isMuted())
 const server = ref(serverBase())
 const queue = ref<any[]>([])
 const retrying = ref(false)
@@ -55,6 +66,16 @@ function saveServer() {
   if (!server.value) return
   setServerBase(server.value)
   uni.showToast({ title: '地址已保存', icon: 'success' })
+}
+function toggleMute(e: any) {
+  muted.value = !Boolean(e?.detail?.value)
+  setMuted(muted.value)
+  uni.showToast({ title: muted.value ? '已静音' : '已开启提示音', icon: 'none' })
+}
+function toggleDark(e: any) {
+  const value = Boolean(e?.detail?.value)
+  isDark.value = value
+  setDarkMode(value)
 }
 async function retry() {
   retrying.value = true
@@ -96,4 +117,11 @@ onShow(refresh)
 .qmsg { font-size: 24rpx; color: #b45309; margin-top: 6rpx; }
 .row { display: flex; justify-content: space-between; font-size: 28rpx; padding: 12rpx 0; color: #4b5563; }
 .version { text-align: center; color: #9ca3af; font-size: 24rpx; margin-top: 28rpx; }
+.page { min-height: 100vh; box-sizing: border-box; background: #f3f6fa; }
+.page.dark { background: #111827; }
+.page.dark .card { background: #1f2937; }
+.page.dark .title, .page.dark .row, .page.dark .qtop { color: #e5e7eb; }
+.page.dark .input { background: #111827; border-color: #374151; color: #e5e7eb; }
+.page.dark .btn.ghost { background: #1e3a5f; color: #bfdbfe; }
+.page.dark .qitem { border-bottom-color: #374151; }
 </style>

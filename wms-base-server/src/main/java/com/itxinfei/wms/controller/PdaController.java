@@ -5,6 +5,7 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
+import com.itxinfei.wms.common.base.ErrorCode;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.entity.*;
 import com.itxinfei.wms.service.*;
@@ -45,6 +46,10 @@ public class PdaController extends BaseController {
     private final GoodsService goodsService;
     private final StockService stockService;
     private final ReceiptService receiptService;
+    private final OutboundService outboundService;
+    private final CheckService checkService;
+    private final WarehouseService warehouseService;
+    private final OwnerService ownerService;
 
     public PdaController(ReceivingService receivingService,
                          GroundingService groundingService,
@@ -62,7 +67,11 @@ public class PdaController extends BaseController {
                          com.itxinfei.wms.dao.PdaSubmitLogMapper pdaSubmitLogMapper,
                          GoodsService goodsService,
                          StockService stockService,
-                         ReceiptService receiptService) {
+                         ReceiptService receiptService,
+                         OutboundService outboundService,
+                         CheckService checkService,
+                         WarehouseService warehouseService,
+                         OwnerService ownerService) {
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.pickingService = pickingService;
@@ -80,6 +89,10 @@ public class PdaController extends BaseController {
         this.goodsService = goodsService;
         this.stockService = stockService;
         this.receiptService = receiptService;
+        this.outboundService = outboundService;
+        this.checkService = checkService;
+        this.warehouseService = warehouseService;
+        this.ownerService = ownerService;
     }
 
     @Operation(summary = "PDA 待办任务聚合列表")
@@ -216,6 +229,111 @@ public class PdaController extends BaseController {
         return success(detail);
     }
 
+    @Operation(summary = "PDA 单据查询（入库/出库/盘点）")
+    @GetMapping("/document")
+    public R<Map<String, Object>> document(@RequestParam String code) {
+        String queryCode = code == null ? "" : code.trim();
+        if (queryCode.isEmpty()) {
+            throw new BizException("请输入单据号");
+        }
+        ReceiptEntity receipt = receiptService.lambdaQuery()
+                .eq(ReceiptEntity::getCode, queryCode).last("LIMIT 1").one();
+        if (receipt != null) {
+            Map<String, Object> doc = documentBase("receipt", receipt.getCode(), receipt.getStatus(),
+                    receipt.getCreateTime(), receipt.getRemark());
+            doc.put("warehouseName", warehouseName(receipt.getWarehouseId()));
+            doc.put("ownerName", ownerName(receipt.getOwnerId()));
+            doc.put("planNum", receipt.getPlanNum());
+            doc.put("actualNum", receipt.getReceivedNum());
+            List<ReceiptListEntity> rows = receiptListService.lambdaQuery()
+                    .eq(ReceiptListEntity::getMasterId, receipt.getId()).list();
+            rows.forEach(row -> row.setBarCode(barCodeOf(row.getGoodsId())));
+            doc.put("rows", rows);
+            return success(doc);
+        }
+        OutboundEntity outbound = outboundService.lambdaQuery()
+                .eq(OutboundEntity::getCode, queryCode).last("LIMIT 1").one();
+        if (outbound != null) {
+            Map<String, Object> doc = documentBase("outbound", outbound.getCode(), outbound.getStatus(),
+                    outbound.getCreateTime(), outbound.getRemark());
+            doc.put("warehouseName", outbound.getWarehouseName());
+            doc.put("ownerName", outbound.getOwnerName());
+            doc.put("planNum", outbound.getGoodsNum());
+            List<OutboundListEntity> rows = outboundListService.lambdaQuery()
+                    .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+            fillStockLocation(rows);
+            int pickedNum = rows.stream().mapToInt(row -> row.getPickingNum() == null ? 0 : row.getPickingNum().intValue()).sum();
+            doc.put("actualNum", pickedNum);
+            doc.put("rows", rows);
+            return success(doc);
+        }
+        CheckEntity check = checkService.lambdaQuery()
+                .eq(CheckEntity::getCode, queryCode).last("LIMIT 1").one();
+        if (check != null) {
+            Map<String, Object> doc = documentBase("check", check.getCode(), check.getStatus(),
+                    check.getCreateTime(), check.getRemark());
+            doc.put("warehouseName", check.getWarehouseName());
+            doc.put("ownerName", check.getOwnerName());
+            doc.put("areaName", check.getAreaName());
+            doc.put("planNum", check.getGoodsTotal());
+            List<CheckListEntity> rows = checkListService.lambdaQuery()
+                    .eq(CheckListEntity::getMasterId, check.getId()).list();
+            rows.forEach(row -> row.setGoodsBarCode(barCodeOf(row.getGoodsCode())));
+            doc.put("rows", rows);
+            return success(doc);
+        }
+        throw new BizException("未找到单据：" + queryCode);
+    }
+
+    private Map<String, Object> documentBase(String type, String code, Integer status,
+                                             LocalDateTime createTime, String remark) {
+        Map<String, Object> doc = new LinkedHashMap<>();
+        doc.put("type", type);
+        doc.put("typeName", switch (type) {
+            case "receipt" -> "入库单";
+            case "outbound" -> "出库单";
+            case "check" -> "盘点单";
+            default -> type;
+        });
+        doc.put("code", code);
+        doc.put("status", status);
+        doc.put("statusText", documentStatusText(type, status));
+        doc.put("createTime", createTime);
+        doc.put("remark", remark);
+        return doc;
+    }
+
+    private String documentStatusText(String type, Integer status) {
+        if (status == null) {
+            return "未知";
+        }
+        return switch (type) {
+            case "receipt" -> Map.of(1, "新建", 2, "收货中", 3, "已取消", 4, "收货完成", 5, "上架中", 6, "上架完成")
+                    .getOrDefault(status, "未知");
+            case "outbound" -> Map.of(1, "新建", 2, "拣货中", 3, "已取消", 4, "拣货完成", 5, "交接中", 6, "交接完成")
+                    .getOrDefault(status, "未知");
+            case "check" -> Map.of(1, "新建", 2, "一盘", 3, "一盘完成", 4, "复盘", 5, "复盘完成", 6, "已取消")
+                    .getOrDefault(status, "未知");
+            default -> "未知";
+        };
+    }
+
+    private String warehouseName(Long warehouseId) {
+        if (warehouseId == null) {
+            return null;
+        }
+        WarehouseEntity warehouse = warehouseService.getById(warehouseId);
+        return warehouse == null ? null : warehouse.getName();
+    }
+
+    private String ownerName(Long ownerId) {
+        if (ownerId == null) {
+            return null;
+        }
+        OwnerEntity owner = ownerService.getById(ownerId);
+        return owner == null ? null : owner.getName();
+    }
+
     @Operation(summary = "PDA 统一提交（clientSeq 幂等）")
     @PostMapping("/submit")
     @Transactional(rollbackFor = Exception.class)
@@ -234,6 +352,12 @@ public class PdaController extends BaseController {
                         .eq(PdaSubmitLogEntity::getClientSeq, clientSeq));
         if (existed != null) {
             return success(readResult(existed.getResultJson()));
+        }
+        // 两名作业员同时处理同一任务：先完成者成功，后提交者收到 409 冲突
+        Object currentStatus = taskState(type, taskId).get("status");
+        if (currentStatus instanceof Integer status && status >= 2) {
+            throw new BizException(ErrorCode.CONFLICT.getCode(),
+                    status == 3 ? "任务已取消" : "任务已被他人处理，请刷新待办");
         }
         List<Map<String, Object>> rows = castRows(data.get("rows"));
         Map<String, Object> extra = castMap(data.get("extra"));

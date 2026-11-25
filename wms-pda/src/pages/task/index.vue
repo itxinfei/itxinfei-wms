@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view :class="['page', isDark ? 'dark' : '']">
     <view class="header">
       <view class="type">{{ typeLabel }}</view>
       <view class="code">{{ task.code || '加载中' }}</view>
@@ -88,6 +88,20 @@
         <view class="label">实交件数</view>
         <input class="input" type="number" v-model="actualNum" placeholder="默认等于应交件数" />
       </view>
+
+      <view class="verifyBox">
+        <view class="blindRow">
+          <text>逐件复核（可选）</text>
+          <switch :checked="verifyMode" color="#1f4f8f" @change="toggleVerifyMode" />
+        </view>
+        <template v-if="verifyMode">
+          <view class="inline">
+            <input class="input mini" v-model="verifyScan" placeholder="扫一件计一件" @confirm="verifyPiece" />
+            <button class="scan" @tap="scanVerifyPiece">扫码</button>
+          </view>
+          <view class="muted">已复核 {{ verifiedCount }} 件 / 应交 {{ expectedNum }} 件；可直接跳过，按实交件数交接。</view>
+        </template>
+      </view>
       <view class="field">
         <view class="label">交接人</view>
         <input class="input" v-model="handoverName" placeholder="交接人姓名" />
@@ -139,6 +153,10 @@ import { onLoad } from '@dcloudio/uni-app'
 import { clientSeq, request } from '@/utils/request'
 import { enqueue } from '@/utils/queue'
 import { dbGet, dbSet } from '@/utils/offline'
+import { errorFeedback, successFeedback } from '@/utils/feedback'
+import { useTheme } from '@/utils/theme'
+
+const { isDark } = useTheme()
 
 const type = ref('')
 const taskId = ref('')
@@ -152,6 +170,9 @@ const actualNum = ref('')
 const vehicleNo = ref('')
 const handoverName = ref('')
 const mismatchReason = ref('')
+const verifyMode = ref(false)
+const verifyScan = ref('')
+const verifiedCount = ref(0)
 const complete = ref(false)
 const blind = ref(false)
 const submitting = ref(false)
@@ -183,7 +204,11 @@ async function load() {
     expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
     actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
     if (type.value === 'picking') num.value = ''
-    if (type.value === 'handover') handoverName.value = task.value.handoverName || ''
+    if (type.value === 'handover') {
+      handoverName.value = task.value.handoverName || ''
+      verifiedCount.value = 0
+      verifyScan.value = ''
+    }
     if (type.value === 'grounding') {
       num.value = String(task.value.planNum ?? '')
       locationCode.value = task.value.locationCode || ''
@@ -218,14 +243,20 @@ function kindOf(code: string): { kind: string; label: string } | null {
   if (/^(HJ|PD|CHK-)/.test(upper)) return { kind: 'task', label: '交接/盘点任务码' }
   return null
 }
+function barcodeList(row: any): string[] {
+  const raw = [row.barCode, row.goodsBarCode, row.barcode].filter(Boolean).join(',')
+  return raw.split(/[,，;；]/).map(normalize).filter(Boolean)
+}
+
 function checkRowGoods(row: any, showToast = true) {
   const code = normalize(row._goodsScan)
   if (!code) return false
   const goodsCode = normalize(row.goodsCode)
-  const barCode = normalize(row.barCode)
-  const sku = normalize(row.goodsCode).replace(/^SKU-/, '')
-  const matched = code === goodsCode || code === barCode || code === sku
-    || (!!goodsCode && goodsCode.endsWith(code)) || (!!barCode && barCode.endsWith(code))
+  const sku = goodsCode.replace(/^SKU-/, '')
+  const barcodes = barcodeList(row)
+  const matched = code === goodsCode || code === sku
+    || barcodes.some(b => code === b || b.endsWith(code))
+    || (!!goodsCode && goodsCode.endsWith(code))
   if (!matched) {
     const scanned = kindOf(code)
     if (scanned && scanned.kind !== 'goods') {
@@ -280,6 +311,41 @@ function scanRow(kind: 'location' | 'goods', row: any) {
 function toggleShortage(row: any) {
   row._shortage = !row._shortage
   if (row._shortage) row._num = '0'
+}
+function toggleVerifyMode(e: any) {
+  verifyMode.value = Boolean(e?.detail?.value)
+  if (!verifyMode.value) {
+    verifyScan.value = ''
+  }
+}
+function verifyPiece() {
+  const code = normalize(verifyScan.value)
+  if (!code) return
+  const matched = rows.value.find((row: any) => {
+    const goodsCode = normalize(row.goodsCode)
+    const sku = goodsCode.replace(/^SKU-/, '')
+    return code === goodsCode || code === sku || barcodeList(row).some(b => code === b || b.endsWith(code))
+  })
+  if (!matched) {
+    errorFeedback()
+    uni.showToast({ title: '该货品不在本交接任务', icon: 'none', duration: 3000 })
+    verifyScan.value = ''
+    return
+  }
+  verifiedCount.value += 1
+  actualNum.value = String(verifiedCount.value)
+  verifyScan.value = ''
+  successFeedback()
+  uni.showToast({ title: `已复核 ${verifiedCount.value} 件`, icon: 'none' })
+}
+function scanVerifyPiece() {
+  uni.scanCode({
+    success: res => {
+      verifyScan.value = (res.result || '').trim()
+      verifyPiece()
+    },
+    fail: () => uni.showToast({ title: '扫码取消或失败', icon: 'none' })
+  })
 }
 function diffOverThreshold(row: any) {
   if (row._checkNum === '' || row._checkNum == null || row.stockNum == null) return false
@@ -386,7 +452,7 @@ async function submit() {
     const deviceCode = uni.getStorageSync('pda.deviceCode') || 'DEV-0001'
     payload = { type: type.value, taskId: taskId.value, clientSeq: clientSeq(deviceCode), rows: submitRows, extra }
     result.value = await request<any>({ url: '/pda/submit', method: 'POST', data: payload })
-    uni.vibrateShort({})
+    successFeedback()
     uni.showToast({ title: '提交成功', icon: 'success' })
   } catch (e: any) {
     if (e?.code === 'NETWORK' && payload) {
@@ -394,7 +460,18 @@ async function submit() {
       uni.showToast({ title: '网络异常，已进入待上传队列', icon: 'none', duration: 3000 })
       result.value = { status: '待上传', clientSeq: payload.clientSeq }
     } else {
-      uni.showToast({ title: e?.message || '提交失败', icon: 'none', duration: 3000 })
+      errorFeedback()
+      if (e?.code === 409) {
+        uni.showModal({
+          title: '任务已被处理',
+          content: e?.message || '任务已被他人处理',
+          showCancel: false,
+          confirmText: '返回待办',
+          success: () => back()
+        })
+      } else {
+        uni.showToast({ title: e?.message || '提交失败', icon: 'none', duration: 3000 })
+      }
     }
   } finally {
     setTimeout(() => { submitting.value = false }, 1500)
@@ -446,4 +523,14 @@ onLoad(options => {
 .resultTitle { font-size: 32rpx; font-weight: 700; color: #047857; margin-bottom: 12rpx; }
 .banner { padding: 16rpx 20rpx; border-radius: 8rpx; font-size: 26rpx; margin-bottom: 16rpx; }
 .banner.error { background: #fff4e5; color: #b45309; }
+.verifyBox { margin-top: 24rpx; padding: 18rpx 20rpx; background: #f8fafc; border-radius: 10rpx; }
+.page { min-height: 100vh; box-sizing: border-box; background: #f3f6fa; }
+.page.dark { background: #111827; }
+.page.dark .card, .page.dark .verifyBox { background: #1f2937; }
+.page.dark .kv, .page.dark .kv b, .page.dark .goods, .page.dark .lineTop, .page.dark .blindRow { color: #e5e7eb; }
+.page.dark .kv text, .page.dark .label, .page.dark .lineSub, .page.dark .muted { color: #9ca3af; }
+.page.dark .input { background: #111827; border-color: #374151; color: #e5e7eb; }
+.page.dark .line, .page.dark .kv, .page.dark .blindRow { border-bottom-color: #374151; }
+.page.dark .submitBar { background: #111827; }
+.page.dark .ghost { background: #1f2937; color: #bfdbfe; border-color: #3b82f6; }
 </style>

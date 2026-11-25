@@ -1,11 +1,12 @@
 <template>
-  <view class="page">
+  <view :class="['page', isDark ? 'dark' : '']">
     <view class="topbar">
       <view class="user">
         <view class="name">{{ user.name || '作业员' }}</view>
         <view class="dev">{{ user.deviceCode || '-' }} · {{ online ? '在线' : '离线' }}</view>
       </view>
       <view class="actions">
+        <view class="docBtn" @tap="goDocuments">单据</view>
         <view class="gear" @tap="goSettings">⚙</view>
       </view>
     </view>
@@ -65,6 +66,9 @@ import { computed, ref } from 'vue'
 import { onLoad, onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { request, token } from '@/utils/request'
 import { dbGet, dbSet } from '@/utils/offline'
+import { useTheme } from '@/utils/theme'
+
+const { isDark } = useTheme()
 
 const types = [
   { label: '全部', value: '' },
@@ -155,6 +159,7 @@ function scanTask() {
   })
 }
 function goSettings() { uni.navigateTo({ url: '/pages/settings/index' }) }
+function goDocuments() { uni.navigateTo({ url: '/pages/document/index' }) }
 
 onLoad(load)
 onShow(() => { if (token()) load() })
@@ -167,6 +172,7 @@ onPullDownRefresh(async () => { await load(); uni.stopPullDownRefresh() })
 .name { font-size: 34rpx; font-weight: 700; }
 .dev { font-size: 24rpx; color: #6b7280; margin-top: 6rpx; }
 .actions { display: flex; align-items: center; gap: 20rpx; }
+.docBtn { padding: 8rpx 18rpx; border-radius: 8rpx; background: #eef2ff; color: #1f4f8f; font-size: 24rpx; }
 .filterRow { display: flex; gap: 12rpx; margin-bottom: 16rpx; }
 .picker { width: 210rpx; height: 76rpx; line-height: 76rpx; background: #fff; border-radius: 8rpx; padding: 0 18rpx; font-size: 26rpx; color: #374151; }
 .pickerText { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -196,4 +202,14 @@ onPullDownRefresh(async () => { await load(); uni.stopPullDownRefresh() })
 .empty { text-align: center; color: #9ca3af; padding: 120rpx 0; font-size: 28rpx; }
 .emptyIcon { font-size: 64rpx; margin-bottom: 16rpx; }
 .emptyTip { font-size: 24rpx; margin-top: 10rpx; }
+
+.page { min-height: 100vh; box-sizing: border-box; background: #f3f6fa; }
+.page.dark { background: #111827; }
+.page.dark .name, .page.dark .code, .page.dark .row2 { color: #e5e7eb; }
+.page.dark .dev, .page.dark .row3, .page.dark .empty, .page.dark .emptyTip { color: #9ca3af; }
+.page.dark .picker, .page.dark .scanBar, .page.dark .tab, .page.dark .task { background: #1f2937; }
+.page.dark .scanInput { color: #e5e7eb; }
+.page.dark .tab { color: #d1d5db; }
+.page.dark .task.overdue { background: #3f1d1d; }
+.page.dark .docBtn { background: #1e3a5f; color: #bfdbfe; }
 </style>

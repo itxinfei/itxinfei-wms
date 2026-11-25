@@ -13,6 +13,10 @@
       "style": { "navigationBarTitleText": "作业" }
     },
     {
+      "path": "pages/document/index",
+      "style": { "navigationBarTitleText": "单据查询" }
+    },
+    {
       "path": "pages/settings/index",
       "style": { "navigationBarTitleText": "设置" }
     }

@@ -65,7 +65,7 @@ const columns = computed(() => [
 
 const fields = computed(() => [
   { prop: 'code', label: '货品编码', required: true, maxlength: 50 },
-  { prop: 'barcode', label: '条码', maxlength: 50 },
+  { prop: 'barcode', label: '条码（多个用逗号分隔）', maxlength: 255 },
   { prop: 'name', label: '货品名称', required: true, maxlength: 100 },
   { prop: 'typeId', label: '货品类型', type: 'select' as const, options: typeOptions.value },
   { prop: 'spec', label: '规格', maxlength: 100 },

@@ -1,5 +1,5 @@
 <template>
-  <view class="page">
+  <view :class="['page', isDark ? 'dark' : '']">
     <view class="brand">
       <view class="logo">心飞</view>
       <view class="title">WMS 手持作业端</view>
@@ -28,7 +28,9 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { request, serverBase, setServerBase, setToken, token } from '@/utils/request'
+import { useTheme } from '@/utils/theme'
 
+const { isDark } = useTheme()
 const server = ref(serverBase())
 const user = ref('admin')
 const pwd = ref('123456')
@@ -109,4 +111,10 @@ async function login() {
 .offline { margin-top: 16rpx; height: 88rpx; line-height: 88rpx; background: #eef2ff; color: #1f4f8f; font-size: 30rpx; border-radius: 8rpx; }
 .tip { margin-top: 18rpx; font-size: 24rpx; color: #909399; line-height: 1.6; }
 .footer { text-align: center; color: #6b7280; font-size: 26rpx; margin-top: 36rpx; }
+.page.dark { background: linear-gradient(180deg, #1f4f8f 0, #1f4f8f 360rpx, #111827 360rpx); }
+.page.dark .card { background: #1f2937; }
+.page.dark .label { color: #d1d5db; }
+.page.dark .input { background: #111827; border-color: #374151; color: #e5e7eb; }
+.page.dark .offline { background: #1e3a5f; color: #bfdbfe; }
+.page.dark .tip, .page.dark .footer { color: #9ca3af; }
 </style>

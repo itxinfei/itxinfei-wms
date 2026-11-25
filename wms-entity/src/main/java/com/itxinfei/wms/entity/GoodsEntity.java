@@ -31,8 +31,8 @@ public class GoodsEntity extends BaseEntity {
     @TableField("code")
     private String code;
 
-    @Schema(description = "条码")
-    @Size(max = 50, message = "条码长度不能超过50")
+    @Schema(description = "条码，多个用英文逗号分隔")
+    @Size(max = 255, message = "条码长度不能超过255")
     @TableField("barcode")
     private String barcode;
 
