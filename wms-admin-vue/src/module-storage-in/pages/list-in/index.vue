@@ -78,7 +78,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.mode === 'create' ? '新建入库单' : '编辑入库单'"
-      width="900px"
+      width="1120px"
       :close-on-click-modal="false"
       destroy-on-close
     >
@@ -150,17 +150,44 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="计划数量" width="150">
+          <el-table-column label="计划数量" width="110">
             <template #default="{ row }">
               <el-input-number v-model="row.planNum" :min="1" :controls="false" class="w-full" />
             </template>
           </el-table-column>
-          <el-table-column label="批次号" width="180">
+          <el-table-column label="批次号" width="150">
             <template #default="{ row }">
               <el-input v-model="row.batchNo" maxlength="50" placeholder="选填" />
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="80" align="center">
+          <el-table-column label="生产日期" width="150">
+            <template #default="{ row }">
+              <el-date-picker
+                v-model="row.produceDate"
+                type="date"
+                value-format="YYYY-MM-DD"
+                placeholder="选填"
+                class="w-full"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="过期日期" width="150">
+            <template #default="{ row }">
+              <el-date-picker
+                v-model="row.expireDate"
+                type="date"
+                value-format="YYYY-MM-DD"
+                placeholder="选填"
+                class="w-full"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column label="备注" min-width="140">
+            <template #default="{ row }">
+              <el-input v-model="row.remark" maxlength="255" placeholder="选填" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="70" align="center">
             <template #default="{ $index }">
               <el-button link type="danger" @click="form.lists.splice($index, 1)">删除</el-button>
             </template>
@@ -174,7 +201,7 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="drawer.visible" title="入库单明细" size="720px">
+    <el-drawer v-model="drawer.visible" title="入库单明细" size="920px">
       <el-descriptions v-if="drawer.detail" :column="2" border size="small">
         <el-descriptions-item label="入库单号">{{ drawer.detail.code }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ statusMap[drawer.detail.status] }}</el-descriptions-item>
@@ -191,6 +218,9 @@
         <el-table-column prop="planNum" label="计划数量" width="90" align="right" />
         <el-table-column prop="receivedNum" label="实收数量" width="90" align="right" />
         <el-table-column prop="batchNo" label="批次号" width="130" />
+        <el-table-column prop="produceDate" label="生产日期" width="110" />
+        <el-table-column prop="expireDate" label="过期日期" width="110" />
+        <el-table-column prop="remark" label="备注" min-width="130" show-overflow-tooltip />
       </el-table>
     </el-drawer>
   </div>
@@ -350,12 +380,12 @@ function resetForm() {
   form.type = 'PURCHASE'
   form.planArriveTime = ''
   form.remark = ''
-  form.lists = [{ goodsId: '', planNum: 1, batchNo: '' }]
+  form.lists = [{ goodsId: '', planNum: 1, batchNo: '', produceDate: '', expireDate: '', remark: '' }]
   form.id = undefined
 }
 
 function addLine() {
-  form.lists.push({ goodsId: '', planNum: 1, batchNo: '' })
+  form.lists.push({ goodsId: '', planNum: 1, batchNo: '', produceDate: '', expireDate: '', remark: '' })
 }
 
 function triggerImport() {
