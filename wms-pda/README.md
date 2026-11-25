@@ -24,6 +24,7 @@ App 平台调试需要 HBuilderX：导入本目录，选择「运行 → 运行�
 ## 构建
 
 ```powershell
+npm run typecheck    # Vue/TS 类型检查
 npm run build:h5     # 输出 dist/build/h5
 npm run build:app    # 输出 dist/build/app
 ```

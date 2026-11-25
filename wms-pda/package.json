@@ -6,7 +6,8 @@
     "dev:h5": "uni",
     "build:h5": "uni build",
     "dev:app": "uni -p app",
-    "build:app": "uni build -p app"
+    "build:app": "uni build -p app",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@dcloudio/types": "^3.4.8",
