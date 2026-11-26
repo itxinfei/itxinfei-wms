@@ -166,6 +166,11 @@ a {
   width: 100%;
 }
 
+/* Element 日期控件自带 220px 固定宽度，组合选择器提升优先级但不使用 !important */
+.w-full.el-date-editor {
+  width: 100%;
+}
+
 .filter-item {
   width: 160px;
 }

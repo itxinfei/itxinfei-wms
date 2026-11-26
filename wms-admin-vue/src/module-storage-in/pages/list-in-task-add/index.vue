@@ -91,14 +91,14 @@
           <el-descriptions-item label="库位">{{ locationMap[String(detail.row?.locationId)] || '未分配' }}</el-descriptions-item>
           <el-descriptions-item label="待上架 / 已上架">{{ detail.row?.planNum ?? 0 }} / {{ detail.row?.putNum ?? 0 }}</el-descriptions-item>
         </el-descriptions>
-        <div class="drawer-section-title">入库明细</div>
+        <div class="drawer-section-title">货品明细</div>
         <el-table :data="detail.lines" border size="small" max-height="420">
           <el-table-column prop="goodsCode" label="货品编码" width="120" show-overflow-tooltip />
           <el-table-column prop="goodsName" label="货品名称" min-width="140" show-overflow-tooltip />
           <el-table-column prop="planNum" label="计划" width="75" align="right" />
           <el-table-column prop="receivedNum" label="已收" width="75" align="right" />
           <el-table-column prop="batchNo" label="批次" width="140" show-overflow-tooltip />
-          <template #empty><el-empty description="暂无入库明细" :image-size="60" /></template>
+          <template #empty><el-empty description="暂无货品明细" :image-size="60" /></template>
         </el-table>
       </div>
       <template #footer><el-button @click="detail.visible = false">关闭</el-button></template>

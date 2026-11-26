@@ -73,7 +73,7 @@
         </div>
         <div class="tree-footer">
           已选 <strong>{{ selectedCount }}</strong> 个库位
-          <el-button type="primary" size="small" :loading="batchLoading" @click="batchAuthorize">
+          <el-button type="primary" size="small" :loading="batchLoading" :disabled="selectedCount === 0" @click="batchAuthorize">
             批量授权
           </el-button>
         </div>
