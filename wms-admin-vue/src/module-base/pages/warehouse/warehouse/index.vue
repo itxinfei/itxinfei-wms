@@ -277,6 +277,9 @@ async function loadData() {
     })
     rows.value = res.data?.records || []
     total.value = Number(res.data?.total || 0)
+  } catch {
+    rows.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
@@ -341,6 +344,8 @@ async function submitForm() {
     }
     dialog.visible = false
     loadData()
+  } catch {
+    // 请求层已提示失败原因，保留弹窗让用户修正
   } finally {
     dialog.saving = false
   }
@@ -366,6 +371,8 @@ async function toggleStatus(row: WarehouseRow, enabled: boolean) {
     await changeWarehouseStatus({ id: row.id, status: enabled ? 1 : 0 })
     row.status = enabled ? 1 : 0
     ElMessage.success(enabled ? '已启用' : '已停用')
+  } catch {
+    // 请求层已提示失败原因，状态保持原值
   } finally {
     row.__loading = false
   }

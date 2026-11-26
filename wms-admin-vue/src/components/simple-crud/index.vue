@@ -430,6 +430,8 @@ async function toggleStatus(row: any, enabled: boolean) {
     await props.statusApi(row, enabled)
     row.status = enabled ? 1 : 0
     ElMessage.success(enabled ? '已启用' : '已停用')
+  } catch {
+    // 请求层已提示失败原因，状态保持原值
   } finally {
     row.__loading = false
   }
