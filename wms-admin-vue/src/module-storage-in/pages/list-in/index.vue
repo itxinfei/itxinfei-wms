@@ -202,6 +202,9 @@
     </el-dialog>
 
     <el-drawer v-model="drawer.visible" title="入库单明细" size="920px">
+      <div class="drawer-actions">
+        <el-button v-if="drawer.detail" type="primary" plain @click="printInbound">打印单据</el-button>
+      </div>
       <el-descriptions v-if="drawer.detail" :column="2" border size="small">
         <el-descriptions-item label="入库单号">{{ drawer.detail.code }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ statusMap[drawer.detail.status] || '未知' }}</el-descriptions-item>
@@ -245,6 +248,7 @@ import { getAllWarehouse } from '@/module-base/api/warehouse'
 import { getAllGoodsList } from '@/module-base/api/goods'
 import { getAllOwner } from '@/module-business/api/owner'
 import { alertDialog, confirmDialog, promptDialog } from '@/utils/dialog'
+import { printDocument } from '@/utils/print-document'
 
 defineOptions({ name: 'ListIn' })
 
@@ -565,6 +569,47 @@ async function openDetail(row: any) {
   drawer.visible = true
 }
 
+function printInbound() {
+  try {
+    const detail = drawer.detail || {}
+    const planTotal = drawer.lines.reduce((sum: number, row: any) => sum + Number(row.planNum || 0), 0)
+    const receivedTotal = drawer.lines.reduce((sum: number, row: any) => sum + Number(row.receivedNum || 0), 0)
+    printDocument({
+      title: '入库单',
+      code: detail.code,
+      meta: [
+        { label: '仓库', value: warehouseMap.value[detail.warehouseId] || '—' },
+        { label: '货主', value: ownerMap.value[detail.ownerId] || '—' },
+        { label: '入库类型', value: typeMap[detail.type] || detail.type || '—' },
+        { label: '状态', value: statusMap[detail.status] || '—' },
+        { label: '计划到货', value: fmtTime(detail.planArriveTime) },
+        { label: '创建时间', value: fmtTime(detail.createTime) }
+      ],
+      columns: [
+        { key: 'index', label: '#', align: 'center', width: '5%' },
+        { key: 'goodsCode', label: '货品编码', width: '15%' },
+        { key: 'goodsName', label: '货品名称', width: '22%' },
+        { key: 'planNum', label: '计划数量', align: 'right', width: '10%' },
+        { key: 'receivedNum', label: '实收数量', align: 'right', width: '10%' },
+        { key: 'batchNo', label: '批次', width: '13%' },
+        { key: 'produceDate', label: '生产日期', align: 'center', width: '11%' },
+        { key: 'expireDate', label: '过期日期', align: 'center', width: '11%' },
+        { key: 'remark', label: '备注', width: '13%' }
+      ],
+      rows: drawer.lines.map((row: any, index: number) => ({ ...row, index: index + 1 })),
+      totals: [
+        { label: '计划合计', value: planTotal },
+        { label: '实收合计', value: receivedTotal },
+        { label: '差异合计', value: planTotal - receivedTotal }
+      ],
+      remark: detail.remark,
+      signatures: ['制单', '收货人', '质检', '仓管']
+    })
+  } catch (error: any) {
+    ElMessage.error(error?.message || '打印失败')
+  }
+}
+
 Promise.all([
   getAllWarehouse({}),
   getAllOwner({}),
@@ -580,6 +625,12 @@ loadData()
 </script>
 
 <style scoped>
+.drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
 .add-line {
   margin-top: var(--space-3);
 }

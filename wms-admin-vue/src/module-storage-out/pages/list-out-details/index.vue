@@ -13,6 +13,7 @@
           {{ statusText(header.status) }}
         </el-tag>
         <div class="wms-toolbar-right">
+          <el-button v-if="header.code" type="primary" plain @click="printOutbound">打印单据</el-button>
           <el-button @click="router.push('/outbound')">返回列表</el-button>
           <el-button v-if="header.status === 1" type="primary" @click="createPicking">生成拣货</el-button>
           <el-button v-if="header.status === 1 || header.status === 2" type="danger" plain @click="cancel">取消</el-button>
@@ -85,6 +86,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
 import { confirmDialog, promptDialog } from '@/utils/dialog'
+import { printDocument } from '@/utils/print-document'
 
 defineOptions({ name: 'OutboundDetail' })
 const route = useRoute()
@@ -143,6 +145,54 @@ async function cancel() {
   ElMessage.success('已取消')
   load()
 }
+
+function printOutbound() {
+  try {
+    const planTotal = lists.value.reduce((sum, row) => sum + Number(row.outboundNum || 0), 0)
+    const pickedTotal = lists.value.reduce((sum, row) => sum + Number(row.pickingNum || 0), 0)
+    printDocument({
+      title: '出库单',
+      code: header.value.code,
+      meta: [
+        { label: '仓库', value: header.value.warehouseName },
+        { label: '货主', value: header.value.ownerName },
+        { label: '承运商', value: header.value.carrierName },
+        { label: '出库类型', value: outTypeText(header.value.type) },
+        { label: '计划出库', value: formatTime(header.value.planOutTime) },
+        { label: '创建时间', value: formatTime(header.value.createTime) },
+        { label: '收货人', value: header.value.receiverName },
+        { label: '联系电话', value: header.value.receiverPhone },
+        { label: '收货地址', value: header.value.receiverAddress }
+      ],
+      columns: [
+        { key: 'index', label: '#', align: 'center', width: '5%' },
+        { key: 'goodsCode', label: '货品编码', width: '15%' },
+        { key: 'goodsName', label: '货品名称', width: '24%' },
+        { key: 'outboundNum', label: '计划数量', align: 'right', width: '11%' },
+        { key: 'pickingNum', label: '实拣数量', align: 'right', width: '11%' },
+        { key: 'differenceNum', label: '差异', align: 'right', width: '10%' },
+        { key: 'batchNo', label: '批次', width: '14%' },
+        { key: 'statusText', label: '状态', align: 'center', width: '10%' }
+      ],
+      rows: lists.value.map((row, index) => ({
+        ...row,
+        index: index + 1,
+        differenceNum: Number(row.outboundNum || 0) - Number(row.pickingNum || 0),
+        statusText: header.value.status === 3 ? '已取消' : row.status === 2 ? '已分配' : '待分配'
+      })),
+      totals: [
+        { label: '计划合计', value: planTotal },
+        { label: '实拣合计', value: pickedTotal },
+        { label: '差异合计', value: planTotal - pickedTotal }
+      ],
+      remark: header.value.remark,
+      signatures: ['制单', '仓管', '承运人', '收货人']
+    })
+  } catch (error: any) {
+    ElMessage.error(error?.message || '打印失败')
+  }
+}
+
 onMounted(load)
 </script>
 
