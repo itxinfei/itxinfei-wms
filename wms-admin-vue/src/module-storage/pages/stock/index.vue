@@ -41,7 +41,7 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column type="index" label="#" width="32" />
+        <el-table-column type="index" label="#" width="36" />
         <el-table-column label="仓库 / 库区库位" min-width="250">
           <template #default="{ row }">
             <div class="wms-cell-stack">
@@ -50,7 +50,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="ownerName" label="货主" min-width="136" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="138" show-overflow-tooltip />
         <el-table-column label="货品 / 编码" min-width="215">
           <template #default="{ row }">
             <div class="wms-cell-stack">
@@ -59,7 +59,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="batchNo" label="批次" min-width="162" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次" min-width="160" show-overflow-tooltip />
         <el-table-column prop="total" label="总数" width="58" align="right" />
         <el-table-column prop="frozen" label="冻结" width="50" align="right" />
         <el-table-column prop="free" label="可用" width="50" align="right">
