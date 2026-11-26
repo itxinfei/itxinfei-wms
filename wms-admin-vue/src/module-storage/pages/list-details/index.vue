@@ -25,13 +25,13 @@
     <div class="wms-panel">
       <div class="wms-section-title wms-section-title--gap">盘点任务</div>
       <el-table :data="tasks" border size="small">
-        <el-table-column prop="code" label="任务号" width="170" />
-        <el-table-column prop="type" label="轮次" width="90"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
-        <el-table-column prop="areaName" label="库区" min-width="200" />
-        <el-table-column prop="stockTotal" label="库存条数" width="100" align="right" />
-        <el-table-column prop="checkTotal" label="已盘条数" width="100" align="right" />
-        <el-table-column prop="differenceNum" label="差异数" width="90" align="right" />
-        <el-table-column prop="status" label="状态" width="90" align="center">
+        <el-table-column prop="code" label="任务号" min-width="200" />
+        <el-table-column prop="type" label="轮次" min-width="80"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
+        <el-table-column prop="areaName" label="库区" min-width="220" />
+        <el-table-column prop="stockTotal" label="库存条数" min-width="100" align="right" />
+        <el-table-column prop="checkTotal" label="已盘条数" min-width="100" align="right" />
+        <el-table-column prop="differenceNum" label="差异数" min-width="90" align="right" />
+        <el-table-column prop="status" label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] }}</el-tag></template>
         </el-table-column>
       </el-table>

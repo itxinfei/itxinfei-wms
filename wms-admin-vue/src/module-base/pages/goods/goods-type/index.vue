@@ -17,8 +17,8 @@ import { addGoodsType, deleteGoodsType, getGoodsType, updateGoodsType } from '@/
 defineOptions({ name: 'GoodsType' })
 
 const columns = [
-  { prop: 'code', label: '类型编码', width: 140 },
-  { prop: 'name', label: '类型名称', minWidth: 160 },
+  { prop: 'code', label: '类型编码', width: 220 },
+  { prop: 'name', label: '类型名称', minWidth: 260 },
   { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
   { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
 ]

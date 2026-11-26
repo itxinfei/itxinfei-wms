@@ -34,10 +34,12 @@
         <el-table-column prop="goodsName" label="货品名称" min-width="180" />
         <el-table-column prop="outboundNum" label="计划数量" width="110" align="right" />
         <el-table-column prop="pickingNum" label="实拣数量" width="110" align="right" />
-        <el-table-column prop="differenceNum" label="差异" width="100" align="right" />
+        <el-table-column prop="differenceNum" label="差异" width="100" align="right">
+          <template #default="{ row }">{{ header.status === 3 ? '—' : lineDiff(row) }}</template>
+        </el-table-column>
         <el-table-column prop="batchNo" label="批次" width="120" />
         <el-table-column prop="status" label="状态" width="90" align="center">
-          <template #default="{ row }">{{ row.status === 2 ? '已分配' : '待分配' }}</template>
+          <template #default="{ row }">{{ header.status === 3 ? '已取消' : row.status === 2 ? '已分配' : '待分配' }}</template>
         </el-table-column>
       </el-table>
     </div>
@@ -85,6 +87,7 @@ const statusText = (s: number) => ({ 1: '新建', 2: '拣货中', 3: '已取消'
 const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
 const outTypeMap: Record<string, string> = { SALE: '销售出库', RETURN: '退货出库', TRANSFER: '调拨出库', OTHER: '其他出库' }
 const outTypeText = (v?: string) => (v ? outTypeMap[v] || v : '—')
+const lineDiff = (row: any) => Number(row.outboundNum || 0) - Number(row.pickingNum || 0)
 async function load() {
   const res: any = await request({ url: `/outbound/detail/${id}`, method: 'get' })
   header.value = res.data?.header || {}
