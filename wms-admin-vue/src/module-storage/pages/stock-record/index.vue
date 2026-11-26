@@ -40,10 +40,10 @@
         <el-table-column prop="way" label="触发模块" width="75" align="center">
           <template #default="{ row }">{{ wayMap[row.way] || '其他' }}</template>
         </el-table-column>
-        <el-table-column prop="code" label="来源单号" width="170" show-overflow-tooltip />
-        <el-table-column prop="locationName" label="库位" width="90" show-overflow-tooltip />
-        <el-table-column prop="goodsName" label="货品" width="110" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次" width="130" show-overflow-tooltip />
+        <el-table-column prop="code" label="来源单号" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="locationName" label="库位" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="goodsName" label="货品" min-width="110" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次" min-width="130" show-overflow-tooltip />
         <el-table-column prop="original" label="变动前" width="65" align="right" />
         <el-table-column prop="alteration" label="变动" width="65" align="right">
           <template #default="{ row }">
@@ -170,7 +170,7 @@ onMounted(load)
 
 <style scoped>
 .filter-item { width: 130px; }
-.filter-date { width: 230px; }
+.filter-date { flex: 0 0 230px; width: 230px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 .plus { color: var(--wms-success-strong); font-weight: 600; }
 .minus { color: var(--wms-danger-strong); font-weight: 600; }

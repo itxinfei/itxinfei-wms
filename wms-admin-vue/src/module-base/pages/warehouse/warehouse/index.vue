@@ -36,16 +36,16 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
         <el-table-column prop="code" label="编码" width="130" show-overflow-tooltip />
-        <el-table-column prop="name" label="名称" width="135" show-overflow-tooltip />
+        <el-table-column prop="name" label="名称" min-width="135" show-overflow-tooltip />
         <el-table-column prop="type" label="类型" width="80">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ typeLabel(row.type) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="省市区" width="150" show-overflow-tooltip>
+        <el-table-column label="省市区" min-width="150" show-overflow-tooltip>
           <template #default="{ row }">{{ [row.province, row.city, row.area].filter(Boolean).join(' / ') || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="address" label="详细地址" width="90" show-overflow-tooltip>
+        <el-table-column prop="address" label="详细地址" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.address || '—' }}</template>
         </el-table-column>
         <el-table-column prop="personName" label="负责人" width="85" show-overflow-tooltip>

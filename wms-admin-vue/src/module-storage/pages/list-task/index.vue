@@ -17,8 +17,8 @@
         <el-table-column prop="code" label="任务号" width="160" show-overflow-tooltip />
         <el-table-column prop="checkCode" label="盘点单号" width="135" show-overflow-tooltip />
         <el-table-column prop="checkNum" label="轮次" width="65"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
-        <el-table-column prop="warehouseName" label="仓库" width="130" show-overflow-tooltip />
-        <el-table-column prop="areaName" label="库区" width="130" show-overflow-tooltip />
+        <el-table-column prop="warehouseName" label="仓库" min-width="130" show-overflow-tooltip />
+        <el-table-column prop="areaName" label="库区" min-width="130" show-overflow-tooltip />
         <el-table-column prop="stockTotal" label="库存条数" width="80" align="right" />
         <el-table-column prop="checkTotal" label="已盘条数" width="80" align="right" />
         <el-table-column prop="differenceNum" label="差异条数" width="80" align="right" />
