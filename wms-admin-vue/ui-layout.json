@@ -1,0 +1,47 @@
+{
+  "baseUrl": "http://127.0.0.1:5288",
+  "routes": [
+    { "name": "warehouse", "path": "/#/warehouse" },
+    { "name": "goods", "path": "/#/goods" },
+    { "name": "check-task", "path": "/#/check-task" },
+    { "name": "stock-record", "path": "/#/stock-record" },
+    { "name": "receiving", "path": "/#/receiving" },
+    { "name": "grounding", "path": "/#/grounding" }
+  ],
+  "viewports": [
+    { "width": 1280, "height": 900 },
+    { "width": 1344, "height": 900 },
+    { "width": 1366, "height": 900 },
+    { "width": 1440, "height": 900 },
+    { "width": 1920, "height": 1080 }
+  ],
+  "selectors": {
+    "sidebar": ".layout-aside",
+    "table": ".el-table",
+    "tableScroll": ".el-scrollbar__wrap",
+    "toolbar": ".wms-toolbar"
+  },
+  "expect": {
+    "sidebarFullWidth": 208,
+    "sidebarFullFrom": 1280,
+    "tableOverflowTolerance": 1,
+    "toolbarMaxHeight": 44
+  },
+  "auth": {
+    "login": {
+      "url": "http://127.0.0.1:8773/users/login",
+      "method": "POST",
+      "body": {
+        "user": "${XFWMS_USER}",
+        "pwd": "${XFWMS_PWD}",
+        "tenantCode": "default"
+      },
+      "tokenPath": "data.token",
+      "cookieName": "xfwms_access_token",
+      "cookieDomain": "127.0.0.1",
+      "cookiePath": "/"
+    }
+  },
+  "waitMs": 1500,
+  "output": ".layout-gate-result.json"
+}

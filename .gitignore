@@ -60,3 +60,7 @@ node_modules/
 
 ### 调试签名（不入库） ###
 wms-pda/android-shell/.debug.keystore
+
+### UI 验收产物（不入库） ###
+.impeccable/
+.layout-gate-result.json

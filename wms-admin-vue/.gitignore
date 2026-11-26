@@ -27,3 +27,5 @@ pnpm-debug.log*
 
 dev.log
 *.log
+
+.layout-gate-result.json
