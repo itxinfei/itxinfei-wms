@@ -21,6 +21,7 @@ public class OutboundListEntity extends BaseEntity {
     @TableField("goods_id") private Long goodsId;
     @TableField("goods_code") private String goodsCode;
     @TableField("goods_name") private String goodsName;
+    @TableField("batch_no") private String batchNo;
     @TableField("outbound_num") private BigDecimal outboundNum;
     @TableField("picking_num") private BigDecimal pickingNum;
     @TableField("difference_num") private BigDecimal differenceNum;
@@ -29,6 +30,5 @@ public class OutboundListEntity extends BaseEntity {
     @TableField("remark") private String remark;
     @TableField(exist = false) private String locationCode;
     @TableField(exist = false) private String locationName;
-    @TableField(exist = false) private String batchNo;
     @TableField(exist = false) private String barCode;
 }

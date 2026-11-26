@@ -260,8 +260,12 @@ public class OutboundController extends BaseController {
                     .eq(StockEntity::getWarehouseId, outbound.getWarehouseId())
                     .eq(StockEntity::getOwnerId, outbound.getOwnerId())
                     .eq(StockEntity::getGoodsId, item.getGoodsId())
+                    .eq(item.getBatchNo() != null && !item.getBatchNo().isBlank(),
+                            StockEntity::getBatchNo,
+                            item.getBatchNo() == null ? null : item.getBatchNo().trim())
                     .eq(StockEntity::getStatus, 1)
                     .gt(StockEntity::getFree, BigDecimal.ZERO)
+                    .orderByAsc(StockEntity::getAreaId)
                     .orderByAsc(StockEntity::getCreateTime)
                     .list();
             if (stocks.isEmpty()) {
