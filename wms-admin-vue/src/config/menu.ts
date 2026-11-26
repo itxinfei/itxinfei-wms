@@ -40,6 +40,12 @@ export const MENU_GROUPS: MenuGroupConfig[] = [
     title: '智能与设备',
     icon: 'Monitor',
     routes: ['IotManage', 'AiAssistant']
+  },
+  {
+    key: 'group:system',
+    title: '系统管理',
+    icon: 'Setting',
+    routes: ['UserAdmin']
   }
 ]
 

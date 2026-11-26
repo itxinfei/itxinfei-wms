@@ -47,7 +47,7 @@
         <el-table-column label="计划到货" width="160">
           <template #default="{ row }">{{ row.planArriveTime || '' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="250" fixed="right">
+        <el-table-column label="操作" width="230">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">明细</el-button>
             <el-button v-if="row.status === 1" link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -57,11 +57,11 @@
           </template>
         </el-table-column>
         <template #empty>
-          <el-empty description="暂无入库单" :image-size="80" />
+          <el-empty description="没有符合条件的入库单" :image-size="80" />
         </template>
       </el-table>
 
-      <div class="pager">
+      <div class="wms-pager">
         <el-pagination
           v-model:current-page="page.current"
           v-model:page-size="page.size"

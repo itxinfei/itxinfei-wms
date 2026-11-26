@@ -301,6 +301,18 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/users',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'UserAdmin',
+        component: () => import('@/module-base/pages/system/user/index.vue'),
+        meta: { title: '用户管理', icon: 'Setting', permission: 'users:list' }
+      }
+    ]
+  },
+  {
     path: '/iot',
     component: Layout,
     children: [

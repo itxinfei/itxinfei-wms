@@ -1,44 +1,90 @@
 <template>
   <div class="wms-page">
+    <div class="wms-panel summary">
+      <div class="summary-cell">
+        <span class="summary-label">库存批次</span>
+        <b class="summary-value wms-num">{{ total }}</b>
+      </div>
+      <div class="summary-cell">
+        <span class="summary-label">本页在库</span>
+        <b class="summary-value wms-num">{{ pageTotal }}</b>
+      </div>
+      <div class="summary-cell">
+        <span class="summary-label">本页冻结</span>
+        <b class="summary-value wms-num">{{ pageFrozen }}</b>
+      </div>
+      <div class="summary-cell">
+        <span class="summary-label">本页可用</span>
+        <b class="summary-value wms-num is-primary">{{ pageFree }}</b>
+      </div>
+      <p class="summary-note">统计仅按当前页，不是全仓总量</p>
+    </div>
+
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-select v-model="query.warehouseId" placeholder="仓库" clearable filterable style="width: 150px">
+        <el-select v-model="query.warehouseId" placeholder="仓库" clearable filterable class="filter-md" @change="search">
           <el-option v-for="i in warehouses" :key="i.id" :label="i.name" :value="i.id" />
         </el-select>
-        <el-select v-model="query.ownerId" placeholder="货主" clearable filterable style="width: 150px">
+        <el-select v-model="query.ownerId" placeholder="货主" clearable filterable class="filter-md" @change="search">
           <el-option v-for="i in owners" :key="i.id" :label="i.name" :value="i.id" />
         </el-select>
-        <el-input v-model="query.like_goodsCode" placeholder="货品编码" clearable style="width: 140px" @keyup.enter="search" />
-        <el-input v-model="query.like_locationCode" placeholder="库位编码" clearable style="width: 130px" @keyup.enter="search" />
+        <el-input v-model="query.like_goodsCode" placeholder="货品编码" clearable class="filter-sm" @keyup.enter="search" />
+        <el-input v-model="query.like_locationCode" placeholder="库位编码" clearable class="filter-sm" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="库存状态" clearable class="filter-xs" @change="search">
+          <el-option label="正常" :value="1" />
+          <el-option label="冻结" :value="0" />
+        </el-select>
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
       </div>
     </div>
+
     <div class="wms-panel">
-      <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column type="index" label="#" width="50" />
-        <el-table-column prop="warehouseName" label="仓库" width="110" />
-        <el-table-column prop="areaName" label="库区" width="110" />
-        <el-table-column prop="locationCode" label="库位" width="110" />
-        <el-table-column prop="ownerName" label="货主" min-width="130" />
-        <el-table-column prop="goodsCode" label="货品编码" width="140" />
-        <el-table-column prop="goodsName" label="货品名称" min-width="160" />
-        <el-table-column prop="batchNo" label="批次" width="120" />
-        <el-table-column prop="total" label="库存总数" width="100" align="right" />
-        <el-table-column prop="frozen" label="冻结" width="90" align="right" />
-        <el-table-column prop="free" label="可用" width="90" align="right" />
-        <el-table-column prop="status" label="状态" width="80" align="center">
-          <template #default="{ row }"><el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '正常' : '冻结' }}</el-tag></template>
+      <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
+        <el-table-column type="index" label="#" width="48" />
+        <el-table-column prop="warehouseName" label="仓库" width="100" show-overflow-tooltip />
+        <el-table-column prop="areaName" label="库区" width="110" show-overflow-tooltip />
+        <el-table-column prop="locationCode" label="库位" width="110" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="goodsCode" label="货品编码" width="130" show-overflow-tooltip />
+        <el-table-column prop="goodsName" label="货品名称" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次" width="110" show-overflow-tooltip />
+        <el-table-column prop="total" label="总数" width="88" align="right" />
+        <el-table-column prop="frozen" label="冻结" width="80" align="right" />
+        <el-table-column prop="free" label="可用" width="80" align="right">
+          <template #default="{ row }">
+            <span :class="{ 'is-empty': Number(row.free) === 0 }">{{ row.free }}</span>
+          </template>
         </el-table-column>
+        <el-table-column prop="status" label="状态" width="80" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" effect="plain" :type="row.status === 1 ? 'success' : 'info'">
+              {{ row.status === 1 ? '正常' : '冻结' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <el-empty description="当前筛选下没有库存，试试放宽仓库或货品条件" :image-size="72" />
+        </template>
       </el-table>
-      <div class="pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
-        :page-sizes="[10,20,50]" background layout="total, sizes, prev, pager, next" @current-change="load" @size-change="search" /></div>
+      <div class="wms-pager">
+        <el-pagination
+          v-model:current-page="page.current"
+          v-model:page-size="page.size"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          background
+          layout="total, sizes, prev, pager, next"
+          @current-change="load"
+          @size-change="search"
+        />
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import request from '@/utils/request_1'
 
 defineOptions({ name: 'StockList' })
@@ -48,18 +94,45 @@ const total = ref(0)
 const warehouses = ref<any[]>([])
 const owners = ref<any[]>([])
 const page = reactive({ current: 1, size: 10 })
-const query = reactive<any>({ warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '' })
+const query = reactive<any>({ warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '', status: '' })
+
+const pageTotal = computed(() => sumBy('total'))
+const pageFrozen = computed(() => sumBy('frozen'))
+const pageFree = computed(() => sumBy('free'))
+
+function sumBy(key: string) {
+  return rows.value.reduce((sum, row) => sum + Number(row[key] || 0), 0)
+}
 
 async function load() {
   loading.value = true
   try {
-    const res: any = await request({ url: '/stock/page', method: 'get', params: { current: page.current, size: page.size, ...query } })
+    const res: any = await request({
+      url: '/stock/page',
+      method: 'get',
+      params: {
+        current: page.current,
+        size: page.size,
+        ...query,
+        status: query.status === '' ? undefined : query.status
+      }
+    })
     rows.value = res.data?.records || []
     total.value = Number(res.data?.total || 0)
-  } finally { loading.value = false }
+  } finally {
+    loading.value = false
+  }
 }
-const search = () => { page.current = 1; load() }
-const reset = () => { Object.assign(query, { warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '' }); search() }
+
+const search = () => {
+  page.current = 1
+  load()
+}
+const reset = () => {
+  Object.assign(query, { warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '', status: '' })
+  search()
+}
+
 onMounted(async () => {
   const [w, o] = await Promise.all([
     request({ url: '/warehouse/list', method: 'get' }),
@@ -72,6 +145,61 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-</style>
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
 
+.summary-cell {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.summary-label {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
+.summary-value {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.summary-value.is-primary {
+  color: var(--wms-primary);
+}
+
+.summary-note {
+  margin-left: auto;
+  color: var(--wms-text-secondary);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.filter-md {
+  width: 150px;
+}
+
+.filter-sm {
+  width: 140px;
+}
+
+.filter-xs {
+  width: 110px;
+}
+
+.is-empty {
+  color: var(--wms-text-placeholder);
+}
+
+@media (max-width: 900px) {
+  .summary-note {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+</style>

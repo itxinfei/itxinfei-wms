@@ -2,9 +2,9 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-input v-model="query.like_code" placeholder="出库单号" clearable style="width: 180px" @keyup.enter="search" />
-        <el-input v-model="query.like_ownerName" placeholder="货主名称" clearable style="width: 160px" @keyup.enter="search" />
-        <el-select v-model="query.status" placeholder="单据状态" clearable style="width: 150px">
+        <el-input v-model="query.like_code" placeholder="出库单号" clearable class="filter-lg" @keyup.enter="search" />
+        <el-input v-model="query.like_ownerName" placeholder="货主名称" clearable class="filter-md" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="单据状态" clearable class="filter-md">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
@@ -31,7 +31,7 @@
             <el-tag size="small" effect="plain" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="270" fixed="right">
+        <el-table-column label="操作" width="240">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/outbound/detail/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="createPicking(row)">生成拣货</el-button>
@@ -39,9 +39,9 @@
             <el-button v-if="row.status === 1 || row.status === 3" link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
-        <template #empty><el-empty description="暂无出库单" :image-size="80" /></template>
+        <template #empty><el-empty description="没有符合条件的出库单" :image-size="80" /></template>
       </el-table>
-      <div class="pager">
+      <div class="wms-pager">
         <el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
           :page-sizes="[10, 20, 50]" background layout="total, sizes, prev, pager, next"
           @current-change="load" @size-change="search" />
@@ -97,7 +97,10 @@ async function cancel(row: any) {
   load()
 }
 async function remove(row: any) {
-  await ElMessageBox.confirm(`确认删除「${row.code}」？`, '删除', { type: 'warning' })
+  const action = await ElMessageBox.confirm(`确认删除「${row.code}」？`, '删除出库单', { type: 'warning' }).catch(() => 'cancel')
+  if (action === 'cancel') {
+    return
+  }
   await request({ url: '/outbound', method: 'delete', params: { id: row.id } })
   ElMessage.success('已删除')
   load()
@@ -107,6 +110,12 @@ onMounted(load)
 </script>
 
 <style scoped>
-.pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+.filter-lg {
+  width: 180px;
+}
+
+.filter-md {
+  width: 150px;
+}
 </style>
 

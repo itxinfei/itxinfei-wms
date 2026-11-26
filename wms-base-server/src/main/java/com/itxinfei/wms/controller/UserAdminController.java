@@ -7,12 +7,14 @@ import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.entity.SysUserEntity;
+import com.itxinfei.wms.dao.SysRoleMapper;
 import com.itxinfei.wms.dao.SysUserMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,11 +27,19 @@ import java.util.Map;
 public class UserAdminController extends BaseController {
 
     private final SysUserMapper userMapper;
+    private final SysRoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
 
-    public UserAdminController(SysUserMapper userMapper, PasswordEncoder passwordEncoder) {
+    public UserAdminController(SysUserMapper userMapper, SysRoleMapper roleMapper, PasswordEncoder passwordEncoder) {
         this.userMapper = userMapper;
+        this.roleMapper = roleMapper;
         this.passwordEncoder = passwordEncoder;
+    }
+
+    @Operation(summary = "可选角色")
+    @GetMapping("/roles")
+    public R<List<Map<String, Object>>> roles() {
+        return success(roleMapper.selectEnabledRoles());
     }
 
     @Operation(summary = "用户分页")
