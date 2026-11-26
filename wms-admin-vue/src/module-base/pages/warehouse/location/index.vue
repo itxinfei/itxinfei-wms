@@ -6,6 +6,7 @@
     :add-api="createLocation"
     :update-api="updateLocation"
     :delete-api="deleteLocation"
+    :before-delete="guardDelete"
     :status-api="changeStatus"
     :columns="columns"
     :fields="fields"
@@ -82,6 +83,16 @@ const importing = ref(false)
 const uploadRef = ref<any>()
 
 const areas = ref<any[]>([])
+
+function guardDelete(row: any) {
+  if (Number(row.status) === 2) {
+    return '该库位已占用，请先移库后再删除'
+  }
+  if (Number(row.status) === 3) {
+    return '该库位已盘点锁定，请先解锁后再删除'
+  }
+  return null
+}
 
 const areaOptions = computed(() =>
   areas.value.map(item => ({ label: `${item.code} ${item.name}`, value: item.id }))
