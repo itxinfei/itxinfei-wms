@@ -14,26 +14,35 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
         <el-table-column type="index" label="#" width="44" />
-        <el-table-column prop="code" label="盘点单号" width="125" show-overflow-tooltip />
-        <el-table-column label="仓库" min-width="100" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.warehouseName || '—' }}</template>
+        <el-table-column label="盘点单" min-width="180">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
+              <span class="wms-cell-sub">{{ checkTypeText(row.type) }} · {{ checkDimensionText(row.dimension) }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="货主" min-width="100" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.ownerName || '—' }}</template>
+        <el-table-column label="仓库 / 货主" min-width="220">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.ownerName">{{ row.ownerName || '—' }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="盘点类型" width="75">
-          <template #default="{ row }">{{ checkTypeText(row.type) }}</template>
+        <el-table-column label="范围" width="100">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main">{{ row.goodsTotal ?? 0 }} 货品</span>
+              <span class="wms-cell-sub">{{ row.locationTotal ?? 0 }} 库位</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="维度" width="75">
-          <template #default="{ row }">{{ checkDimensionText(row.dimension) }}</template>
-        </el-table-column>
-        <el-table-column prop="goodsTotal" label="货品数" width="65" align="right" />
-        <el-table-column prop="locationTotal" label="库位数" width="65" align="right" />
-        <el-table-column prop="planCheckTime" label="计划时间" width="135"><template #default="{ row }">{{ fmt(row.planCheckTime) || '—' }}</template></el-table-column>
-        <el-table-column prop="status" label="状态" width="85" align="center">
+        <el-table-column prop="planCheckTime" label="计划时间" width="140"><template #default="{ row }">{{ fmt(row.planCheckTime) || '—' }}</template></el-table-column>
+        <el-table-column prop="status" label="状态" width="96" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="160">
+        <el-table-column label="操作" width="190">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/check/detail/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="createTask(row)">生成任务</el-button>

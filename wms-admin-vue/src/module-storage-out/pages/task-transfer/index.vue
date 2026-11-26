@@ -14,8 +14,14 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
         <el-table-column type="index" label="#" width="44" />
-        <el-table-column prop="code" label="交接任务号" width="140" show-overflow-tooltip />
-        <el-table-column prop="outboundCode" label="出库单号" width="140" show-overflow-tooltip />
+        <el-table-column label="交接任务 / 出库单" min-width="200">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.outboundCode">{{ row.outboundCode || '—' }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="承运商" width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.carrierName || '—' }}</template>
         </el-table-column>
@@ -28,8 +34,8 @@
         <el-table-column label="司机电话" width="100">
           <template #default="{ row }">{{ row.driverPhone || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="handoverName" label="交接人" min-width="100" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" width="76" align="center">
+        <el-table-column prop="handoverName" label="交接人" min-width="110" show-overflow-tooltip />
+        <el-table-column prop="status" label="状态" width="90" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待分配','进行中','已完成'][row.status] }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" min-width="150">
