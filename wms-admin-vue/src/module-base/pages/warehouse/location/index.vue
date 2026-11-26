@@ -21,7 +21,7 @@
   <el-dialog v-model="importVisible" title="导入库位" width="540px">
     <el-form label-width="80px">
       <el-form-item label="库区" required>
-        <el-select v-model="importAreaId" filterable placeholder="选择导入到的库区" style="width: 100%">
+        <el-select v-model="importAreaId" filterable placeholder="选择导入到的库区" class="w-full">
           <el-option
             v-for="item in areaOptions"
             :key="String(item.value)"

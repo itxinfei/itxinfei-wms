@@ -231,6 +231,8 @@ const props = withDefaults(
     addApi?: (data: any) => Promise<any>
     updateApi?: (data: any) => Promise<any>
     deleteApi?: (params: any) => Promise<any>
+    /** 返回提示文案则阻止删除，返回空值放行 */
+    beforeDelete?: (row: any) => string | null
     statusApi?: (row: any, enabled: boolean) => Promise<any>
     columns: CrudColumn[]
     fields: CrudField[]
@@ -327,7 +329,7 @@ function stackSubText(column: CrudColumn, row: any) {
 }
 
 function formatTime(value?: string) {
-  return value ? value.slice(0, 16).replace('T', ' ') : ''
+  return value ? value.slice(0, 16).replace('T', ' ') : '—'
 }
 
 function statusText(column: CrudColumn, value: any) {
@@ -353,6 +355,10 @@ async function loadData() {
     const res: any = await props.pageApi(buildParams())
     rows.value = res.data?.records || []
     total.value = Number(res.data?.total || 0)
+  } catch {
+    // 请求层已统一提示失败原因，这里只避免 Promise 拒绝冒泡
+    rows.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
@@ -408,6 +414,8 @@ async function submitForm() {
     }
     dialog.visible = false
     loadData()
+  } catch {
+    // 请求层已提示失败原因，保留弹窗让用户修正
   } finally {
     dialog.saving = false
   }
@@ -428,6 +436,11 @@ async function toggleStatus(row: any, enabled: boolean) {
 }
 
 async function handleDelete(row: any) {
+  const blocked = props.beforeDelete?.(row)
+  if (blocked) {
+    ElMessage.warning(blocked)
+    return
+  }
   try {
     await ElMessageBox.confirm(`确认删除「${row.name || row.code}」？`, '提示', {
       type: 'warning',
@@ -437,7 +450,11 @@ async function handleDelete(row: any) {
   } catch {
     return
   }
-  await props.deleteApi?.({ id: row.id })
+  try {
+    await props.deleteApi?.({ id: row.id })
+  } catch {
+    return
+  }
   ElMessage.success('已删除')
   if (rows.value.length === 1 && page.current > 1) {
     page.current -= 1

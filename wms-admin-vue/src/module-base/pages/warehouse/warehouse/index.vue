@@ -372,6 +372,13 @@ async function toggleStatus(row: WarehouseRow, enabled: boolean) {
 }
 
 async function handleDelete(row: WarehouseRow) {
+  if (!row.id) {
+    return
+  }
+  if (Number(row.includedNum || 0) > 0) {
+    ElMessage.warning('该仓库下还有库区，请先删除库区后再删除仓库')
+    return
+  }
   try {
     await ElMessageBox.confirm(`确认删除仓库「${row.name}」？`, '提示', {
       type: 'warning',
@@ -381,10 +388,11 @@ async function handleDelete(row: WarehouseRow) {
   } catch {
     return
   }
-  if (!row.id) {
+  try {
+    await deleteWarehouse({ id: row.id })
+  } catch {
     return
   }
-  await deleteWarehouse({ id: row.id })
   ElMessage.success('已删除')
   if (rows.value.length === 1 && page.current > 1) {
     page.current -= 1

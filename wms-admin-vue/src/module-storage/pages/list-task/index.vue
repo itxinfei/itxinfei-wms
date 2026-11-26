@@ -95,7 +95,7 @@
         <el-table-column prop="batchNo" label="批次" width="110" />
         <el-table-column prop="stockNum" label="账面" width="90" align="right" />
         <el-table-column label="实盘" width="130">
-          <template #default="{ row }"><el-input-number v-model="row.checkNum" :min="0" :precision="3" :controls="false" style="width: 100%" /></template>
+          <template #default="{ row }"><el-input-number v-model="row.checkNum" :min="0" :precision="3" :controls="false" class="w-full" /></template>
         </el-table-column>
         <el-table-column label="差异" width="90" align="right">
           <template #default="{ row }">{{ diff(row) }}</template>

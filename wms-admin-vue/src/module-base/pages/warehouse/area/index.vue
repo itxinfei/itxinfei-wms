@@ -5,6 +5,7 @@
     :add-api="addArea"
     :update-api="updateArea"
     :delete-api="deleteArea"
+    :before-delete="guardDelete"
     :status-api="changeStatus"
     :columns="columns"
     :fields="fields"
@@ -59,6 +60,10 @@ const warehouses = ref<any[]>([])
 const overviewVisible = ref(false)
 const overviewLoading = ref(false)
 const overview = ref<any>(null)
+
+function guardDelete(row: any) {
+  return Number(row.includedNum || 0) > 0 ? '该库区下还有库位，请先删除库位后再删除库区' : null
+}
 
 async function openOverview(row: any) {
   overview.value = null

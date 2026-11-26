@@ -3,7 +3,7 @@
     <div class="wms-panel head">
       <div>
         <span class="title">仓储智能助手</span>
-        <el-tag size="small" :type="status.enabled ? 'success' : 'info'" style="margin-left: 8px">
+        <el-tag size="small" :type="status.enabled ? 'success' : 'info'" class="status-tag">
           {{ status.enabled ? '已启用' : '未启用（仅展示与审计可用）' }}
         </el-tag>
         <span class="meta">供应商 {{ status.provider || '-' }} / 模型 {{ status.model || '-' }}</span>
@@ -125,6 +125,7 @@ function newChat() {
 
 <style scoped>
 .head { display: flex; justify-content: space-between; align-items: center; }
+.status-tag { margin-left: var(--space-2); }
 .title { font-size: 15px; font-weight: 600; }
 .meta { margin-left: 12px; font-size: 12px; color: #909399; }
 .quota { display: flex; gap: 18px; font-size: 12px; color: #606266; }
