@@ -34,7 +34,7 @@
     <div class="layout-main">
       <header class="layout-header">
         <div class="header-left">
-          <button class="icon-btn" type="button" :title="menuCollapsed ? '展开菜单' : '收起菜单'" @click="AppModule.ToggleSideBar()">
+          <button class="icon-btn" type="button" :title="menuCollapsed ? '展开菜单' : '收起菜单'" @click="toggleSideBar">
             <el-icon><component :is="menuCollapsed ? Expand : Fold" /></el-icon>
           </button>
           <div class="page-ident">
@@ -167,8 +167,28 @@ watch(
 )
 
 function resizeHandler() {
-  AppModule.ToggleDevice(window.innerWidth < 992 ? DeviceType.Mobile : DeviceType.Desktop)
+  const width = window.innerWidth
+  AppModule.ToggleDevice(width < 992 ? DeviceType.Mobile : DeviceType.Desktop)
+
+  // 992–1365：侧栏自动折叠成 48px 图标栏，把宽度让给表格和操作列
+  const narrow = width >= 992 && width < 1366
+  if (narrow && !wasNarrow && AppModule.sidebar.opened) {
+    autoClosed = true
+    AppModule.SetSideBar(false, true, false)
+  } else if (!narrow && wasNarrow && autoClosed) {
+    autoClosed = false
+    if (!AppModule.sidebar.opened) AppModule.SetSideBar(true, true, false)
+  }
+  wasNarrow = narrow
 }
+
+function toggleSideBar() {
+  autoClosed = false
+  AppModule.ToggleSideBar()
+}
+
+let wasNarrow = false
+let autoClosed = false
 
 onMounted(() => {
   resizeHandler()

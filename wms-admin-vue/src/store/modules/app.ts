@@ -43,14 +43,15 @@ export const AppModule = {
     setSize(value)
   },
   ToggleSideBar(withoutAnimation = false) {
-    state.sidebar.opened = !state.sidebar.opened
+    this.SetSideBar(!state.sidebar.opened, withoutAnimation)
+  },
+  SetSideBar(opened: boolean, withoutAnimation = false, persist = true) {
+    state.sidebar.opened = opened
     state.sidebar.withoutAnimation = withoutAnimation
-    setSidebarStatus(state.sidebar.opened ? 'opened' : 'closed')
+    if (persist) setSidebarStatus(opened ? 'opened' : 'closed')
   },
   CloseSideBar(withoutAnimation = false) {
-    state.sidebar.opened = false
-    state.sidebar.withoutAnimation = withoutAnimation
-    setSidebarStatus('closed')
+    this.SetSideBar(false, withoutAnimation)
   },
   ToggleDevice(device: DeviceType) {
     state.device = device
