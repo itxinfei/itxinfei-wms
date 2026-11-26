@@ -98,7 +98,7 @@
         </template>
       </el-table>
 
-      <div class="pager">
+      <div class="wms-pager">
         <el-pagination
           v-model:current-page="page.current"
           v-model:page-size="page.size"
@@ -403,29 +403,15 @@ loadData()
 </script>
 
 <style scoped>
-.filter-item {
-  width: 160px;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
 .region-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
 }
 
 .region-item {
   flex: 1;
   margin-bottom: 0;
-}
-
-.w-full {
-  width: 100%;
 }
 </style>
 

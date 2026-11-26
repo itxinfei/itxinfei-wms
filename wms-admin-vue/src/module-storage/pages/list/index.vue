@@ -14,26 +14,26 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
         <el-table-column type="index" label="#" width="44" />
-        <el-table-column prop="code" label="盘点单号" width="135" show-overflow-tooltip />
+        <el-table-column prop="code" label="盘点单号" width="125" show-overflow-tooltip />
         <el-table-column label="仓库" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.warehouseName || '—' }}</template>
         </el-table-column>
         <el-table-column label="货主" min-width="100" show-overflow-tooltip>
           <template #default="{ row }">{{ row.ownerName || '—' }}</template>
         </el-table-column>
-        <el-table-column label="盘点类型" width="85">
+        <el-table-column label="盘点类型" width="75">
           <template #default="{ row }">{{ checkTypeText(row.type) }}</template>
         </el-table-column>
-        <el-table-column label="维度" width="90">
+        <el-table-column label="维度" width="75">
           <template #default="{ row }">{{ checkDimensionText(row.dimension) }}</template>
         </el-table-column>
         <el-table-column prop="goodsTotal" label="货品数" width="65" align="right" />
         <el-table-column prop="locationTotal" label="库位数" width="65" align="right" />
-        <el-table-column prop="planCheckTime" label="计划时间" width="145"><template #default="{ row }">{{ fmt(row.planCheckTime) || '—' }}</template></el-table-column>
-        <el-table-column prop="status" label="状态" width="92" align="center">
+        <el-table-column prop="planCheckTime" label="计划时间" width="135"><template #default="{ row }">{{ fmt(row.planCheckTime) || '—' }}</template></el-table-column>
+        <el-table-column prop="status" label="状态" width="85" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="185">
+        <el-table-column label="操作" width="160">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/check/detail/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="createTask(row)">生成任务</el-button>

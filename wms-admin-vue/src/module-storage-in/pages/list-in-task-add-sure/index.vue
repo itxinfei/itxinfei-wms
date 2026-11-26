@@ -76,7 +76,7 @@
                           <span>{{row.groundingNum - row.realNum}}</span>
                       </template>
                   </el-table-column>
-                  <el-table-column label="操作" align="center" width="250" fixed="right">
+                  <el-table-column label="操作" align="center" width="250">
                                 <template slot-scope="{row}">
                                   <base-button class="fontOperateButton" v-if="!isDetails"  @click="editMsg(row)">填写上架信息</base-button>
                                   <base-button class="fontOperateButton" v-else  @click="editMsg(row)">查看上架信息</base-button>

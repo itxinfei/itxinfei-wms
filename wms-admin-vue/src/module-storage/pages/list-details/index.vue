@@ -2,7 +2,7 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <span class="page-title">盘点单 {{ header.code }}</span>
+        <span class="wms-section-title">盘点单 {{ header.code }}</span>
         <el-tag size="small" type="warning">{{ statusText(header.status) }}</el-tag>
         <div class="wms-toolbar-right">
           <el-button @click="router.push('/check')">返回列表</el-button>
@@ -23,7 +23,7 @@
     </div>
 
     <div class="wms-panel">
-      <div class="page-title" style="margin-bottom: 10px">盘点任务</div>
+      <div class="wms-section-title wms-section-title--gap">盘点任务</div>
       <el-table :data="tasks" border size="small">
         <el-table-column prop="code" label="任务号" width="170" />
         <el-table-column prop="type" label="轮次" width="90"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
@@ -38,7 +38,7 @@
     </div>
 
     <div class="wms-panel">
-      <div class="page-title" style="margin-bottom: 10px">盘点清单</div>
+      <div class="wms-section-title wms-section-title--gap">盘点清单</div>
       <el-table :data="lists" border size="small" max-height="420">
         <el-table-column prop="locationCode" label="库位" width="120" />
         <el-table-column prop="goodsCode" label="货品编码" width="140" />
@@ -86,6 +86,4 @@ async function createTask() {
 onMounted(load)
 </script>
 
-<style scoped>
-.page-title { font-size: 15px; font-weight: 600; margin-right: 8px; }
-</style>
+<style scoped></style>

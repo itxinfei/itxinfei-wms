@@ -6,7 +6,12 @@
     { "name": "check-task", "path": "/#/check-task" },
     { "name": "stock-record", "path": "/#/stock-record" },
     { "name": "receiving", "path": "/#/receiving" },
-    { "name": "grounding", "path": "/#/grounding" }
+    { "name": "grounding", "path": "/#/grounding" },
+    { "name": "area", "path": "/#/area" },
+    { "name": "location", "path": "/#/location" },
+    { "name": "goodsType", "path": "/#/goodsType" },
+    { "name": "owner", "path": "/#/owner" },
+    { "name": "carrier", "path": "/#/carrier" }
   ],
   "viewports": [
     { "width": 1280, "height": 900 },

@@ -104,14 +104,14 @@ import { getAllWarehouse } from '@/module-base/api/warehouse'
 defineOptions({ name: 'GoodsOwner' })
 
 const columns = [
-  { prop: 'code', label: '货主编码', width: 136 },
-  { prop: 'name', label: '货主名称', minWidth: 120 },
+  { prop: 'code', label: '货主编码', width: 100 },
+  { prop: 'name', label: '货主名称', minWidth: 110 },
   { prop: 'personName', label: '联系人', width: 90 },
   { prop: 'phone', label: '联系电话', width: 110 },
-  { prop: 'address', label: '地址', minWidth: 130 },
+  { prop: 'address', label: '地址', minWidth: 120 },
   { prop: 'settleType', label: '结算方式', width: 80 },
   { prop: 'status', label: '状态', width: 80, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
-  { prop: 'createTime', label: '创建时间', width: 150, type: 'time' as const }
+  { prop: 'createTime', label: '创建时间', width: 140, type: 'time' as const }
 ]
 
 const fields = [

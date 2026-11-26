@@ -22,7 +22,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="仓库 / 库区库位" width="270">
+        <el-table-column label="仓库 / 库区库位" width="245">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
@@ -38,7 +38,7 @@
         </el-table-column>
         <el-table-column prop="idNum" label="损益数量" width="80" align="right" />
         <el-table-column prop="idMoney" label="损益金额" width="90" align="right" />
-        <el-table-column prop="status" label="状态" width="92" align="center">
+        <el-table-column prop="status" label="状态" width="85" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['warning','success','info'][row.status - 1]">{{ ['待审核','已审核','已取消'][row.status - 1] }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="120">

@@ -2,7 +2,7 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <span class="page-title">出库单 {{ header.code }}</span>
+        <span class="wms-section-title">出库单 {{ header.code }}</span>
         <el-tag size="small" :type="header.status === 6 ? 'success' : header.status === 3 ? 'info' : 'warning'">
           {{ statusText(header.status) }}
         </el-tag>
@@ -27,7 +27,7 @@
     </div>
 
     <div class="wms-panel">
-      <div class="page-title" style="margin-bottom: 10px">出库明细</div>
+      <div class="wms-section-title wms-section-title--gap">出库明细</div>
       <el-table :data="lists" border size="small">
         <el-table-column type="index" label="#" width="50" />
         <el-table-column prop="goodsCode" label="货品编码" width="150" />
@@ -43,7 +43,7 @@
     </div>
 
     <div v-if="shortages.length" class="wms-panel">
-      <div class="page-title" style="margin-bottom: 10px">缺货记录</div>
+      <div class="wms-section-title wms-section-title--gap">缺货记录</div>
       <el-table :data="shortages" border size="small">
         <el-table-column type="index" label="#" width="50" />
         <el-table-column prop="goodsCode" label="货品编码" width="150" />
@@ -115,6 +115,4 @@ async function cancel() {
 onMounted(load)
 </script>
 
-<style scoped>
-.page-title { font-size: 15px; font-weight: 600; margin-right: 8px; }
-</style>
+<style scoped></style>

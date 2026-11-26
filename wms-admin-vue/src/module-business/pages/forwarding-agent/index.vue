@@ -18,13 +18,13 @@ import { addCarrier, deleteCarrier, getCarrierList, updateCarrier } from '@/modu
 defineOptions({ name: 'Carrier' })
 
 const columns = [
-  { prop: 'code', label: '承运商编码', width: 130 },
+  { prop: 'code', label: '承运商编码', width: 120 },
   { prop: 'name', label: '承运商名称', minWidth: 160 },
   { prop: 'personName', label: '联系人', width: 110 },
-  { prop: 'phone', label: '联系电话', width: 130 },
+  { prop: 'phone', label: '联系电话', width: 120 },
   { prop: 'carrierType', label: '承运类型', width: 110 },
   { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
-  { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
+  { prop: 'createTime', label: '创建时间', width: 150, type: 'time' as const }
 ]
 
 const fields = [

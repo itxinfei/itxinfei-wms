@@ -54,7 +54,7 @@
             label="库位名称"
           />
           <el-table-column
-            fixed="right"
+           
             label="操作"
             align="center"
           >

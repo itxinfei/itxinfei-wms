@@ -1,42 +1,42 @@
 <template>
   <div class="wms-page">
     <div class="wms-panel">
-      <div class="page-title">新增盘点单</div>
+      <div class="wms-section-title">新增盘点单</div>
       <el-form :model="form" label-width="96px" class="form-grid">
         <el-form-item label="仓库" required>
-          <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable style="width: 100%" @change="onWarehouse">
+          <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable class="w-full" @change="onWarehouse">
             <el-option v-for="i in warehouses" :key="i.id" :label="i.name" :value="i.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="货主" required>
-          <el-select v-model="form.ownerId" placeholder="请选择货主" filterable style="width: 100%">
+          <el-select v-model="form.ownerId" placeholder="请选择货主" filterable class="w-full">
             <el-option v-for="i in owners" :key="i.id" :label="i.name" :value="i.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="库区">
-          <el-select v-model="form.areaId" placeholder="全部库区" clearable filterable style="width: 100%">
+          <el-select v-model="form.areaId" placeholder="全部库区" clearable filterable class="w-full">
             <el-option v-for="i in areas" :key="i.id" :label="i.name" :value="i.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="盘点类型">
-          <el-select v-model="form.type" style="width: 100%">
+          <el-select v-model="form.type" class="w-full">
             <el-option label="计划盘点" value="计划盘点" /><el-option label="临时盘点" value="临时盘点" />
           </el-select>
         </el-form-item>
         <el-form-item label="盘点维度">
-          <el-select v-model="form.dimension" style="width: 100%">
+          <el-select v-model="form.dimension" class="w-full">
             <el-option label="货主维度" value="货主维度" /><el-option label="库位维度" value="库位维度" />
           </el-select>
         </el-form-item>
         <el-form-item label="计划时间">
-          <el-date-picker v-model="form.planCheckTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
+          <el-date-picker v-model="form.planCheckTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" class="w-full" />
         </el-form-item>
         <el-form-item label="备注" class="span-2"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item>
       </el-form>
     </div>
 
     <div v-if="checkId" class="wms-panel">
-      <div class="wms-toolbar"><span class="page-title">选择盘点库存</span>
+      <div class="wms-toolbar"><span class="wms-section-title">选择盘点库存</span>
         <span class="hint">已选 {{ selected.length }} 条</span>
         <div class="wms-toolbar-right"><el-button type="primary" :disabled="!selected.length" @click="addStocks">加入盘点清单</el-button></div>
       </div>
@@ -51,7 +51,7 @@
       </el-table>
     </div>
 
-    <div class="wms-panel footer">
+    <div class="wms-panel wms-form-footer">
       <el-button @click="router.back()">返回</el-button>
       <el-button v-if="!checkId" type="primary" :loading="saving" @click="createCheck">保存并选择库存</el-button>
       <el-button v-else type="success" @click="router.push(`/check/detail/${checkId}`)">完成，查看盘点单</el-button>
@@ -121,9 +121,7 @@ onMounted(loadMaster)
 </script>
 
 <style scoped>
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); }
 .span-2 { grid-column: span 2; }
-.page-title { font-size: 15px; font-weight: 600; }
-.hint { font-size: 12px; color: #909399; }
-.footer { display: flex; justify-content: flex-end; gap: 8px; }
+.hint { font-size: var(--font-12); color: var(--wms-text-secondary); }
 </style>

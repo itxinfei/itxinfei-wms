@@ -8,7 +8,10 @@
     "serve": "vite",
     "build": "vite build",
     "build:prod": "vite build",
-    "preview": "vite preview --port 8081"
+    "preview": "vite preview --port 8081",
+    "ui:check": "node scripts/ui-check.mjs",
+    "ui:baseline": "node scripts/ui-check.mjs --update-baseline",
+    "ui:layout": "node scripts/ui-layout.mjs"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -24,7 +27,11 @@
     "@types/node": "^24.10.1",
     "@types/nprogress": "^0.2.3",
     "@vitejs/plugin-vue": "^6.0.2",
+    "postcss-html": "^2.0.1",
+    "postcss-scss": "^4.0.9",
     "sass": "^1.94.1",
+    "stylelint": "^16.26.1",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "^5.9.3",
     "vite": "^7.2.2"
   }

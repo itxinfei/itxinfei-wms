@@ -1,25 +1,25 @@
 <template>
   <div class="wms-page">
     <div class="wms-panel">
-      <div class="page-title">新增出库单</div>
+      <div class="wms-section-title">新增出库单</div>
       <el-form :model="form" label-width="96px" class="form-grid">
         <el-form-item label="仓库" required>
-          <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable style="width: 100%">
+          <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable class="w-full">
             <el-option v-for="item in warehouses" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="货主" required>
-          <el-select v-model="form.ownerId" placeholder="请选择货主" filterable style="width: 100%">
+          <el-select v-model="form.ownerId" placeholder="请选择货主" filterable class="w-full">
             <el-option v-for="item in owners" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="承运商">
-          <el-select v-model="form.carrierId" placeholder="请选择承运商" clearable filterable style="width: 100%">
+          <el-select v-model="form.carrierId" placeholder="请选择承运商" clearable filterable class="w-full">
             <el-option v-for="item in carriers" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </el-form-item>
         <el-form-item label="出库类型">
-          <el-select v-model="form.type" style="width: 100%">
+          <el-select v-model="form.type" class="w-full">
             <el-option label="销售出库" value="销售出库" />
             <el-option label="退供出库" value="退供出库" />
             <el-option label="调拨出库" value="调拨出库" />
@@ -28,7 +28,7 @@
         </el-form-item>
         <el-form-item label="计划出库">
           <el-date-picker v-model="form.planOutTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss"
-            placeholder="选择时间" style="width: 100%" />
+            placeholder="选择时间" class="w-full" />
         </el-form-item>
         <el-form-item label="收货人"><el-input v-model="form.receiverName" /></el-form-item>
         <el-form-item label="联系电话"><el-input v-model="form.receiverPhone" /></el-form-item>
@@ -38,20 +38,20 @@
     </div>
 
     <div class="wms-panel">
-      <div class="wms-toolbar"><span class="page-title">出库明细</span>
+      <div class="wms-toolbar"><span class="wms-section-title">出库明细</span>
         <div class="wms-toolbar-right"><el-button type="primary" plain @click="addRow">添加明细</el-button></div>
       </div>
       <el-table :data="form.lists" border size="small">
         <el-table-column type="index" label="#" width="50" />
         <el-table-column label="货品" min-width="220">
           <template #default="{ row }">
-            <el-select v-model="row.goodsId" placeholder="选择货品" filterable style="width: 100%" @change="(id: any) => onGoodsChange(row, id)">
+            <el-select v-model="row.goodsId" placeholder="选择货品" filterable class="w-full" @change="(id: any) => onGoodsChange(row, id)">
               <el-option v-for="g in goods" :key="g.id" :label="`${g.code} ${g.name}`" :value="g.id" />
             </el-select>
           </template>
         </el-table-column>
         <el-table-column label="数量" width="150">
-          <template #default="{ row }"><el-input-number v-model="row.outboundNum" :min="0.001" :precision="3" :controls="false" style="width: 100%" /></template>
+          <template #default="{ row }"><el-input-number v-model="row.outboundNum" :min="0.001" :precision="3" :controls="false" class="w-full" /></template>
         </el-table-column>
         <el-table-column label="备注" min-width="160">
           <template #default="{ row }"><el-input v-model="row.remark" /></template>
@@ -62,7 +62,7 @@
       </el-table>
     </div>
 
-    <div class="wms-panel footer">
+    <div class="wms-panel wms-form-footer">
       <el-button @click="router.back()">返回</el-button>
       <el-button type="primary" :loading="saving" @click="submit">保存出库单</el-button>
     </div>
@@ -120,8 +120,6 @@ onMounted(async () => { await loadMaster(); addRow() })
 </script>
 
 <style scoped>
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); }
 .span-2 { grid-column: span 2; }
-.page-title { font-size: 15px; font-weight: 600; }
-.footer { display: flex; justify-content: flex-end; gap: 8px; }
 </style>

@@ -198,7 +198,7 @@
             align="center"
             label="总库存数"
             width="160"
-            fixed="right"
+           
           >
           </el-table-column>
           <el-table-column
@@ -206,17 +206,17 @@
             align="center"
             label="可用库存"
             width="160"
-            fixed="right"
+           
           />
           <el-table-column
             prop="frozen"
             align="center"
             label="冻结库存"
             width="150"
-            fixed="right"
+           
           >
           </el-table-column>
-          <el-table-column label="操作" align="center" width="100" fixed="right">
+          <el-table-column label="操作" align="center" width="100">
             <template slot-scope="{row}">
               <base-button class="fontOperateButton"   @click="btnStorageLogClick(row)">库存日志</base-button>
             </template>

@@ -42,7 +42,7 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
         <el-table-column type="index" label="#" width="36" />
-        <el-table-column label="仓库 / 库区库位" width="220">
+        <el-table-column label="仓库 / 库区库位" width="210">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
@@ -50,8 +50,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="ownerName" label="货主" min-width="145" show-overflow-tooltip />
-        <el-table-column label="货品 / 编码" min-width="240">
+        <el-table-column prop="ownerName" label="货主" min-width="135" show-overflow-tooltip />
+        <el-table-column label="货品 / 编码" min-width="225">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>

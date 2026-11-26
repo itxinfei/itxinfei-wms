@@ -100,7 +100,7 @@ const filters = computed(() => [
 ])
 
 const columns = computed(() => [
-  { prop: 'code', label: '编码', width: 150, fallback: '—' },
+  { prop: 'code', label: '编码', width: 120, fallback: '—' },
   { prop: 'name', label: '名称', minWidth: 130 },
   { prop: 'warehouseId', label: '所属仓库', minWidth: 120, map: warehouseMap.value, fallback: '—' },
   { prop: 'purpose', label: '用途', minWidth: 90, fallback: '—' },

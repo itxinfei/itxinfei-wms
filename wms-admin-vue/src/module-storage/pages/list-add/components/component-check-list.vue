@@ -88,7 +88,7 @@
             width="160"
           >
           </el-table-column>
-          <el-table-column label="操作" align="center" fixed="right">
+          <el-table-column label="操作" align="center">
             <template slot-scope="{row}">
               <base-button class="fontOperateButton"  @click="btnDeleteClick([row.id])">删除</base-button>
             </template>
