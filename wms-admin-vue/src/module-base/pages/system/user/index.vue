@@ -31,7 +31,7 @@
         </el-table-column>
         <el-table-column prop="roleCode" label="角色" width="140">
           <template #default="{ row }">
-            <el-tag size="small" effect="plain" :type="row.roleCode === 'ADMIN' ? 'danger' : 'info'">
+            <el-tag size="small" effect="plain" :type="row.roleCode === 'ADMIN' ? 'primary' : 'info'">
               {{ roleLabel(row.roleCode) }}
             </el-tag>
           </template>
@@ -176,7 +176,7 @@ function roleLabel(code?: string) {
 }
 
 function formatTime(value?: string) {
-  return value ? value.slice(0, 19).replace('T', ' ') : ''
+  return value ? value.slice(0, 16).replace('T', ' ') : ''
 }
 
 async function load() {

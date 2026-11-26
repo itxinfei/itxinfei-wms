@@ -30,7 +30,9 @@
         <el-table-column prop="areaName" label="库区" min-width="220" />
         <el-table-column prop="stockTotal" label="库存条数" min-width="100" align="right" />
         <el-table-column prop="checkTotal" label="已盘条数" min-width="100" align="right" />
-        <el-table-column prop="differenceNum" label="差异数" min-width="90" align="right" />
+        <el-table-column prop="differenceNum" label="差异数" min-width="90" align="right">
+          <template #default="{ row }">{{ row.status === 0 ? '—' : row.differenceNum }}</template>
+        </el-table-column>
         <el-table-column prop="status" label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] }}</el-tag></template>
         </el-table-column>
@@ -45,7 +47,9 @@
         <el-table-column prop="goodsName" label="货品名称" min-width="160" />
         <el-table-column prop="batchNo" label="批次" width="120" />
         <el-table-column prop="stockNum" label="账面数量" width="100" align="right" />
-        <el-table-column prop="checkNum" label="实盘数量" width="100" align="right" />
+        <el-table-column prop="checkNum" label="实盘数量" width="100" align="right">
+          <template #default="{ row }">{{ row.checkNum ?? '—' }}</template>
+        </el-table-column>
         <el-table-column prop="differenceNum" label="差异" width="90" align="right" />
         <el-table-column prop="status" label="状态" width="90" align="center">
           <template #default="{ row }">{{ ['待盘','已盘','已复盘'][row.status] || '未知' }}</template>
