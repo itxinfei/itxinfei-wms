@@ -211,7 +211,7 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 .layout-aside {
   width: 208px;
   flex: 0 0 208px;
-  background: #ffffff;
+  background: var(--wms-panel);
   border-right: 1px solid var(--wms-border);
   display: flex;
   flex-direction: column;
@@ -237,25 +237,25 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   height: 56px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 16px;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--wms-border);
 }
 
 .logo-mark {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--wms-primary);
-  color: #fff;
-  font-size: 13px;
+  color: var(--wms-panel);
+  font-size: var(--font-13);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .logo-text {
-  font-size: 14px;
+  font-size: var(--font-14);
   font-weight: 600;
   letter-spacing: 0.5px;
 }
@@ -278,8 +278,8 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 .layout-menu :deep(.el-menu-item),
 .layout-menu :deep(.el-sub-menu__title) {
   margin: 2px 0;
-  border-radius: 4px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-13);
 }
 
 .layout-menu :deep(.el-menu-item:hover),
@@ -321,15 +321,15 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   --el-menu-base-level-padding: 12px;
   --el-menu-icon-width: 20px;
   min-width: 168px;
-  padding: 4px;
+  padding: var(--space-1);
   border: 1px solid var(--wms-border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 
 :global(.el-menu--popup .el-menu-item) {
   margin: 1px 0;
-  border-radius: 4px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-13);
 }
 
 .layout-main {
@@ -342,19 +342,19 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 .layout-header {
   height: 56px;
   flex: 0 0 56px;
-  background: #ffffff;
+  background: var(--wms-panel);
   border-bottom: 1px solid var(--wms-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
-  gap: 12px;
+  padding: 0 var(--space-4);
+  gap: var(--space-3);
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -367,7 +367,7 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--wms-text-secondary);
   cursor: pointer;
@@ -399,7 +399,7 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 }
 
 .page-crumb {
-  font-size: 12px;
+  font-size: var(--font-12);
   line-height: 16px;
 }
 
@@ -417,7 +417,7 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 .header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   flex: none;
 }
 
@@ -426,18 +426,18 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   align-items: center;
   gap: 6px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--wms-border);
-  border-radius: 4px;
-  background: #ffffff;
+  border-radius: var(--radius-sm);
+  background: var(--wms-panel);
   color: var(--wms-text-secondary);
-  font-size: 12px;
+  font-size: var(--font-12);
   line-height: 1;
   white-space: nowrap;
 }
 
 .tenant-chip .el-icon {
-  font-size: 14px;
+  font-size: var(--font-14);
 }
 
 .header-divider {
@@ -449,10 +449,10 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
 .user-entry {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   height: 36px;
-  padding: 0 8px;
-  border-radius: 4px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   outline: none;
   transition: background-color 0.2s;
@@ -466,7 +466,7 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   flex: none;
   background: var(--wms-primary-light);
   color: var(--wms-primary);
-  font-size: 12px;
+  font-size: var(--font-12);
 }
 
 .user-name {
@@ -474,12 +474,12 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--font-13);
   color: var(--wms-text);
 }
 
 .user-caret {
-  font-size: 12px;
+  font-size: var(--font-12);
   color: var(--wms-text-secondary);
 }
 
