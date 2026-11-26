@@ -116,10 +116,10 @@ wms-page（padding 12，gap 12）
 
 1. `npm run ui:check` 通过：裸色、裸 px、内联 style、直写 `<el-table>` 都在基线内，没有新增。基线只许往下调；不能靠 `npm run ui:baseline` 把新违规洗成存量。
 2. `npm run build` 通过。
-3. Playwright 按 CSS 视口 1280、1366、1440、1920 各截一张，并各看 125%/150% 缩放；检查侧栏宽度符合断点、表头不换行、无隐藏列、最右操作按钮完整可见。
+3. Playwright 按 CSS 视口 1280、1344、1366、1440、1920 各截一张，并各看 125%/150% 缩放；检查侧栏宽度符合断点、表头不换行、无隐藏列、最右操作按钮完整可见。
 4. 量 `document.body.scrollWidth <= window.innerWidth`、`table.scrollWidth === table.clientWidth`、最后一列右边界不超过容器右边界。
 5. 列表页检查加载、空、错误、超长文本、多数据五态。
-6. 布局门禁：`npm run ui:layout`，6 页 × 5 个宽度 30 项全 PASS 才交付；`--inject-overflow` 只用于验证门禁本身能抓溢出。
+6. 布局门禁：`npm run ui:layout` 覆盖 11 个核心列表 × 5 个宽度共 55 项，`npm run ui:layout:all` 覆盖 27 条路由 × 1280/1366/1920 共 81 项，全部 PASS 才交付；`--inject-overflow` 只用于验证门禁本身能抓溢出。`location-view` 无表格用 `table:false`，创建页表格按条件渲染用 `tableOptional:true`。
 
 ## 9. 响应式事故复盘（2026-11-26）
 

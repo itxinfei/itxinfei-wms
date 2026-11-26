@@ -1,0 +1,158 @@
+{
+  "baseUrl": "http://127.0.0.1:5288",
+  "routes": [
+    {
+      "name": "warehouse",
+      "path": "/#/warehouse"
+    },
+    {
+      "name": "goods",
+      "path": "/#/goods"
+    },
+    {
+      "name": "check-task",
+      "path": "/#/check-task"
+    },
+    {
+      "name": "stock-record",
+      "path": "/#/stock-record"
+    },
+    {
+      "name": "receiving",
+      "path": "/#/receiving"
+    },
+    {
+      "name": "grounding",
+      "path": "/#/grounding"
+    },
+    {
+      "name": "area",
+      "path": "/#/area"
+    },
+    {
+      "name": "location",
+      "path": "/#/location"
+    },
+    {
+      "name": "goodsType",
+      "path": "/#/goodsType"
+    },
+    {
+      "name": "owner",
+      "path": "/#/owner"
+    },
+    {
+      "name": "carrier",
+      "path": "/#/carrier"
+    },
+    {
+      "path": "/#/dashboard",
+      "name": "dashboard"
+    },
+    {
+      "path": "/#/location-view",
+      "name": "location-view",
+      "table": false
+    },
+    {
+      "path": "/#/receipt",
+      "name": "list-in"
+    },
+    {
+      "path": "/#/outbound",
+      "name": "outbound"
+    },
+    {
+      "path": "/#/outbound/create",
+      "name": "outbound-create"
+    },
+    {
+      "path": "/#/outbound/detail/1",
+      "name": "outbound-detail"
+    },
+    {
+      "path": "/#/picking",
+      "name": "picking"
+    },
+    {
+      "path": "/#/handover",
+      "name": "handover"
+    },
+    {
+      "path": "/#/check",
+      "name": "check"
+    },
+    {
+      "path": "/#/check/create",
+      "name": "check-create",
+      "tableOptional": true
+    },
+    {
+      "path": "/#/check/detail/1",
+      "name": "check-detail"
+    },
+    {
+      "path": "/#/loss-profit",
+      "name": "loss-profit"
+    },
+    {
+      "path": "/#/stock",
+      "name": "stock"
+    },
+    {
+      "path": "/#/users",
+      "name": "users"
+    },
+    {
+      "path": "/#/iot",
+      "name": "iot"
+    },
+    {
+      "path": "/#/ai",
+      "name": "ai"
+    }
+  ],
+  "viewports": [
+    {
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "width": 1366,
+      "height": 900
+    },
+    {
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "selectors": {
+    "sidebar": ".layout-aside",
+    "table": ".el-table",
+    "tableScroll": ".el-scrollbar__wrap",
+    "toolbar": ".wms-toolbar"
+  },
+  "expect": {
+    "sidebarFullWidth": 208,
+    "sidebarFullFrom": 1280,
+    "tableOverflowTolerance": 1,
+    "toolbarMaxHeight": 44
+  },
+  "auth": {
+    "login": {
+      "url": "http://127.0.0.1:8773/users/login",
+      "method": "POST",
+      "body": {
+        "user": "${XFWMS_USER}",
+        "pwd": "${XFWMS_PWD}",
+        "tenantCode": "default"
+      },
+      "tokenPath": "data.token",
+      "cookieName": "xfwms_access_token",
+      "cookieDomain": "127.0.0.1",
+      "cookiePath": "/"
+    }
+  },
+  "waitMs": 1500,
+  "output": ".layout-gate-all-result.json"
+}

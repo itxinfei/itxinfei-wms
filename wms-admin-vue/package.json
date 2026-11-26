@@ -11,7 +11,8 @@
     "preview": "vite preview --port 8081",
     "ui:check": "node scripts/ui-check.mjs",
     "ui:baseline": "node scripts/ui-check.mjs --update-baseline",
-    "ui:layout": "node scripts/ui-layout.mjs"
+    "ui:layout": "node scripts/ui-layout.mjs",
+    "ui:layout:all": "node scripts/ui-layout.mjs --config ui-layout.all.json"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
