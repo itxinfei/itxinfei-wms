@@ -168,8 +168,13 @@ public class PdaController extends BaseController {
             case "receiving" -> {
                 ReceivingEntity task = require(receivingService.getById(id), "收货任务不存在");
                 detail.put("task", task);
-                List<ReceiptListEntity> rows = receiptListService.lambdaQuery()
-                        .eq(ReceiptListEntity::getMasterId, task.getReceiptId()).list();
+                // 拆单后每个收货任务只返回本任务明细；老数据没有 receiving_id 时回退到整单。
+                List<ReceiptListEntity> taskRows = receiptListService.lambdaQuery()
+                        .eq(ReceiptListEntity::getReceivingId, task.getId()).list();
+                List<ReceiptListEntity> rows = taskRows.isEmpty()
+                        ? receiptListService.lambdaQuery()
+                        .eq(ReceiptListEntity::getMasterId, task.getReceiptId()).list()
+                        : taskRows;
                 rows.forEach(row -> row.setBarCode(barCodeOf(row.getGoodsId())));
                 detail.put("rows", rows);
             }

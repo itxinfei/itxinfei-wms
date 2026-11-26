@@ -74,7 +74,14 @@
   }
 
   function deviceInputOf(el) {
-    var label = el.closest ? el.closest('.label') : el.parentNode;
+    var parent = el.parentNode;
+    if (parent && parent.querySelector) {
+      var same = parent.querySelector('input');
+      if (same) {
+        return same;
+      }
+    }
+    var label = el.closest ? el.closest('.label') : parent;
     var next = label ? label.nextElementSibling : null;
     if (next) {
       if (next.tagName === 'INPUT') {
@@ -88,23 +95,58 @@
     return null;
   }
 
+  function visibleInputs() {
+    return Array.prototype.filter.call(document.querySelectorAll('input'), function (input) {
+      return input.offsetParent !== null && input.type !== 'hidden';
+    });
+  }
+
+  function targetInputOf(el, text) {
+    var input = deviceInputOf(el);
+    if (input) {
+      return input;
+    }
+    var list = visibleInputs();
+    if (!list.length) {
+      return null;
+    }
+    if (text.indexOf('库位') >= 0) {
+      return list.find(function (i) {
+        var p = (i.placeholder || '').toUpperCase();
+        return p.indexOf('库位') >= 0 || p.indexOf('LOC') >= 0;
+      }) || null;
+    }
+    if (text.indexOf('货品') >= 0) {
+      return list.find(function (i) {
+        return (i.placeholder || '').indexOf('货品') >= 0;
+      }) || null;
+    }
+    return list.find(function (i) {
+      var p = (i.placeholder || '').toUpperCase();
+      return p.indexOf('设备') >= 0 || p.indexOf('DEV') >= 0;
+    }) || list[0];
+  }
+
   document.addEventListener('click', function (e) {
     var el = e.target;
-    if (!el || !el.textContent || el.textContent.trim() !== '扫码') {
+    if (!el || !el.textContent || el.textContent.trim().indexOf('扫码') !== 0) {
       return;
     }
     if (el.closest && el.closest('#xf-scan-overlay')) {
       return;
     }
-    var input = deviceInputOf(el);
-    if (!input) {
-      return;
-    }
+    var text = el.textContent.trim();
+    var input = targetInputOf(el, text);
     e.preventDefault();
     e.stopPropagation();
     fallback({
       success: function (res) {
-        setInputValue(input, String(res.result || '').trim().toUpperCase());
+        var value = String(res.result || '').trim().toUpperCase();
+        if (input) {
+          setInputValue(input, value);
+        } else {
+          window.dispatchEvent(new CustomEvent('xf-scan', { detail: { code: value } }));
+        }
       }
     });
   }, true);

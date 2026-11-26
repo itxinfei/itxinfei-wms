@@ -149,12 +149,13 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { clientSeq, request } from '@/utils/request'
 import { enqueue } from '@/utils/queue'
 import { dbGet, dbSet } from '@/utils/offline'
 import { errorFeedback, successFeedback } from '@/utils/feedback'
 import { useTheme } from '@/utils/theme'
+import { onScan } from '@/utils/scanKey'
 
 const { isDark } = useTheme()
 
@@ -290,6 +291,88 @@ function checkLocationText() {
   if (!locationCode.value) return
   locationCode.value = locationCode.value.trim()
 }
+function matchGoodsRow(row: any, code: string) {
+  const goodsCode = normalize(row.goodsCode)
+  const sku = goodsCode.replace(/^SKU-/, '')
+  const barcodes = barcodeList(row)
+  return code === goodsCode || code === sku
+    || barcodes.some(b => code === b || b.endsWith(code))
+    || (!!goodsCode && goodsCode.endsWith(code))
+}
+function matchLocationRow(row: any, code: string) {
+  const expected = normalize(row.locationCode)
+  return !!expected && (code === expected || expected.endsWith(code))
+}
+// 物理扫描键（键盘模拟模式）统一入口：按当前作业类型把码值落到对应字段。
+function handleScan(raw: string) {
+  const code = normalize(raw)
+  if (!code) return
+  const scanned = kindOf(code)
+  if (type.value === 'grounding') {
+    if (scanned && scanned.kind !== 'location') {
+      uni.showToast({ title: `这是${scanned.label}，当前需要库位码`, icon: 'none', duration: 3000 })
+      return
+    }
+    locationCode.value = code
+    checkLocationText()
+    uni.showToast({ title: '已扫描库位', icon: 'none' })
+    return
+  }
+  if (type.value === 'receiving') {
+    const row = rows.value.find((r: any) => matchGoodsRow(r, code))
+    if (!row) {
+      uni.showToast({
+        title: scanned && scanned.kind !== 'goods' ? `这是${scanned.label}，当前需要货品码` : '货品不在本任务',
+        icon: 'none', duration: 3000
+      })
+      return
+    }
+    row._goodsScan = code
+    checkRowGoods(row)
+    return
+  }
+  if (type.value === 'picking') {
+    const isLocation = code.startsWith('LOC-')
+    const row = rows.value.find((r: any) => isLocation ? matchLocationRow(r, code) : matchGoodsRow(r, code))
+    if (!row) {
+      uni.showToast({ title: isLocation ? '该库位不在本任务' : '货品不在本任务', icon: 'none', duration: 3000 })
+      return
+    }
+    if (isLocation) {
+      row._locationScan = code
+      checkRowLocation(row)
+    } else {
+      row._goodsScan = code
+      checkRowGoods(row)
+    }
+    return
+  }
+  if (type.value === 'check') {
+    if (scanned && scanned.kind !== 'location') {
+      uni.showToast({ title: `这是${scanned.label}，当前需要库位码`, icon: 'none', duration: 3000 })
+      return
+    }
+    const row = rows.value.find((r: any) => matchLocationRow(r, code))
+    if (!row) {
+      uni.showToast({ title: '该库位不在本盘点任务', icon: 'none', duration: 3000 })
+      return
+    }
+    row._locationScan = code
+    checkRowLocation(row)
+    return
+  }
+  if (type.value === 'handover') {
+    if (!verifyMode.value) {
+      uni.showToast({ title: '请先打开逐件复核', icon: 'none', duration: 3000 })
+      return
+    }
+    verifyScan.value = code
+    verifyPiece()
+    return
+  }
+  uni.showToast({ title: '当前页面不支持扫码', icon: 'none' })
+}
+let offScan: (() => void) | null = null
 function scanLocation() {
   uni.scanCode({
     success: res => {
@@ -481,7 +564,12 @@ function back() { uni.navigateBack() }
 onLoad(options => {
   type.value = options?.type || 'picking'
   taskId.value = options?.id || ''
+  offScan = onScan(handleScan)
   load()
+})
+onUnload(() => {
+  offScan?.()
+  offScan = null
 })
 </script>
 

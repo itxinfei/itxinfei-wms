@@ -2,8 +2,10 @@
 import { onLaunch } from '@dcloudio/uni-app'
 import { flushQueue } from '@/utils/queue'
 import { token } from '@/utils/request'
+import { installScanKey } from '@/utils/scanKey'
 
 onLaunch(() => {
+  installScanKey()
   uni.onNetworkStatusChange(res => {
     if (res.isConnected && token()) {
       flushQueue().then(r => {

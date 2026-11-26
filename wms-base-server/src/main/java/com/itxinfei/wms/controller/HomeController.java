@@ -94,6 +94,7 @@ public class HomeController extends BaseController {
         List<StockEntity> stocks = stockService.lambdaQuery()
                 .select(StockEntity::getOwnerName, StockEntity::getGoodsName,
                         StockEntity::getTotal, StockEntity::getLocationId)
+                .eq(StockEntity::getStatus, 1)
                 .gt(StockEntity::getTotal, BigDecimal.ZERO)
                 .list();
         Map<String, BigDecimal> byOwner = new HashMap<>();

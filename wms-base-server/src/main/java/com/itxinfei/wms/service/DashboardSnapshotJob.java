@@ -65,8 +65,8 @@ public class DashboardSnapshotJob {
         todo.put("increaseDecrease", increaseDecrease);
         upsert(tenantId, today, "todo", "待办汇总", BigDecimal.valueOf(todoTotal), todo);
 
-        long stockRows = count("SELECT COUNT(*) FROM wms_stock WHERE tenant_id = ? AND logic_del = 1", tenantId);
-        long stockLocations = count("SELECT COUNT(DISTINCT location_id) FROM wms_stock WHERE tenant_id = ? AND logic_del = 1", tenantId);
+        long stockRows = count("SELECT COUNT(*) FROM wms_stock WHERE tenant_id = ? AND total > 0 AND logic_del = 1", tenantId);
+        long stockLocations = count("SELECT COUNT(DISTINCT location_id) FROM wms_stock WHERE tenant_id = ? AND location_id > 0 AND logic_del = 1", tenantId);
         BigDecimal stockQty = sum("SELECT COALESCE(SUM(total),0) FROM wms_stock WHERE tenant_id = ? AND logic_del = 1", tenantId);
         Map<String, Object> stock = new LinkedHashMap<>();
         stock.put("rows", stockRows);

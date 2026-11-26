@@ -324,6 +324,7 @@ public class GroundingController extends BaseController {
             locationUpdate.setId(location.getId());
             locationUpdate.setStatus(2);
             locationService.updateById(locationUpdate);
+            consumePending(task, location, num);
             increaseStock(task, location, num);
             ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
             mirrorService.groundingList(task, receipt, location, num, nowPut >= plan ? 1 : 0);
@@ -344,6 +345,55 @@ public class GroundingController extends BaseController {
             }
         }
         return success();
+    }
+
+    /**
+     * 上架时从“收货待上架库存”转入可用库存，避免待上架与可用重复计数。
+     */
+    private void consumePending(GroundingEntity task, LocationEntity location, int num) {
+        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+        if (receipt == null) {
+            return;
+        }
+        String batchNo = task.getBatchNo() == null ? "" : task.getBatchNo();
+        StockEntity pending = stockService.lambdaQuery()
+                .eq(StockEntity::getWarehouseId, receipt.getWarehouseId())
+                .eq(StockEntity::getOwnerId, receipt.getOwnerId())
+                .eq(StockEntity::getGoodsId, task.getGoodsId())
+                .eq(StockEntity::getBatchNo, batchNo)
+                .eq(StockEntity::getStatus, 0)
+                .eq(StockEntity::getLocationId, 0L)
+                .one();
+        if (pending == null) {
+            return;
+        }
+        java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
+        java.math.BigDecimal before = pending.getTotal() == null ? java.math.BigDecimal.ZERO : pending.getTotal();
+        java.math.BigDecimal deduct = before.min(qty);
+        StockEntity update = new StockEntity();
+        update.setId(pending.getId());
+        update.setTotal(before.subtract(deduct));
+        update.setFrozen((pending.getFrozen() == null ? java.math.BigDecimal.ZERO : pending.getFrozen()).subtract(deduct));
+        stockService.updateById(update);
+
+        StockRecordEntity record = new StockRecordEntity();
+        record.setType("INBOUND");
+        record.setWay("GROUNDING_TRANSFER");
+        record.setSourceId(task.getId());
+        record.setCode(task.getCode());
+        record.setLocationId(location.getId());
+        record.setLocationName(location.getName());
+        record.setGoodsId(task.getGoodsId());
+        record.setGoodsName(task.getGoodsName());
+        record.setBatchNo(batchNo);
+        record.setOriginal(before);
+        record.setOriginalFree(java.math.BigDecimal.ZERO);
+        record.setAlteration(deduct.negate());
+        record.setResult(before.subtract(deduct));
+        record.setResultFree(java.math.BigDecimal.ZERO);
+        record.setStatus(1);
+        record.setRemark("待上架库存转可用");
+        stockRecordService.save(record);
     }
 
     private void increaseStock(GroundingEntity task, LocationEntity location, int num) {

@@ -9,12 +9,20 @@ import com.itxinfei.wms.entity.GroundingEntity;
 import com.itxinfei.wms.entity.ReceiptEntity;
 import com.itxinfei.wms.entity.ReceiptListEntity;
 import com.itxinfei.wms.entity.ReceivingEntity;
+import com.itxinfei.wms.entity.StockEntity;
+import com.itxinfei.wms.entity.StockRecordEntity;
+import com.itxinfei.wms.entity.WarehouseEntity;
+import com.itxinfei.wms.entity.OwnerEntity;
 import com.itxinfei.wms.service.BatchService;
 import com.itxinfei.wms.service.GroundingService;
 import com.itxinfei.wms.service.InboundTaskMirrorService;
+import com.itxinfei.wms.service.OwnerService;
 import com.itxinfei.wms.service.ReceiptListService;
 import com.itxinfei.wms.service.ReceiptService;
 import com.itxinfei.wms.service.ReceivingService;
+import com.itxinfei.wms.service.StockRecordService;
+import com.itxinfei.wms.service.StockService;
+import com.itxinfei.wms.service.WarehouseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -40,19 +48,31 @@ public class ReceivingController extends BaseController {
     private final GroundingService groundingService;
     private final BatchService batchService;
     private final InboundTaskMirrorService mirrorService;
+    private final StockService stockService;
+    private final StockRecordService stockRecordService;
+    private final WarehouseService warehouseService;
+    private final OwnerService ownerService;
 
     public ReceivingController(ReceivingService receivingService,
                               ReceiptService receiptService,
                               ReceiptListService receiptListService,
                               GroundingService groundingService,
                               BatchService batchService,
-                              InboundTaskMirrorService mirrorService) {
+                              InboundTaskMirrorService mirrorService,
+                              StockService stockService,
+                              StockRecordService stockRecordService,
+                              WarehouseService warehouseService,
+                              OwnerService ownerService) {
         this.receivingService = receivingService;
         this.receiptService = receiptService;
         this.receiptListService = receiptListService;
         this.groundingService = groundingService;
         this.batchService = batchService;
         this.mirrorService = mirrorService;
+        this.stockService = stockService;
+        this.stockRecordService = stockRecordService;
+        this.warehouseService = warehouseService;
+        this.ownerService = ownerService;
     }
 
     @Operation(summary = "分页查询收货任务")
@@ -252,6 +272,8 @@ public class ReceivingController extends BaseController {
             grounding.setPutNum(0);
             grounding.setStatus(0);
             groundingService.save(grounding);
+            // 每个收货任务完成即落“待上架库存”，避免同单其他任务先上架后重复补记。
+            addPendingStock(receipt, detail, receivedNum);
         }
         if (seq == 0) {
             throw new BizException("没有实收数量，不能完成收货");
@@ -277,5 +299,66 @@ public class ReceivingController extends BaseController {
         mirrorService.log(receipt.getId(), id, "RECEIVING", "COMPLETE", 2,
                 task.getOperatorId(), task.getOperatorName(), "收货完成，生成上架任务 " + seq + " 条");
         return success();
+    }
+
+    private void addPendingStock(ReceiptEntity receipt, ReceiptListEntity detail, int num) {
+        String batchNo = detail.getBatchNo() == null ? "" : detail.getBatchNo();
+        java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
+        StockEntity stock = stockService.lambdaQuery()
+                .eq(StockEntity::getWarehouseId, receipt.getWarehouseId())
+                .eq(StockEntity::getOwnerId, receipt.getOwnerId())
+                .eq(StockEntity::getGoodsId, detail.getGoodsId())
+                .eq(StockEntity::getBatchNo, batchNo)
+                .eq(StockEntity::getStatus, 0)
+                .eq(StockEntity::getLocationId, 0L)
+                .one();
+        java.math.BigDecimal before = java.math.BigDecimal.ZERO;
+        WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
+        OwnerEntity owner = ownerService.getById(receipt.getOwnerId());
+        if (stock == null) {
+            stock = new StockEntity();
+            stock.setWarehouseId(receipt.getWarehouseId());
+            stock.setWarehouseName(warehouse == null ? null : warehouse.getName());
+            stock.setAreaId(detail.getAreaId());
+            stock.setLocationId(0L);
+            stock.setLocationCode("PENDING");
+            stock.setLocationName("待上架");
+            stock.setOwnerId(receipt.getOwnerId());
+            stock.setOwnerCode(owner == null ? null : owner.getCode());
+            stock.setOwnerName(owner == null ? null : owner.getName());
+            stock.setGoodsId(detail.getGoodsId());
+            stock.setGoodsCode(detail.getGoodsCode());
+            stock.setGoodsName(detail.getGoodsName());
+            stock.setBatchNo(batchNo);
+            stock.setTotal(qty);
+            stock.setFrozen(qty);
+            stock.setFree(java.math.BigDecimal.ZERO);
+            stock.setStatus(0);
+            stock.setRemark("收货待上架");
+            stockService.save(stock);
+        } else {
+            before = stock.getTotal() == null ? java.math.BigDecimal.ZERO : stock.getTotal();
+            StockEntity update = new StockEntity();
+            update.setId(stock.getId());
+            update.setTotal(before.add(qty));
+            update.setFrozen((stock.getFrozen() == null ? java.math.BigDecimal.ZERO : stock.getFrozen()).add(qty));
+            stockService.updateById(update);
+        }
+        StockRecordEntity record = new StockRecordEntity();
+        record.setType("INBOUND");
+        record.setWay("RECEIVING_PENDING");
+        record.setSourceId(receipt.getId());
+        record.setCode(receipt.getCode());
+        record.setGoodsId(detail.getGoodsId());
+        record.setGoodsName(detail.getGoodsName());
+        record.setBatchNo(batchNo);
+        record.setOriginal(before);
+        record.setOriginalFree(java.math.BigDecimal.ZERO);
+        record.setAlteration(qty);
+        record.setResult(before.add(qty));
+        record.setResultFree(java.math.BigDecimal.ZERO);
+        record.setStatus(1);
+        record.setRemark("收货完成，待上架");
+        stockRecordService.save(record);
     }
 }
