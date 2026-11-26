@@ -104,8 +104,7 @@ import { getAllWarehouse } from '@/module-base/api/warehouse'
 defineOptions({ name: 'GoodsOwner' })
 
 const columns = [
-  { prop: 'code', label: '货主编码', width: 100 },
-  { prop: 'name', label: '货主名称', minWidth: 110 },
+  { prop: 'code', label: '货主编码 / 名称', minWidth: 190, type: 'stack' as const, subFields: [{ prop: 'name' }] },
   { prop: 'personName', label: '联系人', width: 90 },
   { prop: 'phone', label: '联系电话', width: 110 },
   { prop: 'address', label: '地址', minWidth: 120 },

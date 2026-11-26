@@ -100,12 +100,11 @@ const filters = computed(() => [
 ])
 
 const columns = computed(() => [
-  { prop: 'code', label: '编码', width: 120, fallback: '—' },
-  { prop: 'name', label: '名称', minWidth: 130 },
+  { prop: 'code', label: '编码 / 名称', minWidth: 200, type: 'stack' as const, subFields: [{ prop: 'name' }], fallback: '—' },
   { prop: 'warehouseId', label: '所属仓库', minWidth: 120, map: warehouseMap.value, fallback: '—' },
   { prop: 'purpose', label: '用途', minWidth: 90, fallback: '—' },
-  { prop: 'surface', label: '面积(㎡)', width: 100, align: 'right' as const, fallback: '—' },
-  { prop: 'includedNum', label: '库位数', width: 90, align: 'right' as const },
+  { prop: 'surface', label: '面积(㎡)', width: 90, align: 'right' as const, fallback: '—' },
+  { prop: 'includedNum', label: '库位数', width: 80, align: 'right' as const },
   { prop: 'status', label: '状态', width: 100, align: 'center' as const, type: 'status' as const },
   { prop: 'createTime', label: '创建时间', width: 140, type: 'time' as const }
 ])
