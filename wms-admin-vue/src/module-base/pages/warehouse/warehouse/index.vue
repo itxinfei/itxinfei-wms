@@ -17,9 +17,11 @@
           @keyup.enter="handleSearch"
         />
         <el-select v-model="query.type" placeholder="仓库类型" clearable class="filter-item">
+          <el-option label="全部类型" value="" />
           <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-select v-model="query.status" placeholder="状态" clearable class="filter-item">
+          <el-option label="全部状态" value="" />
           <el-option label="启用" :value="1" />
           <el-option label="停用" :value="0" />
         </el-select>
@@ -33,33 +35,43 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="编码" width="130" />
-        <el-table-column prop="name" label="名称" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="type" label="类型" width="100">
+        <el-table-column prop="code" label="编码" width="130" show-overflow-tooltip />
+        <el-table-column prop="name" label="名称" width="135" show-overflow-tooltip />
+        <el-table-column prop="type" label="类型" width="80">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ typeLabel(row.type) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="省市区" min-width="170" show-overflow-tooltip>
-          <template #default="{ row }">{{ [row.province, row.city, row.area].filter(Boolean).join(' / ') }}</template>
+        <el-table-column label="省市区" width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ [row.province, row.city, row.area].filter(Boolean).join(' / ') || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="address" label="详细地址" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="personName" label="负责人" width="100" />
-        <el-table-column prop="phone" label="联系电话" width="130" />
-        <el-table-column prop="includedNum" label="库区数" width="80" align="right" />
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column prop="address" label="详细地址" width="90" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.address || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="personName" label="负责人" width="85" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.personName || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="phone" label="联系电话" width="100" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.phone || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="includedNum" label="库区数" width="70" align="right" />
+        <el-table-column label="状态" width="80" align="center">
           <template #default="{ row }">
             <el-switch
               :model-value="row.status === 1"
               :loading="row.__loading"
+              inline-prompt
+              active-text="启用"
+              inactive-text="停用"
+              :before-change="() => confirmStatusChange(row)"
               @change="val => toggleStatus(row, Boolean(val))"
             />
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" width="160">
+        <el-table-column label="创建时间" width="145">
           <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="操作" width="105" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
@@ -231,7 +243,7 @@ function typeLabel(type: string) {
 
 function formatTime(value?: string) {
   if (!value) {
-    return ''
+    return '—'
   }
   return value.slice(0, 19).replace('T', ' ')
 }
@@ -320,6 +332,20 @@ async function submitForm() {
   }
 }
 
+async function confirmStatusChange(row: WarehouseRow) {
+  const enabled = row.status !== 1
+  try {
+    await ElMessageBox.confirm(
+      `确认${enabled ? '启用' : '停用'}仓库「${row.name}」？${enabled ? '' : '停用后该仓库不可继续作业。'}`,
+      '提示',
+      { type: 'warning', confirmButtonText: enabled ? '启用' : '停用', cancelButtonText: '取消' }
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function toggleStatus(row: WarehouseRow, enabled: boolean) {
   row.__loading = true
   try {
@@ -332,11 +358,15 @@ async function toggleStatus(row: WarehouseRow, enabled: boolean) {
 }
 
 async function handleDelete(row: WarehouseRow) {
-  await ElMessageBox.confirm(`确认删除仓库「${row.name}」？`, '提示', {
-    type: 'warning',
-    confirmButtonText: '删除',
-    cancelButtonText: '取消'
-  }).catch(() => 'cancel')
+  try {
+    await ElMessageBox.confirm(`确认删除仓库「${row.name}」？`, '提示', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
   if (!row.id) {
     return
   }

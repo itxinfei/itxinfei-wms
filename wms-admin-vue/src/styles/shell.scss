@@ -4,16 +4,20 @@
   --wms-primary-light: #eff4ff;
   --wms-success: #16a34a;
   --wms-success-light: #ecfdf3;
+  --wms-success-strong: #15803d;
   --wms-warning: #d97706;
   --wms-warning-light: #fffbeb;
+  --wms-warning-strong: #b45309;
   --wms-danger: #dc2626;
   --wms-danger-light: #fef2f2;
+  --wms-danger-strong: #b91c1c;
   --wms-info: #6b7280;
+  --wms-info-strong: #374151;
 
   /* 文本与表面 */
   --wms-text: #1f2937;
   --wms-text-secondary: #6b7280;
-  --wms-text-placeholder: #9ca3af;
+  --wms-text-placeholder: #6b7280;
   --wms-border: #e5e7eb;
   --wms-border-strong: #d1d5db;
   --wms-bg: #f6f7f9;
@@ -155,6 +159,10 @@ a {
 
 .wms-toolbar-right {
   margin-left: auto;
+}
+
+.wms-toolbar .el-date-editor--daterange {
+  width: 230px;
 }
 
 .wms-muted {
@@ -313,6 +321,52 @@ a {
 
 .el-tag {
   font-weight: 400;
+}
+
+.el-tag--success.el-tag--light,
+.el-tag--success.el-tag--plain {
+  --el-tag-text-color: var(--wms-success-strong);
+}
+
+.el-tag--warning.el-tag--light,
+.el-tag--warning.el-tag--plain {
+  --el-tag-text-color: var(--wms-warning-strong);
+}
+
+.el-tag--danger.el-tag--light,
+.el-tag--danger.el-tag--plain {
+  --el-tag-text-color: var(--wms-danger-strong);
+}
+
+.el-tag--info.el-tag--light,
+.el-tag--info.el-tag--plain {
+  --el-tag-text-color: var(--wms-info-strong);
+}
+
+.el-button--success.is-link {
+  --el-button-text-color: var(--wms-success-strong);
+  --el-button-hover-link-text-color: var(--wms-success-strong);
+}
+
+.el-button--warning.is-link {
+  --el-button-text-color: var(--wms-warning-strong);
+  --el-button-hover-link-text-color: var(--wms-warning-strong);
+}
+
+.el-button--danger.is-link {
+  --el-button-text-color: var(--wms-danger-strong);
+  --el-button-hover-link-text-color: var(--wms-danger-strong);
+}
+
+.el-button--info.is-link {
+  --el-button-text-color: var(--wms-info-strong);
+  --el-button-hover-link-text-color: var(--wms-info-strong);
+}
+
+.el-table .cell .el-tag {
+  flex: none;
+  min-width: 40px;
+  justify-content: center;
 }
 
 .el-message {

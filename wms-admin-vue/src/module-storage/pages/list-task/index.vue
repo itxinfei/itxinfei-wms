@@ -2,9 +2,10 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-input v-model="query.like_code" placeholder="任务号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-input v-model="query.like_checkCode" placeholder="盘点单号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-select v-model="query.status" placeholder="任务状态" clearable style="width: 130px">
+        <el-input v-model="query.like_code" placeholder="任务号" clearable class="filter-item" @keyup.enter="search" />
+        <el-input v-model="query.like_checkCode" placeholder="盘点单号" clearable class="filter-item" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="任务状态" clearable class="filter-item">
+          <el-option label="全部状态" value="" />
           <el-option label="待盘点" :value="0" /><el-option label="盘点中" :value="1" /><el-option label="已完成" :value="2" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
@@ -13,31 +14,63 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column type="index" label="#" width="50" />
-        <el-table-column prop="code" label="任务号" width="170" />
-        <el-table-column prop="checkCode" label="盘点单号" width="170" />
-        <el-table-column prop="checkNum" label="轮次" width="80"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
-        <el-table-column prop="warehouseName" label="仓库" min-width="110" />
-        <el-table-column prop="areaName" label="库区" width="110" />
-        <el-table-column prop="stockTotal" label="库存条数" width="95" align="right" />
-        <el-table-column prop="checkTotal" label="已盘条数" width="95" align="right" />
-        <el-table-column prop="differenceNum" label="差异条数" width="95" align="right" />
-        <el-table-column prop="personName" label="盘点员" width="90" />
-        <el-table-column prop="status" label="状态" width="90" align="center">
-          <template #default="{ row }"><el-tag size="small" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] }}</el-tag></template>
+        <el-table-column prop="code" label="任务号" width="160" show-overflow-tooltip />
+        <el-table-column prop="checkCode" label="盘点单号" width="135" show-overflow-tooltip />
+        <el-table-column prop="checkNum" label="轮次" width="65"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
+        <el-table-column prop="warehouseName" label="仓库" width="130" show-overflow-tooltip />
+        <el-table-column prop="areaName" label="库区" width="130" show-overflow-tooltip />
+        <el-table-column prop="stockTotal" label="库存条数" width="80" align="right" />
+        <el-table-column prop="checkTotal" label="已盘条数" width="80" align="right" />
+        <el-table-column prop="differenceNum" label="差异条数" width="80" align="right" />
+        <el-table-column prop="personName" label="盘点员" width="80" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.personName || '未分派' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column prop="status" label="状态" width="80" align="center">
+          <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] || '未知' }}</el-tag></template>
+        </el-table-column>
+        <el-table-column label="操作" width="155" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status !== 2" link type="primary" @click="distribute(row)">分派</el-button>
             <el-button v-if="row.status !== 2" link type="primary" @click="openEntry(row)">录入实盘</el-button>
             <el-button v-if="row.status === 2 && row.checkNum === 1 && row.differenceNum > 0" link type="warning" @click="doubleCheck(row)">生成复盘</el-button>
             <el-button v-if="row.status === 2 && row.checkNum === 2" link type="danger" @click="createLoss(row)">生成损益</el-button>
+            <el-button link type="info" @click="openDetail(row)">详情</el-button>
           </template>
         </el-table-column>
       </el-table>
       <div class="pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
         :page-sizes="[10,20,50]" background layout="total, sizes, prev, pager, next" @current-change="load" @size-change="search" /></div>
     </div>
+
+    <el-drawer v-model="detail.visible" title="盘点任务详情" size="620px">
+      <div v-loading="detail.loading">
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="任务号">{{ detail.row?.code || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="盘点单号">{{ detail.row?.checkCode || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="轮次">{{ detail.row?.checkNum === 2 ? '复盘' : '初盘' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ ['待盘点', '盘点中', '已完成'][detail.row?.status] || '未知' }}</el-descriptions-item>
+          <el-descriptions-item label="仓库">{{ detail.row?.warehouseName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="库区">{{ detail.row?.areaName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="盘点员">{{ detail.row?.personName || '未分派' }}</el-descriptions-item>
+          <el-descriptions-item label="库存 / 已盘 / 差异">{{ detail.row?.stockTotal ?? 0 }} / {{ detail.row?.checkTotal ?? 0 }} / {{ detail.row?.differenceNum ?? 0 }}</el-descriptions-item>
+        </el-descriptions>
+        <div class="drawer-section-title">盘点明细</div>
+        <el-table :data="detail.lines" border size="small" max-height="420">
+          <el-table-column prop="goodsCode" label="货品编码" width="120" show-overflow-tooltip />
+          <el-table-column prop="goodsName" label="货品名称" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="locationName" label="库位" width="100" show-overflow-tooltip />
+          <el-table-column prop="batchNo" label="批次" width="120" show-overflow-tooltip />
+          <el-table-column prop="stockNum" label="库存" width="70" align="right" />
+          <el-table-column prop="checkNum" label="实盘" width="70" align="right" />
+          <el-table-column label="差异" width="70" align="right">
+            <template #default="{ row }">{{ diff(row) }}</template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="100" show-overflow-tooltip />
+          <template #empty><el-empty description="暂无盘点明细" :image-size="60" /></template>
+        </el-table>
+      </div>
+      <template #footer><el-button @click="detail.visible = false">关闭</el-button></template>
+    </el-drawer>
 
     <el-dialog v-model="entryVisible" title="录入实盘数量" width="820px">
       <el-table :data="entryRows" border size="small" max-height="440">
@@ -78,6 +111,12 @@ const entryVisible = ref(false)
 const entrySaving = ref(false)
 const entryRows = ref<any[]>([])
 const currentTask = ref<any>({})
+const detail = reactive<{ visible: boolean; loading: boolean; row: any | null; lines: any[] }>({
+  visible: false,
+  loading: false,
+  row: null,
+  lines: []
+})
 
 const diff = (row: any) => Number((Number(row.checkNum || 0) - Number(row.stockNum || 0)).toFixed(3))
 
@@ -97,6 +136,18 @@ async function distribute(row: any) {
   await request({ url: '/checkTask/distribute', method: 'put', data: { id: row.id, personName: value } })
   ElMessage.success('已分派')
   load()
+}
+async function openDetail(row: any) {
+  detail.row = row
+  detail.lines = []
+  detail.visible = true
+  detail.loading = true
+  try {
+    const res: any = await request({ url: '/checkList/list', method: 'get', params: { taskId: row.id } })
+    detail.lines = res.data || []
+  } finally {
+    detail.loading = false
+  }
 }
 async function openEntry(row: any) {
   currentTask.value = row
@@ -133,6 +184,13 @@ onMounted(load)
 </script>
 
 <style scoped>
+.filter-item { width: 160px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+.drawer-section-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wms-text-secondary);
+}
 </style>
 

@@ -20,10 +20,14 @@
 | `--wms-primary` | `#2563eb` | 主按钮、当前选中、链接、关键数字 |
 | `--wms-primary-light` | `#eff4ff` | 菜单选中底、图标底、轻强调 |
 | `--wms-success` | `#16a34a` | 完成、在线、可用 |
+| `--wms-success-strong` | `#15803d` | 小字号状态标签、成功链接文字 |
 | `--wms-warning` | `#d97706` | 待处理、低库存、P2 报警 |
+| `--wms-warning-strong` | `#b45309` | 小字号警告标签、警告链接文字 |
 | `--wms-danger` | `#dc2626` | 缺货、P1 报警、删除 |
+| `--wms-danger-strong` | `#b91c1c` | 小字号危险标签、危险链接文字 |
 | `--wms-text` | `#1f2937` | 标题、正文、表格主值 |
 | `--wms-text-secondary` | `#6b7280` | 次要说明、表头、辅助值 |
+| `--wms-text-placeholder` | `#6b7280` | 输入与筛选占位文字 |
 | `--wms-border` | `#e5e7eb` | 面板、表格、分割线 |
 | `--wms-bg` | `#f6f7f9` | 页面底色 |
 | `--wms-panel` | `#ffffff` | 面板、卡片、工具栏底色 |

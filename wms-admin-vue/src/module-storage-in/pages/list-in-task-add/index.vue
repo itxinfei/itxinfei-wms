@@ -13,30 +13,33 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="任务号" width="180" />
-        <el-table-column label="入库单号" min-width="170">
-          <template #default="{ row }">{{ receiptMap[row.receiptId] || row.receiptId }}</template>
+        <el-table-column prop="code" label="任务号" width="170" show-overflow-tooltip />
+        <el-table-column label="入库单号" width="150" show-overflow-tooltip>
+          <template #default="{ row }">{{ receiptMap[String(row.receiptId)] || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="goodsCode" label="货品编码" width="110" />
-        <el-table-column prop="goodsName" label="货品名称" min-width="140" />
-        <el-table-column prop="batchNo" label="批次号" width="120" />
-        <el-table-column prop="planNum" label="待上架" width="90" align="right" />
-        <el-table-column prop="putNum" label="已上架" width="90" align="right" />
-        <el-table-column label="库位" min-width="130">
-          <template #default="{ row }">{{ locationMap[row.locationId] || '未分配' }}</template>
+        <el-table-column prop="goodsCode" label="货品编码" width="125" show-overflow-tooltip />
+        <el-table-column prop="goodsName" label="货品名称" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次号" width="70" show-overflow-tooltip />
+        <el-table-column prop="planNum" label="待上架" width="65" align="right" />
+        <el-table-column prop="putNum" label="已上架" width="65" align="right" />
+        <el-table-column label="库位" width="85" show-overflow-tooltip>
+          <template #default="{ row }">{{ locationMap[String(row.locationId)] || '未分配' }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }">
-            <el-tag size="small" :type="statusTagType(row.status)">{{ statusMap[row.status] }}</el-tag>
+            <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorName" label="作业员" width="110" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column prop="operatorName" label="作业员" width="85" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.operatorName || '未分配' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="135" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 0 || row.status === 1" link type="primary" @click="openDistribute(row)">
               分配库位
             </el-button>
             <el-button v-if="row.status === 1" link type="success" @click="handleComplete(row)">完成上架</el-button>
+            <el-button link type="info" @click="openDetail(row)">查看</el-button>
           </template>
         </el-table-column>
         <template #empty>
@@ -57,6 +60,31 @@
         />
       </div>
     </div>
+
+    <el-drawer v-model="detail.visible" title="上架任务详情" size="560px">
+      <div v-loading="detail.loading">
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="任务号">{{ detail.row?.code || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="入库单号">{{ receiptMap[String(detail.row?.receiptId)] || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ statusMap[detail.row?.status] || '未知' }}</el-descriptions-item>
+          <el-descriptions-item label="作业员">{{ detail.row?.operatorName || '未分配' }}</el-descriptions-item>
+          <el-descriptions-item label="货品">{{ detail.row?.goodsName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="批次">{{ detail.row?.batchNo || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="库位">{{ locationMap[String(detail.row?.locationId)] || '未分配' }}</el-descriptions-item>
+          <el-descriptions-item label="待上架 / 已上架">{{ detail.row?.planNum ?? 0 }} / {{ detail.row?.putNum ?? 0 }}</el-descriptions-item>
+        </el-descriptions>
+        <div class="drawer-section-title">入库明细</div>
+        <el-table :data="detail.lines" border size="small" max-height="420">
+          <el-table-column prop="goodsCode" label="货品编码" width="120" show-overflow-tooltip />
+          <el-table-column prop="goodsName" label="货品名称" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="planNum" label="计划" width="75" align="right" />
+          <el-table-column prop="receivedNum" label="已收" width="75" align="right" />
+          <el-table-column prop="batchNo" label="批次" width="140" show-overflow-tooltip />
+          <template #empty><el-empty description="暂无入库明细" :image-size="60" /></template>
+        </el-table>
+      </div>
+      <template #footer><el-button @click="detail.visible = false">关闭</el-button></template>
+    </el-drawer>
 
     <el-dialog v-model="distribute.visible" title="分配库位" width="420px">
       <el-form label-width="80px">
@@ -87,12 +115,13 @@ import {
   distributeGrounding,
   getGroundingPage
 } from '@/module-storage-in/api/task-grounding'
-import { getAllReceipts } from '@/module-storage-in/api/receipt'
+import { getAllReceipts, getReceiptList } from '@/module-storage-in/api/receipt'
 import { getAllLocationList } from '@/module-base/api/location'
 
 defineOptions({ name: 'ListInTaskAdd' })
 
 const statusOptions = [
+  { label: '全部状态', value: '' },
   { label: '待分配', value: 0 },
   { label: '上架中', value: 1 },
   { label: '上架完成', value: 2 },
@@ -124,6 +153,12 @@ const locationMap = computed<Record<string, string>>(() => {
 })
 
 const distribute = reactive({ visible: false, saving: false, locationId: '', taskId: 0 })
+const detail = reactive<{ visible: boolean; loading: boolean; row: any | null; lines: any[] }>({
+  visible: false,
+  loading: false,
+  row: null,
+  lines: []
+})
 
 async function loadData() {
   loading.value = true
@@ -150,6 +185,20 @@ function handleReset() {
   query.like_code = ''
   query.status = ''
   handleSearch()
+}
+
+function openDetail(row: any) {
+  detail.row = row
+  detail.lines = []
+  detail.visible = true
+  detail.loading = true
+  getReceiptList(row.receiptId)
+    .then((res: any) => {
+      detail.lines = res.data || []
+    })
+    .finally(() => {
+      detail.loading = false
+    })
 }
 
 function openDistribute(row: any) {
@@ -210,6 +259,13 @@ loadData()
 
 .w-full {
   width: 100%;
+}
+
+.drawer-section-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wms-text-secondary);
 }
 </style>
 

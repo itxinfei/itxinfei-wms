@@ -23,7 +23,6 @@
           <template #title>
             <el-icon><component :is="group.icon" /></el-icon>
             <span class="group-title">{{ group.title }}</span>
-            <span class="group-count">{{ group.items.length }}</span>
           </template>
           <el-menu-item v-for="item in group.items" :key="item.path" :index="item.path">
             <span>{{ item.title }}</span>
@@ -293,24 +292,6 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.group-count {
-  flex: none;
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: #f3f4f6;
-  color: var(--wms-text-secondary);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 18px;
-  text-align: center;
-}
-
-.layout-menu :deep(.el-sub-menu.is-active > .el-sub-menu__title) .group-count {
-  background: var(--wms-primary-light);
-  color: var(--wms-primary);
 }
 
 /* 折叠后子菜单以浮层展示，浮层挂在 body 上，需要全局样式 */

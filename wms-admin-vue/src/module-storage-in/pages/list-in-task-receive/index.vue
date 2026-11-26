@@ -13,24 +13,30 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="任务号" width="180" />
-        <el-table-column label="入库单号" min-width="170">
-          <template #default="{ row }">{{ receiptMap[row.receiptId] || row.receiptId }}</template>
+        <el-table-column prop="code" label="任务号" width="170" show-overflow-tooltip />
+        <el-table-column label="入库单号" width="165" show-overflow-tooltip>
+          <template #default="{ row }">{{ receiptMap[String(row.receiptId)] || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="planNum" label="计划数量" width="90" align="right" />
-        <el-table-column prop="receivedNum" label="实收数量" width="90" align="right" />
-        <el-table-column label="状态" width="100">
+        <el-table-column prop="planNum" label="计划数量" width="80" align="right" />
+        <el-table-column prop="receivedNum" label="实收数量" width="80" align="right" />
+        <el-table-column label="状态" width="90">
           <template #default="{ row }">
-            <el-tag size="small" :type="statusTagType(row.status)">{{ statusMap[row.status] }}</el-tag>
+            <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorName" label="作业员" width="110" />
-        <el-table-column prop="startTime" label="开始时间" width="160" />
-        <el-table-column label="操作" width="230" fixed="right">
+        <el-table-column prop="operatorName" label="作业员" width="100" show-overflow-tooltip />
+        <el-table-column prop="startTime" label="开始时间" min-width="200">
+          <template #default="{ row }">{{ fmtTime(row.startTime) }}</template>
+        </el-table-column>
+        <el-table-column prop="endTime" label="结束时间" width="150">
+          <template #default="{ row }">{{ fmtTime(row.endTime) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="140" fixed="right">
           <template #default="{ row }">
             <el-button v-if="row.status === 0" link type="primary" @click="openDistribute(row)">分派</el-button>
             <el-button v-if="row.status === 1" link type="primary" @click="openReceive(row)">录入收货</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="handleComplete(row)">完成收货</el-button>
+            <el-button link type="info" @click="openDetail(row)">查看</el-button>
           </template>
         </el-table-column>
         <template #empty>
@@ -51,6 +57,31 @@
         />
       </div>
     </div>
+
+    <el-drawer v-model="detail.visible" title="收货任务详情" size="560px">
+      <div v-loading="detail.loading">
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="任务号">{{ detail.row?.code || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="入库单号">{{ receiptMap[String(detail.row?.receiptId)] || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ statusMap[detail.row?.status] || '未知' }}</el-descriptions-item>
+          <el-descriptions-item label="作业员">{{ detail.row?.operatorName || '未分派' }}</el-descriptions-item>
+          <el-descriptions-item label="计划数量">{{ detail.row?.planNum ?? 0 }}</el-descriptions-item>
+          <el-descriptions-item label="实收数量">{{ detail.row?.receivedNum ?? 0 }}</el-descriptions-item>
+          <el-descriptions-item label="开始时间">{{ fmtTime(detail.row?.startTime) }}</el-descriptions-item>
+          <el-descriptions-item label="结束时间">{{ fmtTime(detail.row?.endTime) }}</el-descriptions-item>
+        </el-descriptions>
+        <div class="drawer-section-title">收货明细</div>
+        <el-table :data="detail.lines" border size="small" max-height="420">
+          <el-table-column prop="goodsCode" label="货品编码" width="120" show-overflow-tooltip />
+          <el-table-column prop="goodsName" label="货品名称" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="planNum" label="计划" width="75" align="right" />
+          <el-table-column prop="receivedNum" label="已收" width="75" align="right" />
+          <el-table-column prop="batchNo" label="批次" width="140" show-overflow-tooltip />
+          <template #empty><el-empty description="暂无收货明细" :image-size="60" /></template>
+        </el-table>
+      </div>
+      <template #footer><el-button @click="detail.visible = false">关闭</el-button></template>
+    </el-drawer>
 
     <el-dialog v-model="distribute.visible" title="分派收货任务" width="420px">
       <el-form label-width="80px">
@@ -103,6 +134,7 @@ import { getReceiptList, getAllReceipts } from '@/module-storage-in/api/receipt'
 defineOptions({ name: 'ListInTaskReceive' })
 
 const statusOptions = [
+  { label: '全部状态', value: '' },
   { label: '待分配', value: 0 },
   { label: '收货中', value: 1 },
   { label: '收货完成', value: 2 },
@@ -124,6 +156,16 @@ const total = ref(0)
 const page = reactive({ current: 1, size: 10 })
 const query = reactive<Record<string, any>>({ like_code: '', status: '' })
 const receiptMap = ref<Record<string, string>>({})
+const detail = reactive<{ visible: boolean; loading: boolean; row: any | null; lines: any[] }>({
+  visible: false,
+  loading: false,
+  row: null,
+  lines: []
+})
+
+function fmtTime(value?: string) {
+  return value ? value.replace('T', ' ').slice(0, 19) : '—'
+}
 
 const distribute = reactive({ visible: false, saving: false, operatorName: '', taskId: 0 })
 const receive = reactive<{ visible: boolean; saving: boolean; taskId: number; lines: any[] }>({
@@ -158,6 +200,20 @@ function handleReset() {
   query.like_code = ''
   query.status = ''
   handleSearch()
+}
+
+function openDetail(row: any) {
+  detail.row = row
+  detail.lines = []
+  detail.visible = true
+  detail.loading = true
+  getReceiptList(row.receiptId)
+    .then((res: any) => {
+      detail.lines = res.data || []
+    })
+    .finally(() => {
+      detail.loading = false
+    })
 }
 
 function openDistribute(row: any) {
@@ -252,6 +308,13 @@ loadData()
 
 .w-full {
   width: 100%;
+}
+
+.drawer-section-title {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--wms-text-secondary);
 }
 </style>
 

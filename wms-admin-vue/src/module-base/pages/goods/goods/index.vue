@@ -1,6 +1,8 @@
 <template>
   <SimpleCrud
+    v-if="ready"
     title="货品"
+    add-text="新增货品"
     :page-api="getGoodsList"
     :add-api="addGoods"
     :update-api="updateGoods"
@@ -20,8 +22,10 @@ import { addGoods, deleteGoods, getGoodsList, getGoodsTypeList, updateGoods } fr
 defineOptions({ name: 'Goods' })
 
 const types = ref<any[]>([])
+const ready = ref(false)
 
 const typeOptions = computed(() => types.value.map(item => ({ label: item.name, value: item.id })))
+const filterTypeOptions = computed(() => [{ label: '全部类型', value: '' }, ...typeOptions.value])
 
 const typeMap = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {}
@@ -48,19 +52,19 @@ const storageTypeMap: Record<string, string> = {
 const filters = computed(() => [
   { prop: 'like_code', label: '货品编码', type: 'input' as const },
   { prop: 'like_name', label: '货品名称', type: 'input' as const },
-  { prop: 'typeId', label: '货品类型', type: 'select' as const, options: typeOptions.value }
+  { prop: 'typeId', label: '货品类型', type: 'select' as const, options: filterTypeOptions.value }
 ])
 
 const columns = computed(() => [
   { prop: 'code', label: '编码', width: 130 },
-  { prop: 'barcode', label: '条码', width: 140 },
-  { prop: 'name', label: '货品名称', minWidth: 150 },
-  { prop: 'typeId', label: '类型', width: 120, type: 'tag' as const, map: typeMap.value },
-  { prop: 'spec', label: '规格', minWidth: 110 },
-  { prop: 'unit', label: '单位', width: 80 },
-  { prop: 'shelfLifeDays', label: '保质期(天)', width: 100, align: 'right' as const },
-  { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
-  { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
+  { prop: 'barcode', label: '条码', width: 125 },
+  { prop: 'name', label: '货品名称', minWidth: 140 },
+  { prop: 'typeId', label: '类型', width: 110, type: 'tag' as const, map: typeMap.value, fallback: '未分类' },
+  { prop: 'spec', label: '规格', minWidth: 100 },
+  { prop: 'unit', label: '单位', width: 65 },
+  { prop: 'shelfLifeDays', label: '保质期(天)', width: 85, align: 'right' as const },
+  { prop: 'status', label: '状态', width: 75, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' }, fallback: '未知' },
+  { prop: 'createTime', label: '创建时间', width: 155, type: 'time' as const }
 ])
 
 const fields = computed(() => [
@@ -79,7 +83,11 @@ const fields = computed(() => [
 ])
 
 onMounted(async () => {
-  const res: any = await getGoodsTypeList({ name: '' })
-  types.value = res.data || []
+  try {
+    const res: any = await getGoodsTypeList({ name: '' })
+    types.value = Array.isArray(res.data) ? res.data : []
+  } finally {
+    ready.value = true
+  }
 })
 </script>

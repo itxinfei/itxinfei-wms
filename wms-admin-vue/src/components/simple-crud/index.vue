@@ -30,7 +30,7 @@
         <el-button @click="handleReset">重置</el-button>
         <div class="wms-toolbar-right">
           <slot name="toolbar" />
-          <el-button v-if="addApi" type="primary" @click="openCreate">新增</el-button>
+          <el-button v-if="addApi" type="primary" @click="openCreate">{{ addText }}</el-button>
         </div>
       </div>
     </div>
@@ -49,7 +49,7 @@
         >
           <template #default="{ row }">
             <el-tag v-if="column.type === 'tag'" size="small" effect="plain">
-              {{ column.map ? column.map[row[column.prop]] ?? row[column.prop] : row[column.prop] }}
+              {{ tagText(column, row[column.prop]) }}
             </el-tag>
             <span v-else-if="column.type === 'time'">{{ formatTime(row[column.prop]) }}</span>
             <el-tag
@@ -66,7 +66,7 @@
               :loading="row.__loading"
               @change="val => toggleStatus(row, Boolean(val))"
             />
-            <span v-else>{{ row[column.prop] }}</span>
+            <span v-else>{{ plainText(row[column.prop]) }}</span>
           </template>
         </el-table-column>
         <el-table-column
@@ -175,6 +175,7 @@ export interface CrudColumn {
   align?: 'left' | 'center' | 'right'
   type?: 'text' | 'tag' | 'time' | 'status'
   map?: Record<string, string>
+  fallback?: string
   statusMap?: Record<string, CrudStatusOption>
 }
 
@@ -215,13 +216,15 @@ const props = withDefaults(
     fields: CrudField[]
     filters?: CrudFilter[]
     dialogWidth?: string
+    addText?: string
   }>(),
   {
     filters: () => [
       { prop: 'like_code', label: '编码', type: 'input' as const },
       { prop: 'like_name', label: '名称', type: 'input' as const }
     ],
-    dialogWidth: '560px'
+    dialogWidth: '560px',
+    addText: '新增'
   }
 )
 
@@ -259,6 +262,17 @@ const rules = computed<FormRules>(() => {
   })
   return result
 })
+
+function tagText(column: CrudColumn, value: any) {
+  if (value === null || value === undefined || value === '') {
+    return column.fallback ?? '—'
+  }
+  return column.map?.[String(value)] ?? column.fallback ?? '—'
+}
+
+function plainText(value: any) {
+  return value === null || value === undefined || value === '' ? '—' : value
+}
 
 function formatTime(value?: string) {
   return value ? value.slice(0, 19).replace('T', ' ') : ''
