@@ -7,6 +7,7 @@ import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.entity.AreaEntity;
 import com.itxinfei.wms.entity.GroundingEntity;
+import com.itxinfei.wms.entity.GoodsEntity;
 import com.itxinfei.wms.entity.LocationEntity;
 import com.itxinfei.wms.entity.OwnerEntity;
 import com.itxinfei.wms.entity.OwnerLocationEntity;
@@ -16,6 +17,7 @@ import com.itxinfei.wms.entity.StockRecordEntity;
 import com.itxinfei.wms.entity.WarehouseEntity;
 import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.GroundingService;
+import com.itxinfei.wms.service.GoodsService;
 import com.itxinfei.wms.service.InboundTaskMirrorService;
 import com.itxinfei.wms.service.LocationService;
 import com.itxinfei.wms.service.OwnerService;
@@ -55,6 +57,7 @@ public class GroundingController extends BaseController {
     private final OwnerLocationService ownerLocationService;
     private final AreaService areaService;
     private final InboundTaskMirrorService mirrorService;
+    private final GoodsService goodsService;
 
     public GroundingController(GroundingService groundingService,
                               ReceiptService receiptService,
@@ -65,7 +68,8 @@ public class GroundingController extends BaseController {
                               OwnerService ownerService,
                               OwnerLocationService ownerLocationService,
                               AreaService areaService,
-                              InboundTaskMirrorService mirrorService) {
+                              InboundTaskMirrorService mirrorService,
+                              GoodsService goodsService) {
         this.groundingService = groundingService;
         this.receiptService = receiptService;
         this.locationService = locationService;
@@ -76,6 +80,7 @@ public class GroundingController extends BaseController {
         this.ownerLocationService = ownerLocationService;
         this.areaService = areaService;
         this.mirrorService = mirrorService;
+        this.goodsService = goodsService;
     }
 
     @Operation(summary = "分页查询上架任务")
@@ -144,6 +149,13 @@ public class GroundingController extends BaseController {
             throw new BizException("入库单不存在");
         }
         int qty = num == null || num <= 0 ? 0 : num;
+        GoodsEntity goods = goodsService.getById(goodsId);
+        if (goods == null) {
+            throw new BizException("货品不存在");
+        }
+        if (isColdGoods(goods) && !isColdWarehouse(receipt.getWarehouseId())) {
+            return success(List.of());
+        }
         List<LocationEntity> locations = locationService.lambdaQuery()
                 .eq(LocationEntity::getWarehouseId, receipt.getWarehouseId())
                 .in(LocationEntity::getStatus, 1, 2)
@@ -173,9 +185,10 @@ public class GroundingController extends BaseController {
             }
             java.math.BigDecimal occupied = java.math.BigDecimal.ZERO;
             java.math.BigDecimal sameGoods = java.math.BigDecimal.ZERO;
-            for (StockEntity stock : stockService.lambdaQuery()
+            List<StockEntity> stocks = stockService.lambdaQuery()
                     .eq(StockEntity::getLocationId, location.getId())
-                    .eq(StockEntity::getStatus, 1).list()) {
+                    .eq(StockEntity::getStatus, 1).list();
+            for (StockEntity stock : stocks) {
                 java.math.BigDecimal total = stock.getTotal() == null
                         ? java.math.BigDecimal.ZERO : stock.getTotal();
                 occupied = occupied.add(total);
@@ -187,6 +200,9 @@ public class GroundingController extends BaseController {
                     ? Integer.MAX_VALUE
                     : location.getMaxNum() - occupied.intValue();
             if (qty > 0 && freeCapacity < qty) {
+                continue;
+            }
+            if (!withinCapacity(location, goods, qty, stocks)) {
                 continue;
             }
             Map<String, Object> item = new LinkedHashMap<>();
@@ -234,6 +250,14 @@ public class GroundingController extends BaseController {
         if (location.getStatus() != null && location.getStatus() == 3) {
             throw new BizException("库位已锁定，不能上架");
         }
+        GoodsEntity goods = task.getGoodsId() == null ? null : goodsService.getById(task.getGoodsId());
+        if (goods == null) {
+            throw new BizException("上架任务缺少货品信息");
+        }
+        WarehouseEntity targetWarehouse = warehouseService.getById(location.getWarehouseId());
+        if (isColdGoods(goods) && (targetWarehouse == null || !"LC".equals(targetWarehouse.getType()))) {
+            throw new BizException("冷链货品只能上架到冷藏仓（LC）库位");
+        }
         ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
         if (receipt != null && receipt.getOwnerId() != null) {
             long authorized = ownerLocationService.lambdaQuery()
@@ -245,15 +269,12 @@ public class GroundingController extends BaseController {
                 throw new BizException(2010, "该货主未授权此库位，不能上架");
             }
         }
-        if (location.getMaxNum() != null && location.getMaxNum() > 0 && task.getPlanNum() != null) {
-            java.math.BigDecimal occupied = java.math.BigDecimal.ZERO;
-            for (StockEntity stock : stockService.lambdaQuery()
+        if (task.getPlanNum() != null && task.getPlanNum() > 0) {
+            List<StockEntity> stocks = stockService.lambdaQuery()
                     .eq(StockEntity::getLocationId, locationId)
-                    .eq(StockEntity::getStatus, 1).list()) {
-                occupied = occupied.add(stock.getTotal() == null ? java.math.BigDecimal.ZERO : stock.getTotal());
-            }
-            if (occupied.add(java.math.BigDecimal.valueOf(task.getPlanNum())).compareTo(java.math.BigDecimal.valueOf(location.getMaxNum())) > 0) {
-                throw new BizException("库位容量不足，最大件数 " + location.getMaxNum() + "，当前已占 " + occupied.stripTrailingZeros().toPlainString());
+                    .eq(StockEntity::getStatus, 1).list();
+            if (!withinCapacity(location, goods, task.getPlanNum(), stocks)) {
+                throw new BizException("库位容量不足（件数/容积/承重任一超限），不能上架");
             }
         }
         GroundingEntity update = new GroundingEntity();
@@ -461,5 +482,55 @@ public class GroundingController extends BaseController {
         record.setResultFree(before.add(qty));
         record.setStatus(1);
         stockRecordService.save(record);
+    }
+
+    private boolean isColdGoods(GoodsEntity goods) {
+        String type = goods.getStorageType();
+        return "COLD".equalsIgnoreCase(type) || "CHILLED".equalsIgnoreCase(type)
+                || "FROZEN".equalsIgnoreCase(type);
+    }
+
+    private boolean isColdWarehouse(Long warehouseId) {
+        WarehouseEntity warehouse = warehouseId == null ? null : warehouseService.getById(warehouseId);
+        return warehouse != null && "LC".equals(warehouse.getType());
+    }
+
+    /**
+     * 件数、容积、承重三项都校验；任一上限为空或 <=0 视为不限。
+     */
+    private boolean withinCapacity(LocationEntity location, GoodsEntity goods, int qty,
+                                   List<StockEntity> stocks) {
+        java.math.BigDecimal occupiedNum = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal occupiedVolume = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal occupiedWeight = java.math.BigDecimal.ZERO;
+        for (StockEntity stock : stocks) {
+            java.math.BigDecimal total = stock.getTotal() == null
+                    ? java.math.BigDecimal.ZERO : stock.getTotal();
+            occupiedNum = occupiedNum.add(total);
+            GoodsEntity stockGoods = stock.getGoodsId() == null ? null : goodsService.getById(stock.getGoodsId());
+            if (stockGoods != null) {
+                if (stockGoods.getVolume() != null) {
+                    occupiedVolume = occupiedVolume.add(stockGoods.getVolume().multiply(total));
+                }
+                if (stockGoods.getWeight() != null) {
+                    occupiedWeight = occupiedWeight.add(stockGoods.getWeight().multiply(total));
+                }
+            }
+        }
+        java.math.BigDecimal add = java.math.BigDecimal.valueOf(qty);
+        if (location.getMaxNum() != null && location.getMaxNum() > 0
+                && occupiedNum.add(add).compareTo(java.math.BigDecimal.valueOf(location.getMaxNum())) > 0) {
+            return false;
+        }
+        if (goods.getVolume() != null && location.getMaxVolume() != null
+                && location.getMaxVolume().signum() > 0
+                && occupiedVolume.add(goods.getVolume().multiply(add))
+                        .compareTo(location.getMaxVolume()) > 0) {
+            return false;
+        }
+        return goods.getWeight() == null || location.getMaxWeight() == null
+                || location.getMaxWeight().signum() <= 0
+                || occupiedWeight.add(goods.getWeight().multiply(add))
+                        .compareTo(location.getMaxWeight()) <= 0;
     }
 }

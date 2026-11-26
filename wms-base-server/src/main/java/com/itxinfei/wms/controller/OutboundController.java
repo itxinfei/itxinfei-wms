@@ -14,6 +14,7 @@ import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -47,6 +48,10 @@ public class OutboundController extends BaseController {
     private final CodeFactory codeFactory;
     private final LocationLockService locationLockService;
     private final OutboundTaskMirrorService mirrorService;
+    private final ShortageService shortageService;
+
+    @Value("${outbound.allow-short:false}")
+    private boolean allowShort;
 
     public OutboundController(OutboundService outboundService, OutboundListService outboundListService,
                               PickingService pickingService, HandoverService handoverService,
@@ -54,7 +59,7 @@ public class OutboundController extends BaseController {
                               StockMapper stockMapper, WarehouseService warehouseService,
                               OwnerService ownerService, CarrierService carrierService, GoodsService goodsService,
                               CodeFactory codeFactory, LocationLockService locationLockService,
-                              OutboundTaskMirrorService mirrorService) {
+                              OutboundTaskMirrorService mirrorService, ShortageService shortageService) {
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.pickingService = pickingService;
@@ -69,6 +74,7 @@ public class OutboundController extends BaseController {
         this.codeFactory = codeFactory;
         this.locationLockService = locationLockService;
         this.mirrorService = mirrorService;
+        this.shortageService = shortageService;
     }
 
     @Operation(summary = "分页查询出库单")
@@ -259,7 +265,19 @@ public class OutboundController extends BaseController {
                     .orderByAsc(StockEntity::getCreateTime)
                     .list();
             if (stocks.isEmpty()) {
-                throw new BizException(5002, "库存不足：" + item.getGoodsName() + " 需要 " + need.stripTrailingZeros().toPlainString());
+                if (!allowShort) {
+                    throw new BizException(5002, "库存不足：" + item.getGoodsName() + " 需要 " + need.stripTrailingZeros().toPlainString());
+                }
+                OutboundListEntity empty = new OutboundListEntity();
+                empty.setId(item.getId());
+                empty.setOutboundNum(BigDecimal.ZERO);
+                empty.setPickingNum(BigDecimal.ZERO);
+                empty.setDifferenceNum(BigDecimal.ZERO);
+                empty.setStatus(1);
+                empty.setRemark("库存不足，未分配；缺口 " + need.stripTrailingZeros().toPlainString());
+                outboundListService.updateById(empty);
+                saveShortage(outbound, item, need, need);
+                continue;
             }
             BigDecimal remaining = need;
             boolean firstChunk = true;
@@ -311,8 +329,11 @@ public class OutboundController extends BaseController {
                 total = total.add(take);
             }
             if (remaining.compareTo(BigDecimal.ZERO) > 0) {
-                throw new BizException(5002, "库存不足：" + item.getGoodsName()
-                        + " 缺口 " + remaining.stripTrailingZeros().toPlainString());
+                if (!allowShort) {
+                    throw new BizException(5002, "库存不足：" + item.getGoodsName()
+                            + " 缺口 " + remaining.stripTrailingZeros().toPlainString());
+                }
+                saveShortage(outbound, item, need, remaining);
             }
         }
         if (total.compareTo(BigDecimal.ZERO) <= 0) {
@@ -339,6 +360,27 @@ public class OutboundController extends BaseController {
         update.setWaveStatus(1);
         outboundService.updateById(update);
         return task.getCode();
+    }
+
+    private void saveShortage(OutboundEntity outbound, OutboundListEntity item,
+                              BigDecimal plan, BigDecimal shortage) {
+        if (shortage.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        ShortageEntity record = new ShortageEntity();
+        record.setMasterId(outbound.getId());
+        record.setOutboundCode(outbound.getCode());
+        record.setWarehouseId(outbound.getWarehouseId());
+        record.setOwnerId(outbound.getOwnerId());
+        record.setGoodsId(item.getGoodsId());
+        record.setGoodsCode(item.getGoodsCode());
+        record.setGoodsName(item.getGoodsName());
+        record.setPlanNum(plan);
+        record.setPickedNum(plan.subtract(shortage));
+        record.setShortageNum(shortage);
+        record.setStatus(0);
+        record.setRemark("库存分配不足，按 outbound.allow-short 部分分配");
+        shortageService.save(record);
     }
 
     private List<Long> parseIds(Object body) {

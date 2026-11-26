@@ -28,7 +28,7 @@ export const deleteWarehouseIn = (params: any) =>
 export const cancleWarehouseIn = (params: any) =>
   request({
     url: '/receipt/cancel',
-    method: 'put',
+    method: 'post',
     data: { ...params }
   })
 

@@ -28,7 +28,7 @@ export const deleteTaskAdd = (params: any) =>
 export const completeTaskAdd = (params: any) =>
   request({
     url: '/grounding/complete',
-    method: 'put',
+    method: 'post',
     data: params
   })
 
@@ -36,14 +36,14 @@ export const completeTaskAdd = (params: any) =>
 export const distributeTaskAdd = (params: any) =>
   request({
     url: '/grounding/distribute',
-    method: 'put',
+    method: 'post',
     data: { ...params }
   })
 
 // 查询全部上架任务
 export const findAllTaskAdd = (params: any) =>
   request({
-    url: '//grounding/list',
+    url: '/grounding/list',
     method: 'get',
     params
   })

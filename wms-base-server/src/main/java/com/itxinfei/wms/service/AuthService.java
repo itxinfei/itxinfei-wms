@@ -15,6 +15,7 @@ import com.itxinfei.wms.entity.SysTenantEntity;
 import com.itxinfei.wms.entity.SysUserEntity;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -47,6 +48,9 @@ public class AuthService {
     private final StringRedisTemplate redisTemplate;
     private final AuditLogService auditLogService;
 
+    @Value("${security.captcha-enabled:false}")
+    private boolean captchaEnabled;
+
     public AuthService(SysTenantMapper tenantMapper,
                        SysUserMapper userMapper,
                        SysRolePermissionMapper rolePermissionMapper,
@@ -64,6 +68,9 @@ public class AuthService {
     }
 
     public Map<String, Object> login(LoginDTO dto) {
+        if (captchaEnabled) {
+            validateCaptcha(dto);
+        }
         String tenantCode = dto.getTenantCode() == null || dto.getTenantCode().isBlank()
                 ? DEFAULT_TENANT_CODE : dto.getTenantCode().trim();
 
@@ -146,6 +153,19 @@ public class AuthService {
             throw e;
         } finally {
             TenantContext.clear();
+        }
+    }
+
+    private void validateCaptcha(LoginDTO dto) {
+        if (dto.getCaptchaKey() == null || dto.getCaptchaKey().isBlank()
+                || dto.getCaptchaCode() == null || dto.getCaptchaCode().isBlank()) {
+            throw new BizException("请输入验证码");
+        }
+        String key = "captcha:" + dto.getCaptchaKey().trim();
+        String expected = redisTemplate.opsForValue().get(key);
+        redisTemplate.delete(key);
+        if (expected == null || !expected.equalsIgnoreCase(dto.getCaptchaCode().trim())) {
+            throw new BizException("验证码错误或已过期");
         }
     }
 

@@ -84,5 +84,5 @@ export const createDoubleCheckTask = (params: any) =>
 export const findOneCheckTask = (id: number) =>
   request({
     url: `/checkTask/${id}`,
-    method: 'post'
+    method: 'get'
   })

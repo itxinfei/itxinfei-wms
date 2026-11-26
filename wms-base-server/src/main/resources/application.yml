@@ -65,6 +65,10 @@ security:
   dev-username: admin
   dev-password: "123456"
 
+outbound:
+  # 分配库存不足时是否允许部分拣货：false 直接返回 5002，true 按可用量生成任务并记缺货
+  allow-short: false
+
 management:
   info:
     env:

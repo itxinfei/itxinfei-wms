@@ -28,7 +28,7 @@ export const deleteTaskReceive = (params: any) =>
 export const completeTaskReceive = (params: any) =>
   request({
     url: '/receiving/complete',
-    method: 'put',
+    method: 'post',
     data: params
   })
 
@@ -36,7 +36,7 @@ export const completeTaskReceive = (params: any) =>
 export const distributeTaskReceive = (params: any) =>
   request({
     url: '/receiving/distribute',
-    method: 'put',
+    method: 'post',
     data: { ...params }
   })
 

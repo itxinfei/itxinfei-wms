@@ -138,6 +138,15 @@ public class ReceiptListController extends BaseController {
                 .list());
     }
 
+    @Operation(summary = "按主单删除明细")
+    @DeleteMapping("/masterId")
+    public R<Void> deleteByMasterId(@RequestParam Long masterId) {
+        receiptListService.lambdaUpdate()
+                .eq(ReceiptListEntity::getMasterId, masterId)
+                .remove();
+        return success();
+    }
+
     @Operation(summary = "按货品查询已入库明细")
     @GetMapping("/goodsIds")
     public R<List<ReceiptListEntity>> goodsIds(@RequestParam List<Long> goodsIds) {
