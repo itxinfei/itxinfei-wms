@@ -3,17 +3,21 @@ package com.itxinfei.wms.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.entity.OwnerEntity;
+import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.service.OwnerService;
+import com.itxinfei.wms.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -27,9 +31,11 @@ import java.util.Map;
 public class OwnerController extends BaseController {
 
     private final OwnerService ownerService;
+    private final StockService stockService;
 
-    public OwnerController(OwnerService ownerService) {
+    public OwnerController(OwnerService ownerService, StockService stockService) {
         this.ownerService = ownerService;
+        this.stockService = stockService;
     }
 
     @Operation(summary = "分页查询货主")
@@ -80,6 +86,13 @@ public class OwnerController extends BaseController {
     @Operation(summary = "删除货主")
     @DeleteMapping
     public R<Void> delete(@RequestParam Long id) {
+        long stockCount = stockService.lambdaQuery()
+                .eq(StockEntity::getOwnerId, id)
+                .gt(StockEntity::getTotal, BigDecimal.ZERO)
+                .count();
+        if (stockCount > 0) {
+            throw new BizException("货主仍有库存，不能删除");
+        }
         ownerService.removeById(id);
         return success();
     }

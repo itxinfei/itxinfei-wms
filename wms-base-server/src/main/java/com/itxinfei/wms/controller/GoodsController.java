@@ -8,14 +8,17 @@ import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.entity.GoodsEntity;
+import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.service.GoodsBarcodeService;
 import com.itxinfei.wms.service.GoodsService;
+import com.itxinfei.wms.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -30,10 +33,13 @@ public class GoodsController extends BaseController {
 
     private final GoodsService goodsService;
     private final GoodsBarcodeService goodsBarcodeService;
+    private final StockService stockService;
 
-    public GoodsController(GoodsService goodsService, GoodsBarcodeService goodsBarcodeService) {
+    public GoodsController(GoodsService goodsService, GoodsBarcodeService goodsBarcodeService,
+                           StockService stockService) {
         this.goodsService = goodsService;
         this.goodsBarcodeService = goodsBarcodeService;
+        this.stockService = stockService;
     }
 
     @Operation(summary = "分页查询货品")
@@ -128,6 +134,13 @@ public class GoodsController extends BaseController {
     @Operation(summary = "删除货品")
     @DeleteMapping
     public R<Void> delete(@RequestParam Long id) {
+        long stockCount = stockService.lambdaQuery()
+                .eq(StockEntity::getGoodsId, id)
+                .gt(StockEntity::getTotal, BigDecimal.ZERO)
+                .count();
+        if (stockCount > 0) {
+            throw new BizException("货品仍有库存，不能删除");
+        }
         goodsService.removeById(id);
         goodsBarcodeService.deleteByGoods(id);
         return success();
