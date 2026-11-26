@@ -14,20 +14,20 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column type="index" label="#" width="40" />
-        <el-table-column prop="code" label="任务号" width="160" show-overflow-tooltip />
-        <el-table-column prop="outboundCode" label="出库单号" width="160" show-overflow-tooltip />
-        <el-table-column prop="warehouseName" label="仓库" min-width="105" show-overflow-tooltip />
-        <el-table-column prop="ownerName" label="货主" min-width="105" show-overflow-tooltip />
-        <el-table-column prop="pickingNum" label="应拣数量" width="75" align="right" />
-        <el-table-column prop="realNum" label="实拣数量" width="75" align="right" />
-        <el-table-column prop="personName" label="拣货员" width="80">
+        <el-table-column type="index" label="#" width="33" />
+        <el-table-column prop="code" label="任务号" width="145" show-overflow-tooltip />
+        <el-table-column prop="outboundCode" label="出库单号" width="145" show-overflow-tooltip />
+        <el-table-column prop="warehouseName" label="仓库" min-width="135" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="135" show-overflow-tooltip />
+        <el-table-column prop="pickingNum" label="应拣数量" width="76" align="right" />
+        <el-table-column prop="realNum" label="实拣数量" width="76" align="right" />
+        <el-table-column prop="personName" label="拣货员" width="70">
           <template #default="{ row }">{{ row.personName || (row.status === 2 ? '—' : '未分派') }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="80" align="center">
+        <el-table-column prop="status" label="状态" width="78" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success','info'][row.status]">{{ ['待分配','进行中','已完成','已取消'][row.status] }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="150">
+        <el-table-column label="操作" width="130">
           <template #default="{ row }">
             <el-button link type="primary" @click="showDetail(row)">明细</el-button>
             <el-button v-if="row.status === 0 || row.status === 1" link type="primary" @click="distribute(row)">分派</el-button>

@@ -14,7 +14,7 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
         <el-table-column type="index" label="#" width="40" />
-        <el-table-column label="损益单号 / 盘点任务" width="190">
+        <el-table-column label="损益单号 / 盘点任务" width="178">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
@@ -22,7 +22,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="仓库 / 库区库位" width="245">
+        <el-table-column label="仓库 / 库区库位" width="230">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
@@ -30,18 +30,18 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="货品" min-width="90" show-overflow-tooltip />
-        <el-table-column label="损益类型" width="90" align="center">
+        <el-table-column prop="goodsName" label="货品" min-width="138" show-overflow-tooltip />
+        <el-table-column label="损益类型" width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="Number(row.idNum || 0) >= 0 ? 'success' : 'danger'">{{ lossType(row) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="idNum" label="损益数量" width="80" align="right" />
-        <el-table-column prop="idMoney" label="损益金额" width="90" align="right" />
+        <el-table-column prop="idMoney" label="损益金额" width="82" align="right" />
         <el-table-column prop="status" label="状态" width="85" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['warning','success','info'][row.status - 1]">{{ ['待审核','已审核','已取消'][row.status - 1] }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="120">
+        <el-table-column label="操作" width="110">
           <template #default="{ row }">
             <el-button v-if="row.status === 1" link type="success" @click="audit(row)">审核通过</el-button>
             <el-button v-if="row.status === 1" link type="warning" @click="cancel(row)">取消</el-button>

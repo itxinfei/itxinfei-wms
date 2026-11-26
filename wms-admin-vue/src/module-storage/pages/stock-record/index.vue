@@ -28,7 +28,7 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column prop="createTime" label="时间" min-width="104">
+        <el-table-column prop="createTime" label="时间" min-width="100">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main">{{ fmt(row.createTime).slice(0, 10) }}</span>
@@ -36,7 +36,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="type" label="业务动作" min-width="88" align="center">
+        <el-table-column prop="type" label="业务动作" min-width="94" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="row.type === 'INBOUND' ? 'success' : row.type === 'OUTBOUND' ? 'warning' : 'info'">
               {{ typeMap[row.type] || '其他' }}
@@ -46,7 +46,7 @@
         <el-table-column prop="way" label="模块" min-width="72" align="center">
           <template #default="{ row }">{{ wayMap[row.way] || '其他' }}</template>
         </el-table-column>
-        <el-table-column prop="code" label="来源单号" min-width="132" show-overflow-tooltip />
+        <el-table-column prop="code" label="来源单号" min-width="150" show-overflow-tooltip />
         <el-table-column prop="locationName" label="库位" min-width="118" show-overflow-tooltip />
         <el-table-column label="货品 / 批次" min-width="162">
           <template #default="{ row }">
@@ -56,14 +56,14 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="original" label="变动前" min-width="64" align="right" />
-        <el-table-column prop="alteration" label="变动" min-width="64" align="right">
+        <el-table-column prop="original" label="变动前" min-width="60" align="right" />
+        <el-table-column prop="alteration" label="变动" min-width="60" align="right">
           <template #default="{ row }">
             <span :class="Number(row.alteration) < 0 ? 'minus' : 'plus'">{{ row.alteration }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="result" label="变动后" min-width="64" align="right" />
-        <el-table-column prop="resultFree" label="可用" min-width="64" align="right" />
+        <el-table-column prop="result" label="变动后" min-width="60" align="right" />
+        <el-table-column prop="resultFree" label="可用" min-width="60" align="right" />
         <el-table-column prop="createName" label="操作人" min-width="68" show-overflow-tooltip />
         <template #empty>
           <el-empty description="当前条件下没有库存流水" :image-size="80" />

@@ -17,18 +17,18 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column type="index" label="序号" width="60" />
-        <el-table-column prop="code" label="出库单号" width="150" show-overflow-tooltip />
-        <el-table-column prop="ownerName" label="货主" min-width="115" show-overflow-tooltip />
-        <el-table-column prop="warehouseName" label="仓库" min-width="105" show-overflow-tooltip />
-        <el-table-column label="承运商" width="95" show-overflow-tooltip>
+        <el-table-column type="index" label="序号" width="52" />
+        <el-table-column prop="code" label="出库单号" width="140" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="135" show-overflow-tooltip />
+        <el-table-column prop="warehouseName" label="仓库" min-width="135" show-overflow-tooltip />
+        <el-table-column label="承运商" width="80" show-overflow-tooltip>
           <template #default="{ row }">{{ row.carrierName || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="goodsNum" label="件数" width="65" align="right" />
-        <el-table-column label="计划出库" width="145">
+        <el-table-column prop="goodsNum" label="件数" width="60" align="right" />
+        <el-table-column label="计划出库" width="140">
           <template #default="{ row }">{{ formatTime(row.planOutTime) || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="95" align="center">
+        <el-table-column prop="status" label="状态" width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>

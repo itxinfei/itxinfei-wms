@@ -139,12 +139,19 @@
             :maxlength="field.maxlength"
             show-word-limit
           />
-          <el-select v-else-if="field.type === 'select'" v-model="form[field.prop]" :placeholder="field.placeholder || '请选择'" class="w-full">
+          <el-select
+            v-else-if="field.type === 'select'"
+            v-model="form[field.prop]"
+            :placeholder="field.placeholder || '请选择'"
+            :disabled="isFieldDisabled(field)"
+            class="w-full"
+          >
             <el-option
               v-for="option in field.options || []"
               :key="String(option.value)"
               :label="option.label"
               :value="option.value"
+              :disabled="option.disabled"
             />
           </el-select>
           <el-switch
@@ -193,6 +200,7 @@ export interface CrudColumn {
 export interface CrudOption {
   label: string
   value: any
+  disabled?: boolean
 }
 
 export interface CrudFilter {
@@ -213,6 +221,7 @@ export interface CrudField {
   precision?: number
   required?: boolean
   defaultValue?: any
+  disabled?: boolean | ((form: Record<string, any>) => boolean)
 }
 
 const props = withDefaults(
@@ -278,6 +287,10 @@ const rules = computed<FormRules>(() => {
   })
   return result
 })
+
+function isFieldDisabled(field: CrudField) {
+  return typeof field.disabled === 'function' ? field.disabled(form) : Boolean(field.disabled)
+}
 
 function tagText(column: CrudColumn, value: any) {
   if (value === null || value === undefined || value === '') {

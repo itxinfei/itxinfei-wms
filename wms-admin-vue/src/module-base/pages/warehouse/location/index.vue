@@ -153,11 +153,12 @@ const fields = computed(() => [
     label: '状态',
     type: 'select' as const,
     defaultValue: 1,
+    disabled: (form: Record<string, any>) => Number(form.status) >= 2,
     options: [
       { label: '停用', value: 0 },
       { label: '启用', value: 1 },
-      { label: '占用', value: 2 },
-      { label: '盘点锁定', value: 3 }
+      { label: '占用', value: 2, disabled: true },
+      { label: '盘点锁定', value: 3, disabled: true }
     ]
   }
 ])

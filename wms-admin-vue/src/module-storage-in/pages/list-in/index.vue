@@ -25,14 +25,14 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="入库单号" width="150" show-overflow-tooltip />
-        <el-table-column label="仓库" min-width="105" show-overflow-tooltip>
+        <el-table-column prop="code" label="入库单号" width="140" show-overflow-tooltip />
+        <el-table-column label="仓库" min-width="135" show-overflow-tooltip>
           <template #default="{ row }">{{ warehouseMap[row.warehouseId] || '—' }}</template>
         </el-table-column>
-        <el-table-column label="货主" min-width="105" show-overflow-tooltip>
+        <el-table-column label="货主" min-width="135" show-overflow-tooltip>
           <template #default="{ row }">{{ ownerMap[row.ownerId] || '—' }}</template>
         </el-table-column>
-        <el-table-column label="类型" width="75">
+        <el-table-column label="类型" width="68">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ typeMap[row.type] || row.type || '—' }}</el-tag>
           </template>
@@ -42,12 +42,12 @@
             <el-tag size="small" :type="statusTagType(row.status)">{{ statusMap[row.status] || row.status }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="planNum" label="计划数量" width="75" align="right" />
-        <el-table-column prop="receivedNum" label="实收数量" width="75" align="right" />
-        <el-table-column label="计划到货" width="140">
+        <el-table-column prop="planNum" label="计划数量" width="76" align="right" />
+        <el-table-column prop="receivedNum" label="实收数量" width="76" align="right" />
+        <el-table-column label="计划到货" width="126">
           <template #default="{ row }">{{ fmtTime(row.planArriveTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="200">
+        <el-table-column label="操作" width="175">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">明细</el-button>
             <el-button v-if="row.status === 1" link type="primary" @click="openEdit(row)">编辑</el-button>
