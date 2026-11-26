@@ -18,7 +18,6 @@
           start-placeholder="开始日期"
           end-placeholder="结束日期"
           value-format="YYYY-MM-DD"
-          class="filter-date"
         />
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
@@ -29,30 +28,43 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column prop="createTime" label="时间" min-width="145"><template #default="{ row }">{{ fmt(row.createTime) }}</template></el-table-column>
-        <el-table-column prop="type" label="业务动作" min-width="95" align="center">
+        <el-table-column prop="createTime" label="时间" min-width="108">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main">{{ fmt(row.createTime).slice(0, 10) }}</span>
+              <span class="wms-cell-sub">{{ fmt(row.createTime).slice(11, 19) }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="type" label="业务动作" min-width="88" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="row.type === 'INBOUND' ? 'success' : row.type === 'OUTBOUND' ? 'warning' : 'info'">
               {{ typeMap[row.type] || '其他' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="way" label="触发模块" min-width="75" align="center">
+        <el-table-column prop="way" label="模块" min-width="72" align="center">
           <template #default="{ row }">{{ wayMap[row.way] || '其他' }}</template>
         </el-table-column>
-        <el-table-column prop="code" label="来源单号" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="locationName" label="库位" min-width="80" show-overflow-tooltip />
-        <el-table-column prop="goodsName" label="货品" min-width="100" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次" min-width="110" show-overflow-tooltip />
-        <el-table-column prop="original" label="变动前" min-width="65" align="right" />
-        <el-table-column prop="alteration" label="变动" min-width="65" align="right">
+        <el-table-column prop="code" label="来源单号" min-width="136" show-overflow-tooltip />
+        <el-table-column prop="locationName" label="库位" min-width="120" show-overflow-tooltip />
+        <el-table-column label="货品 / 批次" min-width="168">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.batchNo">{{ row.batchNo || '无批次' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="original" label="变动前" min-width="64" align="right" />
+        <el-table-column prop="alteration" label="变动" min-width="64" align="right">
           <template #default="{ row }">
             <span :class="Number(row.alteration) < 0 ? 'minus' : 'plus'">{{ row.alteration }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="result" label="变动后" min-width="70" align="right" />
-        <el-table-column prop="resultFree" label="可用后" min-width="75" align="right" />
-        <el-table-column prop="createName" label="操作人" min-width="75" show-overflow-tooltip />
+        <el-table-column prop="result" label="变动后" min-width="64" align="right" />
+        <el-table-column prop="resultFree" label="可用" min-width="64" align="right" />
+        <el-table-column prop="createName" label="操作人" min-width="70" show-overflow-tooltip />
         <template #empty>
           <el-empty description="当前条件下没有库存流水" :image-size="80" />
         </template>
@@ -170,10 +182,8 @@ onMounted(load)
 
 <style scoped>
 .filter-item { width: 130px; }
-.filter-date { flex: 0 0 230px; width: 230px; }
 @media (max-width: 1400px) {
   .filter-item { width: 110px; }
-  .filter-date { flex: 0 0 200px; width: 200px; }
 }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
 .plus { color: var(--wms-success-strong); font-weight: 600; }

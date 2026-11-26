@@ -13,25 +13,35 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="任务号" min-width="160" show-overflow-tooltip />
-        <el-table-column label="入库单号" min-width="155" show-overflow-tooltip>
-          <template #default="{ row }">{{ receiptMap[String(row.receiptId)] || '—' }}</template>
+        <el-table-column label="收货任务" min-width="210">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
+              <span class="wms-cell-sub" :title="receiptMap[String(row.receiptId)]">
+                {{ receiptMap[String(row.receiptId)] || '未关联入库单' }}
+              </span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="planNum" label="计划数量" min-width="80" align="right" />
-        <el-table-column prop="receivedNum" label="实收数量" min-width="80" align="right" />
-        <el-table-column label="状态" min-width="90">
+        <el-table-column prop="planNum" label="计划" min-width="80" align="right" />
+        <el-table-column prop="receivedNum" label="实收" min-width="80" align="right" />
+        <el-table-column label="状态" min-width="86">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorName" label="作业员" min-width="75" show-overflow-tooltip />
-        <el-table-column prop="startTime" label="开始时间" min-width="180">
-          <template #default="{ row }">{{ fmtTime(row.startTime) }}</template>
+        <el-table-column prop="operatorName" label="作业员" min-width="80" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.operatorName || '未分派' }}</template>
         </el-table-column>
-        <el-table-column prop="endTime" label="结束时间" min-width="150">
-          <template #default="{ row }">{{ fmtTime(row.endTime) }}</template>
+        <el-table-column label="作业时间" min-width="170">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main">{{ row.startTime ? fmtTime(row.startTime) : (row.endTime ? fmtTime(row.endTime) : '未开始') }}</span>
+              <span class="wms-cell-sub">{{ row.endTime ? (row.startTime ? `至 ${fmtTime(row.endTime)}` : '完成') : (row.startTime ? '进行中' : '') }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="135">
+        <el-table-column label="操作" min-width="150">
           <template #default="{ row }">
             <el-button v-if="row.status === 0" link type="primary" @click="openDistribute(row)">分派</el-button>
             <el-button v-if="row.status === 1" link type="primary" @click="openReceive(row)">收货</el-button>

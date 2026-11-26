@@ -38,7 +38,7 @@
   --font-14: 14px;
   --font-16: 16px;
   --font-24: 24px;
-  --table-row: 40px;
+  --table-row: 46px;
 
   /* Element Plus 接线 */
   --el-color-primary: var(--wms-primary);
@@ -164,6 +164,13 @@ a {
 .wms-toolbar .el-date-editor--daterange {
   flex: 0 0 230px;
   width: 230px;
+}
+
+@media (max-width: 1400px) {
+  .wms-toolbar .el-date-editor--daterange {
+    flex: 0 0 190px;
+    width: 190px;
+  }
 }
 
 .wms-muted {
@@ -292,6 +299,35 @@ a {
 .el-table .cell {
   line-height: 20px;
   padding: 0 var(--space-3);
+}
+
+/* 主副双行单元格：主信息扫读，编码/批次/电话等副信息降一级 */
+.wms-cell-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wms-cell-main,
+.wms-cell-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wms-cell-main {
+  color: var(--wms-text);
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.wms-cell-sub {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
 .el-table .el-table__cell.is-right .cell {

@@ -48,7 +48,13 @@
           show-overflow-tooltip
         >
           <template #default="{ row }">
-            <el-tag v-if="column.type === 'tag'" size="small" effect="plain">
+            <div v-if="column.type === 'stack'" class="wms-cell-stack">
+              <span class="wms-cell-main" :title="String(plainText(row[column.prop]))">{{ plainText(row[column.prop]) }}</span>
+              <span v-if="stackSubText(column, row)" class="wms-cell-sub" :title="stackSubText(column, row)">
+                {{ stackSubText(column, row) }}
+              </span>
+            </div>
+            <el-tag v-else-if="column.type === 'tag'" size="small" effect="plain">
               {{ tagText(column, row[column.prop]) }}
             </el-tag>
             <span v-else-if="column.type === 'time'">{{ formatTime(row[column.prop]) }}</span>
@@ -173,10 +179,13 @@ export interface CrudColumn {
   width?: number
   minWidth?: number
   align?: 'left' | 'center' | 'right'
-  type?: 'text' | 'tag' | 'time' | 'status'
+  type?: 'text' | 'tag' | 'time' | 'status' | 'stack'
   map?: Record<string, string>
   fallback?: string
   statusMap?: Record<string, CrudStatusOption>
+  /** type=stack 时显示在主信息下方的副字段 */
+  subFields?: Array<{ prop: string; label?: string }>
+  subSeparator?: string
 }
 
 export interface CrudOption {
@@ -272,6 +281,19 @@ function tagText(column: CrudColumn, value: any) {
 
 function plainText(value: any) {
   return value === null || value === undefined || value === '' ? '—' : value
+}
+
+function stackSubText(column: CrudColumn, row: any) {
+  const parts = (column.subFields || [])
+    .map(field => {
+      const value = plainText(row[field.prop])
+      if (value === '—') {
+        return ''
+      }
+      return field.label ? `${field.label} ${value}` : String(value)
+    })
+    .filter(Boolean)
+  return parts.join(column.subSeparator || ' · ')
 }
 
 function formatTime(value?: string) {

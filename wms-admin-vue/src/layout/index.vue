@@ -170,8 +170,8 @@ function resizeHandler() {
   const width = window.innerWidth
   AppModule.ToggleDevice(width < 992 ? DeviceType.Mobile : DeviceType.Desktop)
 
-  // 992–1365：侧栏自动折叠成 48px 图标栏，把宽度让给表格和操作列
-  const narrow = width >= 992 && width < 1366
+  // 992–1279：窗口放不下 208 侧栏 + 表格时折成 48px 图标栏；1280 起保留完整菜单
+  const narrow = width >= 992 && width < 1280
   if (narrow && !wasNarrow && AppModule.sidebar.opened) {
     autoClosed = true
     AppModule.SetSideBar(false, true, false)

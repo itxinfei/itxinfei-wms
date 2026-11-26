@@ -56,15 +56,22 @@ const filters = computed(() => [
 ])
 
 const columns = computed(() => [
-  { prop: 'code', label: '编码', minWidth: 130 },
-  { prop: 'barcode', label: '条码', minWidth: 125 },
-  { prop: 'name', label: '货品名称', minWidth: 130 },
+  {
+    prop: 'name',
+    label: '货品',
+    minWidth: 210,
+    type: 'stack' as const,
+    subFields: [
+      { prop: 'code', label: '编码' },
+      { prop: 'barcode', label: '条码' }
+    ]
+  },
   { prop: 'typeId', label: '类型', minWidth: 110, type: 'tag' as const, map: typeMap.value, fallback: '未分类' },
-  { prop: 'spec', label: '规格', minWidth: 94 },
+  { prop: 'spec', label: '规格', minWidth: 100 },
   { prop: 'unit', label: '单位', minWidth: 65 },
-  { prop: 'shelfLifeDays', label: '保质期(天)', minWidth: 85, align: 'right' as const },
+  { prop: 'shelfLifeDays', label: '保质期(天)', minWidth: 95, align: 'right' as const },
   { prop: 'status', label: '状态', minWidth: 75, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' }, fallback: '未知' },
-  { prop: 'createTime', label: '创建时间', minWidth: 155, type: 'time' as const }
+  { prop: 'createTime', label: '创建时间', minWidth: 145, type: 'time' as const }
 ])
 
 const fields = computed(() => [

@@ -14,21 +14,36 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column prop="code" label="任务号" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="checkCode" label="盘点单号" min-width="135" show-overflow-tooltip />
-        <el-table-column prop="checkNum" label="轮次" min-width="64"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
-        <el-table-column prop="warehouseName" label="仓库" min-width="108" show-overflow-tooltip />
-        <el-table-column prop="areaName" label="库区" min-width="108" show-overflow-tooltip />
-        <el-table-column prop="stockTotal" label="库存条数" min-width="73" align="right" />
-        <el-table-column prop="checkTotal" label="已盘条数" min-width="73" align="right" />
-        <el-table-column prop="differenceNum" label="差异条数" min-width="73" align="right" />
-        <el-table-column prop="personName" label="盘点员" min-width="72" show-overflow-tooltip>
+        <el-table-column label="盘点任务" min-width="210">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
+              <span class="wms-cell-sub" :title="`${row.checkCode || '—'} · ${row.checkNum === 2 ? '复盘' : '初盘'}`">
+                {{ row.checkCode || '—' }} · {{ row.checkNum === 2 ? '复盘' : '初盘' }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="仓库 / 库区" min-width="180">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.areaName">{{ row.areaName || '未指定库区' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="stockTotal" label="库存" min-width="64" align="right" />
+        <el-table-column prop="checkTotal" label="已盘" min-width="64" align="right" />
+        <el-table-column prop="differenceNum" label="差异" min-width="64" align="right">
+          <template #default="{ row }"><span :class="{ 'diff-danger': row.differenceNum > 0 }">{{ row.differenceNum }}</span></template>
+        </el-table-column>
+        <el-table-column prop="personName" label="盘点员" min-width="75" show-overflow-tooltip>
           <template #default="{ row }">{{ row.personName || '未分派' }}</template>
         </el-table-column>
         <el-table-column prop="status" label="状态" min-width="78" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] || '未知' }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" min-width="165">
+        <el-table-column label="操作" min-width="160">
           <template #default="{ row }">
             <el-button v-if="row.status !== 2" link type="primary" @click="distribute(row)">分派</el-button>
             <el-button v-if="row.status !== 2" link type="primary" @click="openEntry(row)">录入实盘</el-button>
@@ -186,6 +201,7 @@ onMounted(load)
 <style scoped>
 .filter-item { width: 160px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+.diff-danger { color: var(--wms-danger-strong); font-weight: 600; }
 .drawer-section-title {
   margin: 16px 0 8px;
   font-size: 13px;

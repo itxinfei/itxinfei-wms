@@ -13,27 +13,45 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="任务号" min-width="160" show-overflow-tooltip />
-        <el-table-column label="入库单号" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ receiptMap[String(row.receiptId)] || '—' }}</template>
+        <el-table-column label="上架任务" min-width="200">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
+              <span class="wms-cell-sub" :title="receiptMap[String(row.receiptId)]">
+                {{ receiptMap[String(row.receiptId)] || '未关联入库单' }}
+              </span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="goodsCode" label="货品编码" min-width="115" show-overflow-tooltip />
-        <el-table-column prop="goodsName" label="货品名称" min-width="119" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次号" min-width="65" show-overflow-tooltip />
-        <el-table-column prop="planNum" label="待上架" min-width="65" align="right" />
-        <el-table-column prop="putNum" label="已上架" min-width="65" align="right" />
-        <el-table-column label="库位" min-width="85" show-overflow-tooltip>
-          <template #default="{ row }">{{ locationMap[String(row.locationId)] || '未分配' }}</template>
+        <el-table-column label="货品" min-width="190">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
+              <span class="wms-cell-sub" :title="`${row.goodsCode || ''} · ${row.batchNo || ''}`">
+                {{ row.goodsCode || '—' }} · {{ row.batchNo || '无批次' }}
+              </span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="状态" min-width="90">
+        <el-table-column prop="planNum" label="待上架" min-width="70" align="right" />
+        <el-table-column prop="putNum" label="已上架" min-width="70" align="right" />
+        <el-table-column label="库位" min-width="132">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main">{{ locationInfoMap[String(row.locationId)]?.code || '未分配' }}</span>
+              <span class="wms-cell-sub">{{ locationInfoMap[String(row.locationId)]?.name || '' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" min-width="86">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorName" label="作业员" min-width="70" show-overflow-tooltip>
+        <el-table-column prop="operatorName" label="作业员" min-width="80" show-overflow-tooltip>
           <template #default="{ row }">{{ row.operatorName || '未分配' }}</template>
         </el-table-column>
-        <el-table-column label="操作" min-width="135">
+        <el-table-column label="操作" min-width="130">
           <template #default="{ row }">
             <el-button v-if="row.status === 0 || row.status === 1" link type="primary" @click="openDistribute(row)">
               分配
@@ -149,6 +167,12 @@ const locations = ref<any[]>([])
 const locationMap = computed<Record<string, string>>(() => {
   const map: Record<string, string> = {}
   locations.value.forEach(item => (map[String(item.id)] = `${item.code} ${item.name || ''}`))
+  return map
+})
+
+const locationInfoMap = computed<Record<string, { code: string; name: string }>>(() => {
+  const map: Record<string, { code: string; name: string }> = {}
+  locations.value.forEach(item => (map[String(item.id)] = { code: item.code, name: item.name || '' }))
   return map
 })
 

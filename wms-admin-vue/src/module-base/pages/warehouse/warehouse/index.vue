@@ -35,32 +35,43 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="编码" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="name" label="名称" min-width="110" show-overflow-tooltip />
+        <el-table-column label="仓库" min-width="176">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.name">{{ row.name || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.code">{{ row.code || '—' }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column prop="type" label="类型" min-width="80">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ typeLabel(row.type) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="省市区" min-width="120" show-overflow-tooltip>
-          <template #default="{ row }">{{ [row.province, row.city, row.area].filter(Boolean).join(' / ') || '—' }}</template>
+        <el-table-column label="地址" min-width="204">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="regionText(row)">{{ regionText(row) }}</span>
+              <span class="wms-cell-sub" :title="row.address || ''">{{ row.address || '—' }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column prop="address" label="详细地址" min-width="84" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.address || '—' }}</template>
-        </el-table-column>
-        <el-table-column prop="personName" label="负责人" min-width="85" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.personName || '—' }}</template>
-        </el-table-column>
-        <el-table-column prop="phone" label="联系电话" min-width="100" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.phone || '—' }}</template>
+        <el-table-column label="负责人" min-width="136">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.personName || ''">{{ row.personName || '未指派' }}</span>
+              <span class="wms-cell-sub" :title="row.phone || ''">{{ row.phone || '—' }}</span>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column prop="includedNum" label="库区数" min-width="70" align="right" />
-        <el-table-column label="状态" min-width="80" align="center">
+        <el-table-column label="状态" min-width="76" align="center">
           <template #default="{ row }">
             <el-switch
               :model-value="row.status === 1"
               :loading="row.__loading"
               inline-prompt
+              :width="52"
               active-text="启用"
               inactive-text="停用"
               :before-change="() => confirmStatusChange(row)"
@@ -68,10 +79,15 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" min-width="145">
-          <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+        <el-table-column label="创建时间" min-width="112">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main">{{ dateText(row.createTime) }}</span>
+              <span class="wms-cell-sub">{{ clockText(row.createTime) }}</span>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="操作" min-width="105">
+        <el-table-column label="操作" min-width="100">
           <template #default="{ row }">
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
@@ -241,11 +257,16 @@ function typeLabel(type: string) {
   return typeOptions.find(t => t.value === type)?.label || type
 }
 
-function formatTime(value?: string) {
-  if (!value) {
-    return '—'
-  }
-  return value.slice(0, 19).replace('T', ' ')
+function dateText(value?: string) {
+  return value ? value.slice(0, 10) : '—'
+}
+
+function clockText(value?: string) {
+  return value ? value.slice(11, 19) : ' '
+}
+
+function regionText(row: WarehouseRow) {
+  return [row.province, row.city, row.area].filter(Boolean).join(' / ') || '未填写地区'
 }
 
 async function loadData() {
