@@ -90,7 +90,7 @@
           </template>
         </el-table-column>
         <template #empty>
-          <el-empty description="暂无数据" :image-size="80" />
+          <el-empty :description="emptyText" :image-size="80" />
         </template>
       </el-table>
 
@@ -253,6 +253,9 @@ const props = withDefaults(
     actionsFixed: false,
     actionsWidth: 160
   }
+)
+const emptyText = computed(() =>
+  props.addApi ? `暂无数据，点击右上角“${props.addText}”` : '暂无数据，请调整筛选条件'
 )
 
 const loading = ref(false)
