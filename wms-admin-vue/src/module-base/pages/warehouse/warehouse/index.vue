@@ -52,7 +52,7 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="regionText(row)">{{ regionText(row) }}</span>
-              <span class="wms-cell-sub" :title="row.address || ''">{{ row.address || '—' }}</span>
+              <span v-if="row.address" class="wms-cell-sub" :title="row.address">{{ row.address }}</span>
             </div>
           </template>
         </el-table-column>
@@ -60,7 +60,7 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.personName || ''">{{ row.personName || '未指派' }}</span>
-              <span class="wms-cell-sub" :title="row.phone || ''">{{ row.phone || '—' }}</span>
+              <span v-if="row.phone" class="wms-cell-sub" :title="row.phone">{{ row.phone }}</span>
             </div>
           </template>
         </el-table-column>
@@ -79,12 +79,9 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" min-width="112">
+        <el-table-column label="创建时间" min-width="140">
           <template #default="{ row }">
-            <div class="wms-cell-stack">
-              <span class="wms-cell-main">{{ dateText(row.createTime) }}</span>
-              <span class="wms-cell-sub">{{ clockText(row.createTime) }}</span>
-            </div>
+            <span class="wms-cell-main">{{ fmtTime(row.createTime) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" min-width="100">
@@ -257,12 +254,8 @@ function typeLabel(type: string) {
   return typeOptions.find(t => t.value === type)?.label || type
 }
 
-function dateText(value?: string) {
-  return value ? value.slice(0, 10) : '—'
-}
-
-function clockText(value?: string) {
-  return value ? value.slice(11, 19) : ' '
+function fmtTime(value?: string) {
+  return value ? value.replace('T', ' ').slice(0, 16) : '—'
 }
 
 function regionText(row: WarehouseRow) {

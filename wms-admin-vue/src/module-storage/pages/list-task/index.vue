@@ -141,6 +141,7 @@ const diffValue = (row: any) => {
   return Number(row.checkTotal || 0) - Number(row.stockTotal || 0) < 0 ? -magnitude : magnitude
 }
 const diffText = (row: any) => {
+  if (Number(row.status) === 0) return '—'
   const value = diffValue(row)
   return value > 0 ? `+${value}` : String(value)
 }
