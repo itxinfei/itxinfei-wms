@@ -59,5 +59,12 @@ module.exports = {
     { files: ['**/*.vue'], customSyntax: 'postcss-html' },
     { files: ['**/*.scss'], customSyntax: 'postcss-scss' }
   ],
-  ignoreFiles: ['src/styles/**', 'node_modules/**', 'dist/**', '**/*.min.css']
+  ignoreFiles: [
+    'src/styles/**',
+    'src/assets/custom-theme/**',
+    'src/assets/iconfont/**',
+    'node_modules/**',
+    'dist/**',
+    '**/*.min.css'
+  ]
 }
