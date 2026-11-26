@@ -204,12 +204,12 @@
     <el-drawer v-model="drawer.visible" title="入库单明细" size="920px">
       <el-descriptions v-if="drawer.detail" :column="2" border size="small">
         <el-descriptions-item label="入库单号">{{ drawer.detail.code }}</el-descriptions-item>
-        <el-descriptions-item label="状态">{{ statusMap[drawer.detail.status] }}</el-descriptions-item>
-        <el-descriptions-item label="仓库">{{ warehouseMap[drawer.detail.warehouseId] }}</el-descriptions-item>
-        <el-descriptions-item label="货主">{{ ownerMap[drawer.detail.ownerId] }}</el-descriptions-item>
-        <el-descriptions-item label="计划到货">{{ drawer.detail.planArriveTime }}</el-descriptions-item>
-        <el-descriptions-item label="计划/实收">{{ drawer.detail.planNum }} / {{ drawer.detail.receivedNum }}</el-descriptions-item>
-        <el-descriptions-item label="取消原因" :span="2">{{ drawer.detail.cancelReason || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="状态">{{ statusMap[drawer.detail.status] || '未知' }}</el-descriptions-item>
+        <el-descriptions-item label="仓库">{{ warehouseMap[drawer.detail.warehouseId] || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="货主">{{ ownerMap[drawer.detail.ownerId] || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="计划到货">{{ fmtTime(drawer.detail.planArriveTime) }}</el-descriptions-item>
+        <el-descriptions-item label="计划/实收">{{ drawer.detail.planNum ?? 0 }} / {{ drawer.detail.receivedNum ?? 0 }}</el-descriptions-item>
+        <el-descriptions-item label="取消原因" :span="2">{{ drawer.detail.cancelReason || '—' }}</el-descriptions-item>
       </el-descriptions>
 
       <el-table :data="drawer.lines" border size="small" class="detail-table">

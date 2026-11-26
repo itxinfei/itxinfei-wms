@@ -13,16 +13,16 @@
         </div>
       </div>
       <el-descriptions :column="3" border size="small">
-        <el-descriptions-item label="仓库">{{ header.warehouseName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="货主">{{ header.ownerName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="承运商">{{ header.carrierName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="出库类型">{{ header.type || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="计划出库">{{ formatTime(header.planOutTime) || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="仓库">{{ header.warehouseName || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="货主">{{ header.ownerName || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="承运商">{{ header.carrierName || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="出库类型">{{ outTypeText(header.type) }}</el-descriptions-item>
+        <el-descriptions-item label="计划出库">{{ formatTime(header.planOutTime) || '—' }}</el-descriptions-item>
         <el-descriptions-item label="创建时间">{{ formatTime(header.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="收货人">{{ header.receiverName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="联系电话">{{ header.receiverPhone || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="收货地址">{{ header.receiverAddress || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="3">{{ header.remark || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="收货人">{{ header.receiverName || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="联系电话">{{ header.receiverPhone || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="收货地址">{{ header.receiverAddress || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="备注" :span="3">{{ header.remark || '—' }}</el-descriptions-item>
       </el-descriptions>
     </div>
 
@@ -81,8 +81,10 @@ const header = ref<any>({})
 const lists = ref<any[]>([])
 const shortages = ref<any[]>([])
 const id = route.params.id
-const statusText = (s: number) => ({ 1: '新建', 2: '拣货中', 3: '已取消', 4: '拣货完成', 5: '交接中', 6: '交接完成' } as any)[s] || '-'
-const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 19)
+const statusText = (s: number) => ({ 1: '新建', 2: '拣货中', 3: '已取消', 4: '拣货完成', 5: '交接中', 6: '交接完成' } as any)[s] || '未知'
+const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
+const outTypeMap: Record<string, string> = { SALE: '销售出库', RETURN: '退货出库', TRANSFER: '调拨出库', OTHER: '其他出库' }
+const outTypeText = (v?: string) => (v ? outTypeMap[v] || v : '—')
 async function load() {
   const res: any = await request({ url: `/outbound/detail/${id}`, method: 'get' })
   header.value = res.data?.header || {}

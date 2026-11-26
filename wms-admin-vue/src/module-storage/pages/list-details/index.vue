@@ -10,15 +10,15 @@
         </div>
       </div>
       <el-descriptions :column="3" border size="small">
-        <el-descriptions-item label="仓库">{{ header.warehouseName || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="货主">{{ header.ownerName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="仓库">{{ header.warehouseName || '—' }}</el-descriptions-item>
+        <el-descriptions-item label="货主">{{ header.ownerName || '—' }}</el-descriptions-item>
         <el-descriptions-item label="库区">{{ header.areaName || '全部' }}</el-descriptions-item>
-        <el-descriptions-item label="盘点类型">{{ header.type || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="盘点维度">{{ header.dimension || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="盘点类型">{{ checkTypeText(header.type) }}</el-descriptions-item>
+        <el-descriptions-item label="盘点维度">{{ checkDimensionText(header.dimension) }}</el-descriptions-item>
         <el-descriptions-item label="计划时间">{{ fmt(header.planCheckTime) }}</el-descriptions-item>
         <el-descriptions-item label="货品数">{{ header.goodsTotal ?? 0 }}</el-descriptions-item>
         <el-descriptions-item label="库位数">{{ header.locationTotal ?? 0 }}</el-descriptions-item>
-        <el-descriptions-item label="备注">{{ header.remark || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="备注">{{ header.remark || '—' }}</el-descriptions-item>
       </el-descriptions>
     </div>
 
@@ -27,7 +27,7 @@
       <el-table :data="tasks" border size="small">
         <el-table-column prop="code" label="任务号" width="170" />
         <el-table-column prop="type" label="轮次" width="90"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
-        <el-table-column prop="areaName" label="库区" width="120" />
+        <el-table-column prop="areaName" label="库区" min-width="200" />
         <el-table-column prop="stockTotal" label="库存条数" width="100" align="right" />
         <el-table-column prop="checkTotal" label="已盘条数" width="100" align="right" />
         <el-table-column prop="differenceNum" label="差异数" width="90" align="right" />
@@ -48,7 +48,7 @@
         <el-table-column prop="checkNum" label="实盘数量" width="100" align="right" />
         <el-table-column prop="differenceNum" label="差异" width="90" align="right" />
         <el-table-column prop="status" label="状态" width="90" align="center">
-          <template #default="{ row }">{{ ['待盘','已盘','已复盘'][row.status] || '-' }}</template>
+          <template #default="{ row }">{{ ['待盘','已盘','已复盘'][row.status] || '未知' }}</template>
         </el-table-column>
       </el-table>
     </div>
@@ -68,8 +68,12 @@ const header = ref<any>({})
 const lists = ref<any[]>([])
 const tasks = ref<any[]>([])
 const id = route.params.id
-const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
-const statusText = (s: number) => ({ 1: '新建', 2: '一盘', 3: '一盘完成', 4: '复盘', 5: '复盘完成', 6: '已取消' } as any)[s] || '-'
+const fmt = (v?: string) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
+const statusText = (s: number) => ({ 1: '新建', 2: '一盘', 3: '一盘完成', 4: '复盘', 5: '复盘完成', 6: '已取消' } as any)[s] || '未知'
+const checkTypeMap: Record<string, string> = { ALL: '全盘', PLAN: '计划盘点', TEMP: '临时盘点', all: '全盘' }
+const checkDimensionMap: Record<string, string> = { GOODS: '货品', HP: '货品', OWNER: '货主', LOCATION: '库位' }
+const checkTypeText = (v?: string) => (v ? checkTypeMap[v] || v : '—')
+const checkDimensionText = (v?: string) => (v ? checkDimensionMap[v] || v : '—')
 async function load() {
   const res: any = await request({ url: `/check/detail/${id}`, method: 'get' })
   header.value = res.data?.header || {}
