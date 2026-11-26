@@ -148,7 +148,18 @@ const fields = computed(() => [
   { prop: 'layerNo', label: '层', type: 'number' as const, defaultValue: 1 },
   { prop: 'type', label: '类型', type: 'select' as const, options: typeOptions, defaultValue: 'STORAGE' },
   { prop: 'maxNum', label: '最大件数', type: 'number' as const },
-  { prop: 'status', label: '状态', type: 'switch' as const }
+  {
+    prop: 'status',
+    label: '状态',
+    type: 'select' as const,
+    defaultValue: 1,
+    options: [
+      { label: '停用', value: 0 },
+      { label: '启用', value: 1 },
+      { label: '占用', value: 2 },
+      { label: '盘点锁定', value: 3 }
+    ]
+  }
 ])
 
 /** 库位表同时要仓库 id 和库区 id，按所选库区补 warehouseId */
