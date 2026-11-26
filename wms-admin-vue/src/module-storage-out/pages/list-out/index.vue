@@ -55,8 +55,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'OutboundList' })
 const router = useRouter()
@@ -87,20 +88,24 @@ function search() { page.current = 1; load() }
 function reset() { query.like_code = ''; query.like_ownerName = ''; query.status = ''; search() }
 
 async function createPicking(row: any) {
-  await ElMessageBox.confirm(`为「${row.code}」生成拣货任务并锁定库存？`, '生成拣货', { type: 'warning' })
+  if (!(await confirmDialog(`为「${row.code}」生成拣货任务并锁定库存？`, '生成拣货'))) {
+    return
+  }
   const res: any = await request({ url: '/outbound/picking', method: 'post', data: [row.id] })
   ElMessage.success(`已生成拣货任务：${(res.data?.results || []).join(',')}`)
   load()
 }
 async function cancel(row: any) {
-  const { value } = await ElMessageBox.prompt('请填写取消原因', '取消出库单', { inputValue: '手工取消' })
+  const value = await promptDialog('请填写取消原因', '取消出库单', { inputValue: '手工取消' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/outbound/cancel', method: 'put', data: { id: row.id, reason: value } })
   ElMessage.success('已取消并释放锁定库存')
   load()
 }
 async function remove(row: any) {
-  const action = await ElMessageBox.confirm(`确认删除「${row.code}」？`, '删除出库单', { type: 'warning' }).catch(() => 'cancel')
-  if (action === 'cancel') {
+  if (!(await confirmDialog(`确认删除「${row.code}」？`, '删除出库单'))) {
     return
   }
   await request({ url: '/outbound', method: 'delete', params: { id: row.id } })

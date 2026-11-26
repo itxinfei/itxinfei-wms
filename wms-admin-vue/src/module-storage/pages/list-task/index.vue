@@ -112,8 +112,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'CheckTask' })
 const router = useRouter()
@@ -162,7 +163,10 @@ const search = () => { page.current = 1; load() }
 const reset = () => { Object.assign(query, { like_code: '', like_checkCode: '', status: '' }); search() }
 
 async function distribute(row: any) {
-  const { value } = await ElMessageBox.prompt('请填写盘点员', '分派盘点任务', { inputValue: row.personName || '' })
+  const value = await promptDialog('请填写盘点员', '分派盘点任务', { inputValue: row.personName || '' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/checkTask/distribute', method: 'put', data: { id: row.id, personName: value } })
   ElMessage.success('已分派')
   load()

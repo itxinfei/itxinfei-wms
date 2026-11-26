@@ -60,8 +60,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'CheckList' })
 const router = useRouter()
@@ -103,13 +104,18 @@ async function createTask(row: any) {
   load()
 }
 async function cancel(row: any) {
-  const { value } = await ElMessageBox.prompt('请填写取消原因', '取消盘点单', { inputValue: '手工取消' })
+  const value = await promptDialog('请填写取消原因', '取消盘点单', { inputValue: '手工取消' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/check/cancel', method: 'put', data: { id: row.id, reason: value } })
   ElMessage.success('已取消')
   load()
 }
 async function remove(row: any) {
-  await ElMessageBox.confirm(`确认删除「${row.code}」？`, '删除', { type: 'warning' })
+  if (!(await confirmDialog(`确认删除「${row.code}」？`, '删除'))) {
+    return
+  }
   await request({ url: '/check', method: 'delete', params: { id: row.id } })
   ElMessage.success('已删除')
   load()

@@ -57,8 +57,9 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { confirmDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'StorageLossProfit' })
 const loading = ref(false)
@@ -88,13 +89,17 @@ const lossType = (row: any) => {
   return num > 0 ? '盘盈' : '盘亏'
 }
 async function audit(row: any) {
-  await ElMessageBox.confirm(`审核「${row.code}」将按损益数量调整库存，确认？`, '审核损益单', { type: 'warning' })
+  if (!(await confirmDialog(`审核「${row.code}」将按损益数量调整库存，确认？`, '审核损益单'))) {
+    return
+  }
   await request({ url: '/increaseDecrease/change', method: 'put', data: { id: row.id } })
   ElMessage.success('审核完成，库存已调整')
   load()
 }
 async function cancel(row: any) {
-  await ElMessageBox.confirm(`确认取消「${row.code}」？`, '取消', { type: 'warning' })
+  if (!(await confirmDialog(`确认取消「${row.code}」？`, '取消'))) {
+    return
+  }
   await request({ url: '/increaseDecrease/cancel', method: 'put', data: { id: row.id } })
   ElMessage.success('已取消')
   load()

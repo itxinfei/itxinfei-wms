@@ -253,9 +253,10 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { WarningFilled } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
+import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'IotManage' })
 const tab = ref('device')
@@ -339,7 +340,9 @@ async function saveDevice() {
 }
 
 async function removeDevice(row: any) {
-  await ElMessageBox.confirm(`确认删除设备「${row.deviceCode}」？`, '删除设备', { type: 'warning' })
+  if (!(await confirmDialog(`确认删除设备「${row.deviceCode}」？`, '删除设备'))) {
+    return
+  }
   await request({ url: '/iot/device', method: 'delete', params: { id: row.id } })
   ElMessage.success('已删除')
   loadDevices()
@@ -360,7 +363,9 @@ async function saveRule() {
 }
 
 async function removeRule(row: any) {
-  await ElMessageBox.confirm(`确认删除规则「${row.name}」？`, '删除规则', { type: 'warning' })
+  if (!(await confirmDialog(`确认删除规则「${row.name}」？`, '删除规则'))) {
+    return
+  }
   await request({ url: '/iot/alarm/rule', method: 'delete', params: { id: row.id } })
   ElMessage.success('已删除')
   loadRules()
@@ -374,7 +379,10 @@ async function ack(row: any) {
 }
 
 async function close(row: any) {
-  const { value } = await ElMessageBox.prompt('关闭原因', '关闭报警', { inputValue: '人工处理完成' })
+  const value = await promptDialog('关闭原因', '关闭报警', { inputValue: '人工处理完成' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/iot/alarm/close', method: 'post', data: { id: row.id, reason: value } })
   ElMessage.success('已关闭')
   loadAlarms()

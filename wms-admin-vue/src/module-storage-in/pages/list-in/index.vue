@@ -229,7 +229,7 @@
 <script setup lang="ts">
 import { computed, h, reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import {
   addReceipt,
   cancelReceipt,
@@ -244,6 +244,7 @@ import {
 import { getAllWarehouse } from '@/module-base/api/warehouse'
 import { getAllGoodsList } from '@/module-base/api/goods'
 import { getAllOwner } from '@/module-business/api/owner'
+import { alertDialog, confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'ListIn' })
 
@@ -457,7 +458,7 @@ async function handleImportFile(event: Event) {
         `成功导入 ${validRows.length} 行，失败 ${errors.length} 行`,
         ...errors
       ]
-      await ElMessageBox.alert(
+      await alertDialog(
         h('div', { class: 'import-error-list' }, lines.map(text => h('div', text))),
         '导入结果',
         { type: 'warning' }
@@ -528,9 +529,7 @@ async function submitForm() {
 }
 
 async function handleSubmit(row: any) {
-  try {
-    await ElMessageBox.confirm(`提交入库单「${row.code}」并生成收货任务？`, '提示', { type: 'warning' })
-  } catch {
+  if (!(await confirmDialog(`提交入库单「${row.code}」并生成收货任务？`))) {
     return
   }
   await submitReceipt(row.id)
@@ -539,22 +538,20 @@ async function handleSubmit(row: any) {
 }
 
 async function handleCancel(row: any) {
-  const result = await ElMessageBox.prompt('请输入取消原因', '取消入库单', {
+  const value = await promptDialog('请输入取消原因', '取消入库单', {
     inputPattern: /\S+/,
     inputErrorMessage: '取消原因不能为空'
-  }).catch(() => null)
-  if (!result) {
+  })
+  if (value === null) {
     return
   }
-  await cancelReceipt(row.id, result.value)
+  await cancelReceipt(row.id, value)
   ElMessage.success('已取消')
   loadData()
 }
 
 async function handleDelete(row: any) {
-  try {
-    await ElMessageBox.confirm(`确认删除「${row.code}」？`, '提示', { type: 'warning' })
-  } catch {
+  if (!(await confirmDialog(`确认删除「${row.code}」？`))) {
     return
   }
   await deleteReceipt({ id: row.id })

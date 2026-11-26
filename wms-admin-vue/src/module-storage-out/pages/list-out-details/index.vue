@@ -75,8 +75,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'OutboundDetail' })
 const route = useRoute()
@@ -102,19 +103,27 @@ async function load() {
   }
 }
 async function markShortage(row: any) {
-  const { value } = await ElMessageBox.prompt('可填写补发说明', '标记已补发', { inputValue: '已补发货' })
+  const value = await promptDialog('可填写补发说明', '标记已补发', { inputValue: '已补发货' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/shortage/status', method: 'put', data: { id: row.id, status: 1, remark: value } })
   ElMessage.success('已更新缺货状态')
   load()
 }
 async function createPicking() {
-  await ElMessageBox.confirm('生成拣货任务并锁定库存？', '确认', { type: 'warning' })
+  if (!(await confirmDialog('生成拣货任务并锁定库存？', '确认'))) {
+    return
+  }
   const res: any = await request({ url: '/outbound/picking', method: 'post', data: [id] })
   ElMessage.success(`已生成：${(res.data?.results || []).join(',')}`)
   load()
 }
 async function cancel() {
-  const { value } = await ElMessageBox.prompt('请填写取消原因', '取消出库单', { inputValue: '手工取消' })
+  const value = await promptDialog('请填写取消原因', '取消出库单', { inputValue: '手工取消' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/outbound/cancel', method: 'put', data: { id, reason: value } })
   ElMessage.success('已取消')
   load()

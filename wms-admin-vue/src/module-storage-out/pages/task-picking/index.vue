@@ -52,8 +52,9 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'PickingTask' })
 const loading = ref(false)
@@ -81,15 +82,21 @@ async function showDetail(row: any) {
   detailVisible.value = true
 }
 async function distribute(row: any) {
-  const { value } = await ElMessageBox.prompt('请填写拣货员', '分派拣货任务', { inputValue: row.personName || '' })
+  const value = await promptDialog('请填写拣货员', '分派拣货任务', { inputValue: row.personName || '' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/picking/distribute', method: 'put', data: { id: row.id, personName: value } })
   ElMessage.success('已分派')
   load()
 }
 async function complete(row: any) {
-  const { value } = await ElMessageBox.prompt(`应拣数量 ${row.pickingNum}，请填写实拣数量`, '拣货完成', {
+  const value = await promptDialog(`应拣数量 ${row.pickingNum}，请填写实拣数量`, '拣货完成', {
     inputValue: String(row.pickingNum ?? 0), inputPattern: /^\d+(\.\d{1,3})?$/, inputErrorMessage: '请输入数字'
   })
+  if (value === null) {
+    return
+  }
   await request({ url: '/picking/complete', method: 'put', data: { id: row.id, realNum: Number(value) } })
   ElMessage.success('拣货完成，已生成交接任务')
   load()

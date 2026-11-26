@@ -55,8 +55,9 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
+import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'HandoverTask' })
 const loading = ref(false)
@@ -77,24 +78,35 @@ const search = () => { page.current = 1; load() }
 const reset = () => { Object.assign(query, { like_code: '', like_outboundCode: '', status: '' }); search() }
 
 async function distribute(row: any) {
-  const { value } = await ElMessageBox.prompt('请填写交接人', '分派交接任务', { inputValue: row.handoverName || '' })
+  const value = await promptDialog('请填写交接人', '分派交接任务', { inputValue: row.handoverName || '' })
+  if (value === null) {
+    return
+  }
   await request({ url: '/handover/distribute', method: 'put', data: { id: row.id, handoverName: value } })
   ElMessage.success('已分派')
   load()
 }
 async function audit(row: any) {
-  const { value: num } = await ElMessageBox.prompt('复核实交件数（重称/重数结果）', '交接前复核', {
+  const num = await promptDialog('复核实交件数（重称/重数结果）', '交接前复核', {
     inputPattern: /^\d+$/, inputErrorMessage: '请输入非负整数', inputValue: String(row.actualNum ?? '')
   })
-  const { value: reason } = await ElMessageBox.prompt('差异原因（件数与应交不符时必填，无差异可留空）', '复核差异', {
+  if (num === null) {
+    return
+  }
+  const reason = await promptDialog('差异原因（件数与应交不符时必填，无差异可留空）', '复核差异', {
     inputValue: row.mismatchReason || ''
   })
+  if (reason === null) {
+    return
+  }
   await request({ url: '/handover/audit', method: 'put', data: { id: row.id, actualNum: Number(num), mismatchReason: reason } })
   ElMessage.success('复核结果已登记')
   load()
 }
 async function complete(row: any) {
-  await ElMessageBox.confirm('确认完成交接？完成后出库单将关闭并扣减库存。', '完成交接', { type: 'warning' })
+  if (!(await confirmDialog('确认完成交接？完成后出库单将关闭并扣减库存。', '完成交接'))) {
+    return
+  }
   await request({ url: '/handover/complete', method: 'put', data: { id: row.id, handoverName: row.handoverName } })
   ElMessage.success('交接完成')
   load()
