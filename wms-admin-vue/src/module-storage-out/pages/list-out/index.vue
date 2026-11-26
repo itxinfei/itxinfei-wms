@@ -37,7 +37,7 @@
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/outbound/detail/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="createPicking(row)">生成拣货</el-button>
-            <el-button v-if="row.status === 1 || row.status === 2" link type="warning" @click="cancel(row)">取消</el-button>
+            <el-button v-if="row.status === 1 || row.status === 2" link type="danger" @click="cancel(row)">取消</el-button>
             <el-button v-if="row.status === 1 || row.status === 3" link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>

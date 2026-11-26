@@ -44,7 +44,7 @@
         <el-table-column label="操作" width="110">
           <template #default="{ row }">
             <el-button v-if="row.status === 1" link type="success" @click="audit(row)">审核通过</el-button>
-            <el-button v-if="row.status === 1" link type="warning" @click="cancel(row)">取消</el-button>
+            <el-button v-if="row.status === 1" link type="danger" @click="cancel(row)">取消</el-button>
             <span v-else class="action-empty">—</span>
           </template>
         </el-table-column>

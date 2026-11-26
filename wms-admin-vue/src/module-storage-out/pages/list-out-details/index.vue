@@ -15,7 +15,7 @@
         <div class="wms-toolbar-right">
           <el-button @click="router.push('/outbound')">返回列表</el-button>
           <el-button v-if="header.status === 1" type="primary" @click="createPicking">生成拣货</el-button>
-          <el-button v-if="header.status === 1 || header.status === 2" type="warning" @click="cancel">取消</el-button>
+          <el-button v-if="header.status === 1 || header.status === 2" type="danger" plain @click="cancel">取消</el-button>
         </div>
       </div>
       <el-descriptions :column="3" border size="small">

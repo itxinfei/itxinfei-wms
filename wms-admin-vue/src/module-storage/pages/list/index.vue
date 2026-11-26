@@ -46,7 +46,7 @@
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/check/detail/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="createTask(row)">生成任务</el-button>
-            <el-button v-if="row.status === 1 || row.status === 2 || row.status === 4" link type="warning" @click="cancel(row)">取消</el-button>
+            <el-button v-if="row.status === 1 || row.status === 2 || row.status === 4" link type="danger" @click="cancel(row)">取消</el-button>
             <el-button v-if="row.status === 1 || row.status === 6" link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>

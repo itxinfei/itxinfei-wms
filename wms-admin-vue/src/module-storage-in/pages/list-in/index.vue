@@ -52,7 +52,7 @@
             <el-button link type="primary" @click="openDetail(row)">明细</el-button>
             <el-button v-if="row.status === 1" link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="handleSubmit(row)">提交</el-button>
-            <el-button v-if="row.status === 1 || row.status === 2" link type="warning" @click="handleCancel(row)">取消</el-button>
+            <el-button v-if="row.status === 1 || row.status === 2" link type="danger" @click="handleCancel(row)">取消</el-button>
             <el-button v-if="row.status === 1 || row.status === 3" link type="danger" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
