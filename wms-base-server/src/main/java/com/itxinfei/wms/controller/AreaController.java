@@ -174,6 +174,13 @@ public class AreaController extends BaseController {
         if (locationCount > 0) {
             throw new BizException("库区下还有 " + locationCount + " 个库位，不能删除");
         }
+        long stockCount = stockService.lambdaQuery()
+                .eq(StockEntity::getAreaId, id)
+                .gt(StockEntity::getTotal, BigDecimal.ZERO)
+                .count();
+        if (stockCount > 0) {
+            throw new BizException("库区下仍有库存，不能删除");
+        }
         areaService.removeById(id);
         adjustWarehouseCount(area.getWarehouseId(), -1);
         return success();

@@ -9,8 +9,10 @@ import com.itxinfei.wms.common.base.Save;
 import com.itxinfei.wms.common.base.Update;
 import com.itxinfei.wms.dto.WarehouseDTO;
 import com.itxinfei.wms.entity.AreaEntity;
+import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.entity.WarehouseEntity;
 import com.itxinfei.wms.service.AreaService;
+import com.itxinfei.wms.service.StockService;
 import com.itxinfei.wms.service.WarehouseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -40,10 +43,13 @@ public class WarehouseController extends BaseController {
 
     private final WarehouseService warehouseService;
     private final AreaService areaService;
+    private final StockService stockService;
 
-    public WarehouseController(WarehouseService warehouseService, AreaService areaService) {
+    public WarehouseController(WarehouseService warehouseService, AreaService areaService,
+                               StockService stockService) {
         this.warehouseService = warehouseService;
         this.areaService = areaService;
+        this.stockService = stockService;
     }
 
     @Operation(summary = "分页查询仓库")
@@ -101,6 +107,23 @@ public class WarehouseController extends BaseController {
     @Operation(summary = "删除仓库")
     @DeleteMapping
     public R<Void> delete(@RequestParam Long id) {
+        WarehouseEntity warehouse = warehouseService.getById(id);
+        if (warehouse == null) {
+            return success();
+        }
+        long areaCount = areaService.lambdaQuery()
+                .eq(AreaEntity::getWarehouseId, id)
+                .count();
+        if (areaCount > 0) {
+            throw new BizException("仓库下还有 " + areaCount + " 个库区，请先删除库区");
+        }
+        long stockCount = stockService.lambdaQuery()
+                .eq(StockEntity::getWarehouseId, id)
+                .gt(StockEntity::getTotal, BigDecimal.ZERO)
+                .count();
+        if (stockCount > 0) {
+            throw new BizException("仓库下仍有库存，不能删除");
+        }
         warehouseService.removeById(id);
         return success();
     }
