@@ -2,11 +2,11 @@
     <div class="divSureCheckTask divWarehouse">
         <div class="divContent box">
             <div  v-if="tableData.length>0">
-                <el-table
+                <el-table class="w-full"
                 :data="tableData"
                 stripe
                 border
-                style="width: 100%"
+
                 v-loading="loading"
                 :header-cell-style="{ background: '#f9f6ee' }"
                 >

@@ -10,11 +10,11 @@
                     </div>
                     <div class="divLabel">{{progress.percent}}</div>
                   </div>
-                  <el-table
+                  <el-table class="w-full"
                   :data="tableData"
                   stripe
                   border
-                  style="width: 100%"
+
                   v-loading="loading"
                   :header-cell-style="{ background: '#f9f6ee' }"
                   >
@@ -162,10 +162,10 @@
                         width="380"
                     >
                     <template slot-scope="{row}">
-                      <el-cascader  v-model="(dialogData.tableData)[row.xh-1].location"
+                      <el-cascader class="w-full"  v-model="(dialogData.tableData)[row.xh-1].location"
                           :props="cascaderOptions.props"
                           clearable
-                          style="width:100%"
+
                           :disabled="isDetails === undefined ? false : true"
                       >
                       </el-cascader>
@@ -178,7 +178,7 @@
                         width="380"
                     >
                     <template slot-scope="{row}">
-                      <el-input-number v-model="(dialogData.tableData)[row.xh-1].num" controls-position="right" :min="0" style="width:100%" :disabled="isDetails"/>
+                      <el-input-number class="w-full" v-model="(dialogData.tableData)[row.xh-1].num" controls-position="right" :min="0" :disabled="isDetails"/>
                     </template>
                     </el-table-column>
                     <el-table-column label="操作" align="center" >

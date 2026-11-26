@@ -16,11 +16,11 @@
             <span class="spanLabel">货品</span><span class="spanValue">{{tableTitle.sumGoods}}个</span>
       </div>
       <div  v-if="tableData.length>0">
-        <el-table
+        <el-table class="w-full"
           :data="tableData"
           stripe
           border
-          style="width: 100%"
+
           v-loading="loading"
           :header-cell-style="{ background: '#f9f6ee' }"
           @selection-change="handleSelectionChange"
@@ -176,11 +176,11 @@
                 <div class="divTableTitle" v-if="dialogData.checkedArr.length > 0">
                     <span class="spanLabel">当前已选</span><span class="spanValue">{{dialogData.checkedNum}}个货品</span>
                 </div>
-              <el-table
+              <el-table class="w-full"
                 :data="dialogData.tableData"
                 stripe
                 border
-                style="width: 100%"
+
                 ref="dialogTable"
                 v-loading="loading"
                 :header-cell-style="{ background: '#f9f6ee' }"

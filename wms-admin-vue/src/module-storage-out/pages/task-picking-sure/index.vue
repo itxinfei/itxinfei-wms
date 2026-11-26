@@ -6,11 +6,11 @@
         <div class="tableInfo">
           <div class="infoTip">计划数量：<span>{{totalData.goodsTotal}}</span> 实拣：<span>{{totalData.pickingTotal}}</span></div>
         </div>
-        <el-table
+        <el-table class="w-full"
           :data="listData"
           stripe
           border
-          style="width: 100%"
+
           v-loading="loading"
         >
           <el-table-column

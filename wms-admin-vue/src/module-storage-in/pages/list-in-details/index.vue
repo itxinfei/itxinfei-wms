@@ -81,11 +81,11 @@
           <!-- 表格数据 -->
           <div v-if="listData.length>0">
             <div class="infoTip">总计：{{baseData.goodsTotal}}个 总体积 {{baseData.volumeTotal}}m³</div>
-            <el-table
+            <el-table class="w-full"
               :data="listData"
               stripe
               border
-              style="width: 100%"
+
             >
               <el-table-column
                 type="index"
@@ -286,11 +286,11 @@
               </el-col>
             </el-row>
             <div class="divLoseProfit" v-if="loseProfitData.tableData.length >0" style="padding-top:20px">
-                <el-table
+                <el-table class="w-full"
                 :data="loseProfitData.realData"
                 stripe
                 border
-                style="width: 100%"
+
                 >
                 <el-table-column
                     prop="code"

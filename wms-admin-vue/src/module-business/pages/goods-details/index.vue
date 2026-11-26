@@ -70,11 +70,11 @@
           <!-- 表格数据 -->
           <div v-if="listData.length>0">
             <div class="infoTip">总计：{{total}}个库位 {{baseData.goodsTotal}}个 货品</div>
-            <el-table
+            <el-table class="w-full"
               :data="listData"
               stripe
               border
-              style="width: 100%"
+
               v-loading="loading"
             >
               <el-table-column

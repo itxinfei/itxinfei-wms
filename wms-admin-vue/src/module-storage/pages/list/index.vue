@@ -2,8 +2,8 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-input v-model="query.like_code" placeholder="盘点单号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-select v-model="query.status" placeholder="单据状态" clearable style="width: 140px">
+        <el-input v-model="query.like_code" placeholder="盘点单号" clearable class="filter-item" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="单据状态" clearable class="filter-md">
           <el-option v-for="i in statusOptions" :key="i.value" :label="i.label" :value="i.value" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
