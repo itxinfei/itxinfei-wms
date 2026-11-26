@@ -504,17 +504,6 @@ export default class extends mixins(SinglePage) {
       .tableInfo{
         padding-left: 0px;
       }
-
-      //下边的样式是设置表格行悬浮颜色
-      .el-table tbody tr:hover>td {
-          background-color:#ffffff!important
-      }
-      .hover-row{
-        background-color:#ffffff!important
-      }
-      .hover-row > td {
-        background-color:#ffffff!important
-      }
     }
 }
 

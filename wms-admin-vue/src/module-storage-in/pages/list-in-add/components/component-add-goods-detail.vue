@@ -562,7 +562,6 @@ export default class extends mixins(SinglePage) {
 </script>
 <style lang="scss">
 .divAddGoodsDetail{
-    .el-table tbody tr:hover>td { background-color: #FFFFFF !important }
     .edit-input{
         .el-input__inner{
             height: 20px;
