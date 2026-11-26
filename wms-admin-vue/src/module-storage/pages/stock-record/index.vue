@@ -28,7 +28,7 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column prop="createTime" label="时间" min-width="108">
+        <el-table-column prop="createTime" label="时间" min-width="104">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main">{{ fmt(row.createTime).slice(0, 10) }}</span>
@@ -46,9 +46,9 @@
         <el-table-column prop="way" label="模块" min-width="72" align="center">
           <template #default="{ row }">{{ wayMap[row.way] || '其他' }}</template>
         </el-table-column>
-        <el-table-column prop="code" label="来源单号" min-width="136" show-overflow-tooltip />
-        <el-table-column prop="locationName" label="库位" min-width="120" show-overflow-tooltip />
-        <el-table-column label="货品 / 批次" min-width="168">
+        <el-table-column prop="code" label="来源单号" min-width="132" show-overflow-tooltip />
+        <el-table-column prop="locationName" label="库位" min-width="118" show-overflow-tooltip />
+        <el-table-column label="货品 / 批次" min-width="162">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
@@ -64,7 +64,7 @@
         </el-table-column>
         <el-table-column prop="result" label="变动后" min-width="64" align="right" />
         <el-table-column prop="resultFree" label="可用" min-width="64" align="right" />
-        <el-table-column prop="createName" label="操作人" min-width="70" show-overflow-tooltip />
+        <el-table-column prop="createName" label="操作人" min-width="68" show-overflow-tooltip />
         <template #empty>
           <el-empty description="当前条件下没有库存流水" :image-size="80" />
         </template>
