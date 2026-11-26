@@ -13,29 +13,29 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="任务号" width="170" show-overflow-tooltip />
-        <el-table-column label="入库单号" width="165" show-overflow-tooltip>
+        <el-table-column prop="code" label="任务号" min-width="160" show-overflow-tooltip />
+        <el-table-column label="入库单号" min-width="155" show-overflow-tooltip>
           <template #default="{ row }">{{ receiptMap[String(row.receiptId)] || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="planNum" label="计划数量" width="80" align="right" />
-        <el-table-column prop="receivedNum" label="实收数量" width="80" align="right" />
-        <el-table-column label="状态" width="90">
+        <el-table-column prop="planNum" label="计划数量" min-width="80" align="right" />
+        <el-table-column prop="receivedNum" label="实收数量" min-width="80" align="right" />
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorName" label="作业员" width="100" show-overflow-tooltip />
-        <el-table-column prop="startTime" label="开始时间" min-width="200">
+        <el-table-column prop="operatorName" label="作业员" min-width="75" show-overflow-tooltip />
+        <el-table-column prop="startTime" label="开始时间" min-width="180">
           <template #default="{ row }">{{ fmtTime(row.startTime) }}</template>
         </el-table-column>
-        <el-table-column prop="endTime" label="结束时间" width="150">
+        <el-table-column prop="endTime" label="结束时间" min-width="150">
           <template #default="{ row }">{{ fmtTime(row.endTime) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="操作" min-width="135">
           <template #default="{ row }">
             <el-button v-if="row.status === 0" link type="primary" @click="openDistribute(row)">分派</el-button>
-            <el-button v-if="row.status === 1" link type="primary" @click="openReceive(row)">录入收货</el-button>
-            <el-button v-if="row.status === 1" link type="success" @click="handleComplete(row)">完成收货</el-button>
+            <el-button v-if="row.status === 1" link type="primary" @click="openReceive(row)">收货</el-button>
+            <el-button v-if="row.status === 1" link type="success" @click="handleComplete(row)">完成</el-button>
             <el-button link type="info" @click="openDetail(row)">查看</el-button>
           </template>
         </el-table-column>

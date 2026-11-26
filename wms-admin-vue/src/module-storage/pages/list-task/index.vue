@@ -14,21 +14,21 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column prop="code" label="任务号" width="160" show-overflow-tooltip />
-        <el-table-column prop="checkCode" label="盘点单号" width="135" show-overflow-tooltip />
-        <el-table-column prop="checkNum" label="轮次" width="65"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
-        <el-table-column prop="warehouseName" label="仓库" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="areaName" label="库区" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="stockTotal" label="库存条数" width="80" align="right" />
-        <el-table-column prop="checkTotal" label="已盘条数" width="80" align="right" />
-        <el-table-column prop="differenceNum" label="差异条数" width="80" align="right" />
-        <el-table-column prop="personName" label="盘点员" width="80" show-overflow-tooltip>
+        <el-table-column prop="code" label="任务号" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="checkCode" label="盘点单号" min-width="135" show-overflow-tooltip />
+        <el-table-column prop="checkNum" label="轮次" min-width="64"><template #default="{ row }">{{ row.checkNum === 1 ? '初盘' : '复盘' }}</template></el-table-column>
+        <el-table-column prop="warehouseName" label="仓库" min-width="108" show-overflow-tooltip />
+        <el-table-column prop="areaName" label="库区" min-width="108" show-overflow-tooltip />
+        <el-table-column prop="stockTotal" label="库存条数" min-width="73" align="right" />
+        <el-table-column prop="checkTotal" label="已盘条数" min-width="73" align="right" />
+        <el-table-column prop="differenceNum" label="差异条数" min-width="73" align="right" />
+        <el-table-column prop="personName" label="盘点员" min-width="72" show-overflow-tooltip>
           <template #default="{ row }">{{ row.personName || '未分派' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="80" align="center">
+        <el-table-column prop="status" label="状态" min-width="78" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] || '未知' }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="155" fixed="right">
+        <el-table-column label="操作" min-width="165">
           <template #default="{ row }">
             <el-button v-if="row.status !== 2" link type="primary" @click="distribute(row)">分派</el-button>
             <el-button v-if="row.status !== 2" link type="primary" @click="openEntry(row)">录入实盘</el-button>

@@ -13,32 +13,32 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="任务号" width="170" show-overflow-tooltip />
-        <el-table-column label="入库单号" width="150" show-overflow-tooltip>
+        <el-table-column prop="code" label="任务号" min-width="160" show-overflow-tooltip />
+        <el-table-column label="入库单号" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">{{ receiptMap[String(row.receiptId)] || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="goodsCode" label="货品编码" width="125" show-overflow-tooltip />
-        <el-table-column prop="goodsName" label="货品名称" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次号" width="70" show-overflow-tooltip />
-        <el-table-column prop="planNum" label="待上架" width="65" align="right" />
-        <el-table-column prop="putNum" label="已上架" width="65" align="right" />
-        <el-table-column label="库位" width="85" show-overflow-tooltip>
+        <el-table-column prop="goodsCode" label="货品编码" min-width="115" show-overflow-tooltip />
+        <el-table-column prop="goodsName" label="货品名称" min-width="119" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次号" min-width="65" show-overflow-tooltip />
+        <el-table-column prop="planNum" label="待上架" min-width="65" align="right" />
+        <el-table-column prop="putNum" label="已上架" min-width="65" align="right" />
+        <el-table-column label="库位" min-width="85" show-overflow-tooltip>
           <template #default="{ row }">{{ locationMap[String(row.locationId)] || '未分配' }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operatorName" label="作业员" width="85" show-overflow-tooltip>
+        <el-table-column prop="operatorName" label="作业员" min-width="70" show-overflow-tooltip>
           <template #default="{ row }">{{ row.operatorName || '未分配' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="135" fixed="right">
+        <el-table-column label="操作" min-width="135">
           <template #default="{ row }">
             <el-button v-if="row.status === 0 || row.status === 1" link type="primary" @click="openDistribute(row)">
-              分配库位
+              分配
             </el-button>
-            <el-button v-if="row.status === 1" link type="success" @click="handleComplete(row)">完成上架</el-button>
+            <el-button v-if="row.status === 1" link type="success" @click="handleComplete(row)">完成</el-button>
             <el-button link type="info" @click="openDetail(row)">查看</el-button>
           </template>
         </el-table-column>
