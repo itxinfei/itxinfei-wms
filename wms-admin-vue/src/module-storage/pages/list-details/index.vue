@@ -1,5 +1,11 @@
 <template>
   <div class="wms-page">
+    <div v-if="notFound" class="wms-panel">
+      <el-empty description="盘点单不存在或已删除">
+        <el-button type="primary" @click="router.push('/check')">返回盘点单列表</el-button>
+      </el-empty>
+    </div>
+    <template v-else>
     <div class="wms-panel">
       <div class="wms-toolbar">
         <span class="wms-section-title">盘点单 {{ header.code }}</span>
@@ -56,6 +62,7 @@
         </el-table-column>
       </el-table>
     </div>
+    </template>
   </div>
 </template>
 
@@ -71,6 +78,7 @@ const router = useRouter()
 const header = ref<any>({})
 const lists = ref<any[]>([])
 const tasks = ref<any[]>([])
+const notFound = ref(false)
 const id = route.params.id
 const fmt = (v?: string) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
 const statusText = (s: number) => ({ 1: '新建', 2: '一盘', 3: '一盘完成', 4: '复盘', 5: '复盘完成', 6: '已取消' } as any)[s] || '未知'
@@ -79,11 +87,18 @@ const checkDimensionMap: Record<string, string> = { GOODS: '货品', HP: '货品
 const checkTypeText = (v?: string) => (v ? checkTypeMap[v] || v : '—')
 const checkDimensionText = (v?: string) => (v ? checkDimensionMap[v] || v : '—')
 async function load() {
-  const res: any = await request({ url: `/check/detail/${id}`, method: 'get' })
-  header.value = res.data?.header || {}
-  lists.value = res.data?.lists || []
-  tasks.value = res.data?.checkTaskEntity2 ? [res.data.checkTaskEntity2] : []
-  if (res.data?.checkTaskEntity1 && res.data.checkTaskEntity1.id !== res.data.checkTaskEntity2?.id) tasks.value.push(res.data.checkTaskEntity1)
+  try {
+    const res: any = await request({ url: `/check/detail/${id}`, method: 'get' })
+    header.value = res.data?.header || {}
+    lists.value = res.data?.lists || []
+    tasks.value = res.data?.checkTaskEntity2 ? [res.data.checkTaskEntity2] : []
+    if (res.data?.checkTaskEntity1 && res.data.checkTaskEntity1.id !== res.data.checkTaskEntity2?.id) tasks.value.push(res.data.checkTaskEntity1)
+  } catch {
+    notFound.value = true
+    header.value = {}
+    lists.value = []
+    tasks.value = []
+  }
 }
 async function createTask() {
   const res: any = await request({ url: '/check/task', method: 'post', data: [id] })

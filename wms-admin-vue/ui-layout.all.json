@@ -67,8 +67,9 @@
       "name": "outbound-create"
     },
     {
-      "path": "/#/outbound/detail/1",
-      "name": "outbound-detail"
+      "path": "/#/outbound/detail/2125446019310161921",
+      "name": "outbound-detail",
+      "tableOptional": true
     },
     {
       "path": "/#/picking",
@@ -88,8 +89,9 @@
       "tableOptional": true
     },
     {
-      "path": "/#/check/detail/1",
-      "name": "check-detail"
+      "path": "/#/check/detail/2125497364805320706",
+      "name": "check-detail",
+      "tableOptional": true
     },
     {
       "path": "/#/loss-profit",

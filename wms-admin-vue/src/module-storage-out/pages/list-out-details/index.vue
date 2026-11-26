@@ -1,5 +1,11 @@
 <template>
   <div class="wms-page">
+    <div v-if="notFound" class="wms-panel">
+      <el-empty description="出库单不存在或已删除">
+        <el-button type="primary" @click="router.push('/outbound')">返回出库单列表</el-button>
+      </el-empty>
+    </div>
+    <template v-else>
     <div class="wms-panel">
       <div class="wms-toolbar">
         <span class="wms-section-title">出库单 {{ header.code }}</span>
@@ -69,6 +75,7 @@
         </el-table-column>
       </el-table>
     </div>
+    </template>
   </div>
 </template>
 
@@ -85,6 +92,7 @@ const router = useRouter()
 const header = ref<any>({})
 const lists = ref<any[]>([])
 const shortages = ref<any[]>([])
+const notFound = ref(false)
 const id = route.params.id
 const statusText = (s: number) => ({ 1: '新建', 2: '拣货中', 3: '已取消', 4: '拣货完成', 5: '交接中', 6: '交接完成' } as any)[s] || '未知'
 const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
@@ -92,13 +100,20 @@ const outTypeMap: Record<string, string> = { SALE: '销售出库', RETURN: '退�
 const outTypeText = (v?: string) => (v ? outTypeMap[v] || v : '—')
 const lineDiff = (row: any) => Number(row.outboundNum || 0) - Number(row.pickingNum || 0)
 async function load() {
-  const res: any = await request({ url: `/outbound/detail/${id}`, method: 'get' })
-  header.value = res.data?.header || {}
-  lists.value = res.data?.lists || []
-  if ((header.value.status || 0) >= 4) {
-    const shortageRes: any = await request({ url: '/shortage/list', method: 'get', params: { masterId: id } })
-    shortages.value = shortageRes.data || []
-  } else {
+  try {
+    const res: any = await request({ url: `/outbound/detail/${id}`, method: 'get' })
+    header.value = res.data?.header || {}
+    lists.value = res.data?.lists || []
+    if ((header.value.status || 0) >= 4) {
+      const shortageRes: any = await request({ url: '/shortage/list', method: 'get', params: { masterId: id } })
+      shortages.value = shortageRes.data || []
+    } else {
+      shortages.value = []
+    }
+  } catch {
+    notFound.value = true
+    header.value = {}
+    lists.value = []
     shortages.value = []
   }
 }
