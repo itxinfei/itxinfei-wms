@@ -37,7 +37,9 @@
         <el-table-column prop="differenceNum" label="差异" width="100" align="right">
           <template #default="{ row }">{{ header.status === 3 ? '—' : lineDiff(row) }}</template>
         </el-table-column>
-        <el-table-column prop="batchNo" label="批次" width="120" />
+        <el-table-column prop="batchNo" label="批次" width="120">
+          <template #default="{ row }">{{ row.batchNo || '—' }}</template>
+        </el-table-column>
         <el-table-column prop="status" label="状态" width="90" align="center">
           <template #default="{ row }">{{ header.status === 3 ? '已取消' : row.status === 2 ? '已分配' : '待分配' }}</template>
         </el-table-column>
