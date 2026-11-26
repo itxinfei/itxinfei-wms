@@ -40,10 +40,10 @@
               label="仓库类型"
               prop="type"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="form.type"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -62,12 +62,12 @@
               label="省/市/区"
               prop="location"
             >
-              <el-cascader
+              <el-cascader class="w-full"
                 v-model="form.location"
                 :options="locationOptions"
                 :props="{ expandTrigger: 'hover' }"
                 clearable
-                style="width: 100%"
+
               >
               </el-cascader>
             </el-form-item>

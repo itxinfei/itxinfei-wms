@@ -25,11 +25,11 @@
             label="承运商"
             prop="carrierId"
           >
-            <el-select
+            <el-select class="w-full"
               v-model="formData.carrierId"
               clearable
               placeholder="请选择"
-              style="width:100%"
+
             >
               <el-option
                 v-for="item in operatorData"
@@ -45,13 +45,13 @@
             label="计划出库时间"
             prop="planOutTime"
           >
-            <el-date-picker
+            <el-date-picker class="w-full"
               v-model="formData.planOutTime"
               type="date"
               value-format="yyyy-MM-dd HH:mm:ss"
               prefix-icon="el-icon-date"
               clearable
-              style="width:100%"
+
               :picker-options="pickerOptions"
               placeholder="选择日期时间"
             >

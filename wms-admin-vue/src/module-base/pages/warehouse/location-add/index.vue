@@ -11,11 +11,11 @@
         <el-row :gutter="30">
           <el-col :span="6">
             <el-form-item label="库区" prop="location">
-              <el-cascader  v-model="form.location"
+              <el-cascader class="w-full"  v-model="form.location"
                             @change="handleItemChange"
                             :props="cascaderOptions.props"
                             clearable
-                            style="width:100%"
+
                             v-if="cascaderOptionsFlag"
               >
               </el-cascader>
@@ -43,10 +43,10 @@
           </el-col>
           <el-col :span="6">
             <el-form-item label="温度类型" prop="temperatureType">
-                <el-select
+                <el-select class="w-full"
                   v-model="form.temperatureType"
                   placeholder="请选择"
-                  style="width: 100%"
+
                   clearable
                 >
                   <el-option
@@ -62,10 +62,10 @@
         <el-row :gutter="30">
           <el-col :span="6">
             <el-form-item label="承重类型" prop="bearingType">
-                <el-select
+                <el-select class="w-full"
                   v-model="form.bearingType"
                   placeholder="请选择"
-                  style="width: 100%"
+
                   clearable
                 >
                   <el-option
@@ -79,10 +79,10 @@
           </el-col>
           <el-col :span="6">
             <el-form-item label="用途属性" prop="useType">
-                <el-select
+                <el-select class="w-full"
                   v-model="form.useType"
                   placeholder="请选择"
-                  style="width: 100%"
+
                   clearable
                 >
                   <el-option

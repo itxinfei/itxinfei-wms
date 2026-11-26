@@ -26,10 +26,10 @@
               label="所属仓库"
               prop="warehouseId"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.warehouseId"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -59,10 +59,10 @@
               label="温度类型"
               prop="temperatureType"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.temperatureType"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -82,10 +82,10 @@
               label="承重类型"
               prop="bearingType"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.bearingType"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -102,10 +102,10 @@
               label="用途属性"
               prop="useType"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.useType"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option

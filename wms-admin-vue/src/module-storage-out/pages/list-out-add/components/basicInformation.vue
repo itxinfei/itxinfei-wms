@@ -26,11 +26,11 @@
             label="仓库名称"
             prop="warehouseId"
           >
-            <el-select
+            <el-select class="w-full"
               v-model="formData.warehouseId"
               clearable
               placeholder="请选择"
-              style="width:100%"
+
               @change="handleWarehouse"
             >
               <el-option
@@ -47,11 +47,11 @@
             label="库区名称"
             prop="areaId"
           >
-            <el-select
+            <el-select class="w-full"
               v-model="formData.areaId"
               clearable
               placeholder="请选择"
-              style="width:100%"
+
               @change="handleArrea"
             >
               <el-option
@@ -70,11 +70,11 @@
             label="货主编号"
             prop="ownerId"
           >
-            <el-select
+            <el-select class="w-full"
               v-model="formData.ownerId"
               clearable
               placeholder="请选择"
-              style="width:100%"
+
             >
               <el-option
                 v-for="item in ownerData"
@@ -90,11 +90,11 @@
             label="货主"
             prop="ownerName"
           >
-            <!-- <el-select
+            <!-- <el-select class="w-full"
               v-model="formData.ownerId"
               clearable
               placeholder="请选择"
-              style="width:100%"
+
             >
               <el-option
                 v-for="item in ownerData"
@@ -120,11 +120,11 @@
             label="出库类型"
             prop="type"
           >
-            <el-select
+            <el-select class="w-full"
               v-model="formData.type"
               clearable
               placeholder="请选择"
-              style="width:100%"
+
             >
               <el-option
                 v-for="item in typeData"

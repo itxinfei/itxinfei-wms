@@ -1,7 +1,6 @@
 <template>
   <div class="wms-page">
     <div class="wms-panel">
-      <div class="wms-section-title">新增出库单</div>
       <el-form :model="form" label-width="96px" class="form-grid">
         <el-form-item label="仓库" required>
           <el-select v-model="form.warehouseId" placeholder="请选择仓库" filterable class="w-full">

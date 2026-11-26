@@ -90,10 +90,10 @@
               label="质检方式"
               prop="inspectionType"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.inspectionType"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -110,10 +110,10 @@
               label="温度要求"
               prop="temperatureType"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.temperatureType"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -130,10 +130,10 @@
               label="承重要求"
               prop="bearingType"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.bearingType"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option
@@ -168,10 +168,10 @@
               label="指定库区"
               prop="areaId"
             >
-              <el-select
+              <el-select class="w-full"
                 v-model="formData.areaId"
                 placeholder="请选择"
-                style="width: 100%"
+
                 clearable
               >
                 <el-option

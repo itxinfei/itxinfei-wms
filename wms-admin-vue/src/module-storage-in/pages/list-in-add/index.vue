@@ -37,13 +37,13 @@
           </el-col>
           <el-col :span="6">
             <el-form-item label="计划到达时间" prop="planArrivalTime">
-              <el-date-picker
+              <el-date-picker class="w-full"
                 v-model="form.planArrivalTime"
                 type="datetime"
                 value-format="yyyy-MM-dd HH:mm:ss"
                 prefix-icon="el-icon-date"
                 clearable
-                style="width:100%"
+
                 placeholder="选择日期时间"
                 :picker-options="pickerOptions"
                 >
@@ -69,7 +69,7 @@
         <el-row :gutter="30">
           <el-col :span="6">
             <el-form-item label="仓库" prop="warehouseId">
-              <el-select placeholder="请选择仓库" v-model="form.warehouseId" style="width:100%" clearable @focus="warehouseFocus">
+              <el-select class="w-full" placeholder="请选择仓库" v-model="form.warehouseId" clearable @focus="warehouseFocus">
                 <el-option v-for="item in warehouseData" :key="item.id" :label="item.name" :value="item.id"></el-option>
               </el-select>
             </el-form-item>

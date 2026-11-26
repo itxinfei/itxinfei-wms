@@ -12,12 +12,12 @@
     </div>
     <div v-if="tableData.length>0">
       <div class="infoTip marginLeft">合计： <span>{{totalData.goodsTotal}} 个</span> 货品 总体积 <span>{{totalData.volumeTotal}} m³</span></div>
-      <el-table
+      <el-table class="w-full"
         ref="table"
         :data="tableData"
         stripe
         border
-        style="width: 100%"
+
         v-loading="loading"
         @selection-change="handleSelectionChange"
       >
@@ -107,7 +107,7 @@
         <el-table-column
           label="操作"
           width="200"
-         
+
         >
           <template slot-scope="{row}">
             <base-button
