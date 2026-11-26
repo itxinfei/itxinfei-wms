@@ -38,7 +38,7 @@
         </el-table-column>
         <el-table-column prop="type" label="业务动作" min-width="94" align="center">
           <template #default="{ row }">
-            <el-tag size="small" effect="plain" :type="row.type === 'INBOUND' ? 'success' : row.type === 'OUTBOUND' ? 'warning' : 'info'">
+            <el-tag size="small" effect="plain" :type="row.type === 'INBOUND' || row.type === 'UNFREEZE' ? 'success' : row.type === 'OUTBOUND' || row.type === 'FREEZE' ? 'warning' : 'info'">
               {{ typeMap[row.type] || '其他' }}
             </el-tag>
           </template>
@@ -46,7 +46,14 @@
         <el-table-column prop="way" label="模块" min-width="72" align="center">
           <template #default="{ row }">{{ wayMap[row.way] || '其他' }}</template>
         </el-table-column>
-        <el-table-column prop="code" label="来源单号" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="code" label="来源单号" min-width="150">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
+              <span v-if="row.remark" class="wms-cell-sub" :title="row.remark">{{ row.remark }}</span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column prop="locationName" label="库位" min-width="118" show-overflow-tooltip />
         <el-table-column label="货品 / 批次" min-width="162">
           <template #default="{ row }">
@@ -101,25 +108,31 @@ const typeOptions = [
   { label: '全部动作', value: '' },
   { label: '入库上架', value: 'INBOUND' },
   { label: '出库交接', value: 'OUTBOUND' },
-  { label: '损益调整', value: 'ADJUST' }
+  { label: '损益调整', value: 'ADJUST' },
+  { label: '人工冻结', value: 'FREEZE' },
+  { label: '人工解冻', value: 'UNFREEZE' }
 ]
 const typeMap: Record<string, string> = {
   INBOUND: '入库上架',
   OUTBOUND: '出库交接',
-  ADJUST: '损益调整'
+  ADJUST: '损益调整',
+  FREEZE: '人工冻结',
+  UNFREEZE: '人工解冻'
 }
 const wayOptions = [
   { label: '全部模块', value: '' },
   { label: '上架', value: 'GROUNDING' },
   { label: '交接', value: 'HANDOVER' },
   { label: '拣货', value: 'PICKING' },
-  { label: '盘点', value: 'CHECK' }
+  { label: '盘点', value: 'CHECK' },
+  { label: '人工', value: 'MANUAL' }
 ]
 const wayMap: Record<string, string> = {
   GROUNDING: '上架',
   HANDOVER: '交接',
   PICKING: '拣货',
-  CHECK: '盘点'
+  CHECK: '盘点',
+  MANUAL: '人工'
 }
 
 function params(includePage = true) {

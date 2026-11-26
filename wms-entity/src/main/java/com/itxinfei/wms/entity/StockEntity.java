@@ -34,6 +34,7 @@ public class StockEntity extends BaseEntity {
     @TableField("batch_no") private String batchNo;
     @TableField("total") private BigDecimal total;
     @TableField("frozen") private BigDecimal frozen;
+    @TableField("manual_frozen") private BigDecimal manualFrozen;
     @TableField("free") private BigDecimal free;
     @TableField("status") private Integer status;
     @TableField("remark") private String remark;

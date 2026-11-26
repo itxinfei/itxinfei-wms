@@ -3,13 +3,16 @@ package com.itxinfei.wms.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
+import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.service.StockService;
+import com.itxinfei.wms.service.StockSummaryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -22,9 +25,31 @@ import java.util.Map;
 public class StockController extends BaseController {
 
     private final StockService stockService;
+    private final StockSummaryService stockSummaryService;
 
-    public StockController(StockService stockService) {
+    public StockController(StockService stockService, StockSummaryService stockSummaryService) {
         this.stockService = stockService;
+        this.stockSummaryService = stockSummaryService;
+    }
+
+    @Operation(summary = "全仓库存健康汇总")
+    @GetMapping("/summary")
+    public R<Map<String, Object>> summary() {
+        return success(stockSummaryService.summary());
+    }
+
+    @Operation(summary = "人工冻结库存")
+    @PostMapping("/freeze")
+    public R<Map<String, Object>> freeze(@RequestBody Map<String, Object> data) {
+        return success(stockService.freezeManual(longValue(data.get("stockId"), "库存ID"),
+                decimalValue(data.get("qty")), stringValue(data.get("reason"))));
+    }
+
+    @Operation(summary = "人工解冻库存")
+    @PutMapping("/unfreeze")
+    public R<Map<String, Object>> unfreeze(@RequestBody Map<String, Object> data) {
+        return success(stockService.unfreezeManual(longValue(data.get("stockId"), "库存ID"),
+                decimalValue(data.get("qty")), stringValue(data.get("reason"))));
     }
 
     @Operation(summary = "分页查询库存")
@@ -74,5 +99,31 @@ public class StockController extends BaseController {
     public R<Void> delete(@RequestParam Long id) {
         stockService.removeById(id);
         return success();
+    }
+
+    private Long longValue(Object value, String field) {
+        if (value == null || String.valueOf(value).isBlank()) {
+            throw new BizException(field + "不能为空");
+        }
+        try {
+            return Long.valueOf(String.valueOf(value));
+        } catch (NumberFormatException e) {
+            throw new BizException(field + "格式不正确");
+        }
+    }
+
+    private BigDecimal decimalValue(Object value) {
+        if (value == null || String.valueOf(value).isBlank()) {
+            throw new BizException("数量不能为空");
+        }
+        try {
+            return new BigDecimal(String.valueOf(value));
+        } catch (NumberFormatException e) {
+            throw new BizException("数量格式不正确");
+        }
+    }
+
+    private String stringValue(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 }

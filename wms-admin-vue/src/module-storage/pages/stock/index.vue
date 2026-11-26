@@ -2,22 +2,33 @@
   <div class="wms-page">
     <div class="wms-panel summary">
       <div class="summary-cell">
-        <span class="summary-label">库存批次</span>
-        <b class="summary-value wms-num">{{ total }}</b>
+        <span class="summary-label">全仓批次</span>
+        <b class="summary-value wms-num">{{ formatQty(summary.batchCount) }}</b>
       </div>
       <div class="summary-cell">
-        <span class="summary-label">本页在库</span>
-        <b class="summary-value wms-num">{{ pageTotal }}</b>
+        <span class="summary-label">全仓在库</span>
+        <b class="summary-value wms-num">{{ formatQty(summary.totalQty) }}</b>
       </div>
       <div class="summary-cell">
-        <span class="summary-label">本页冻结</span>
-        <b class="summary-value wms-num">{{ pageFrozen }}</b>
+        <span class="summary-label">冻结</span>
+        <b class="summary-value wms-num">{{ formatQty(summary.frozenQty) }}</b>
+        <span class="summary-sub">人工 {{ formatQty(summary.manualFrozenQty) }}</span>
       </div>
       <div class="summary-cell">
-        <span class="summary-label">本页可用</span>
-        <b class="summary-value wms-num is-primary">{{ pageFree }}</b>
+        <span class="summary-label">可用</span>
+        <b class="summary-value wms-num is-primary">{{ formatQty(summary.freeQty) }}</b>
       </div>
-      <p class="summary-note">统计仅按当前页，不是全仓总量</p>
+      <p class="summary-note">统计全仓在库批次，不是当前页</p>
+    </div>
+
+    <div class="wms-panel health">
+      <span class="health-label">库龄</span>
+      <span class="health-item">0–30 天 <b class="wms-num">{{ formatQty(summary.age0To30Qty) }}</b></span>
+      <span class="health-item">31–60 天 <b class="wms-num">{{ formatQty(summary.age31To60Qty) }}</b></span>
+      <span class="health-item">61–90 天 <b class="wms-num">{{ formatQty(summary.age61To90Qty) }}</b></span>
+      <span class="health-item" :class="{ 'is-warn': Number(summary.ageOver90Qty) > 0 }">90 天以上 <b class="wms-num">{{ formatQty(summary.ageOver90Qty) }}</b></span>
+      <span class="health-item" :class="{ 'is-warn': Number(summary.zeroFreeBatches) > 0 }">零可用批次 <b class="wms-num">{{ formatQty(summary.zeroFreeBatches) }}</b></span>
+      <span class="health-note">按库存行建账时间分桶</span>
     </div>
 
     <div class="wms-panel">
@@ -32,7 +43,7 @@
         <el-input v-model="query.like_locationCode" placeholder="库位编码" clearable class="filter-sm" @keyup.enter="search" />
         <el-select v-model="query.status" placeholder="库存状态" clearable class="filter-xs" @change="search">
           <el-option label="正常" :value="1" />
-          <el-option label="冻结" :value="0" />
+          <el-option label="有人工冻结" :value="2" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
@@ -42,7 +53,7 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
         <el-table-column type="index" label="#" width="36" />
-        <el-table-column label="仓库 / 库区库位" min-width="250">
+        <el-table-column label="仓库 / 库区库位" min-width="225">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
@@ -50,8 +61,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="ownerName" label="货主" min-width="138" show-overflow-tooltip />
-        <el-table-column label="货品 / 编码" min-width="215">
+        <el-table-column prop="ownerName" label="货主" min-width="125" show-overflow-tooltip />
+        <el-table-column label="货品 / 编码" min-width="190">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
@@ -59,19 +70,38 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="batchNo" label="批次" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="total" label="总数" width="58" align="right" />
-        <el-table-column prop="frozen" label="冻结" width="50" align="right" />
-        <el-table-column prop="free" label="可用" width="50" align="right">
+        <el-table-column label="批次 / 状态" min-width="135">
           <template #default="{ row }">
-            <span :class="{ 'is-empty': Number(row.free) === 0 }">{{ row.free }}</span>
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.batchNo">{{ row.batchNo || '—' }}</span>
+              <span class="wms-cell-sub">
+                <el-tag v-if="stockState(row).type" size="small" effect="plain" :type="stockState(row).type">
+                  {{ stockState(row).text }}
+                </el-tag>
+                <span v-else>{{ stockState(row).text }}</span>
+              </span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="65" align="center">
+        <el-table-column prop="total" label="总数" width="58" align="right" />
+        <el-table-column label="冻结" width="62" align="right">
           <template #default="{ row }">
-            <el-tag size="small" effect="plain" :type="row.status === 1 ? 'success' : 'info'">
-              {{ row.status === 1 ? '正常' : '冻结' }}
-            </el-tag>
+            <div class="wms-cell-stack is-right">
+              <span class="wms-cell-main wms-num">{{ formatQty(row.frozen) }}</span>
+              <span v-if="Number(row.manualFrozen) > 0" class="wms-cell-sub">人工 {{ formatQty(row.manualFrozen) }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="free" label="可用" width="50" align="right">
+          <template #default="{ row }">
+            <span :class="{ 'is-empty': Number(row.free) === 0 }">{{ formatQty(row.free) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120" align="center">
+          <template #default="{ row }">
+            <el-button v-if="Number(row.free) > 0" link type="warning" @click="openFreeze(row)">冻结</el-button>
+            <el-button v-if="Number(row.manualFrozen) > 0" link type="primary" @click="openUnfreeze(row)">解冻</el-button>
+            <span v-if="Number(row.free) <= 0 && Number(row.manualFrozen) <= 0" class="action-empty">—</span>
           </template>
         </el-table-column>
         <template #empty>
@@ -91,11 +121,43 @@
         />
       </div>
     </div>
+
+    <el-dialog v-model="dialog.visible" :title="dialog.mode === 'freeze' ? '人工冻结库存' : '人工解冻库存'" width="520px" destroy-on-close>
+      <el-form label-width="82px">
+        <el-form-item label="库存">
+          <div class="wms-cell-stack">
+            <span class="wms-cell-main">{{ dialog.row.goodsName || '—' }} · {{ dialog.row.batchNo || '无批次' }}</span>
+            <span class="wms-cell-sub">{{ dialog.row.ownerName || '—' }} · {{ dialog.row.locationCode || '—' }}</span>
+          </div>
+        </el-form-item>
+        <el-form-item :label="dialog.mode === 'freeze' ? '可冻结' : '可解冻'">
+          <span class="wms-num">{{ formatQty(dialog.max) }}</span>
+        </el-form-item>
+        <el-form-item label="数量" required>
+          <el-input-number v-model="dialog.qty" :min="0.001" :max="dialog.max" :precision="3" :step="1" class="dialog-qty" />
+        </el-form-item>
+        <el-form-item label="原因" required>
+          <el-input
+            v-model="dialog.reason"
+            type="textarea"
+            :rows="3"
+            maxlength="200"
+            show-word-limit
+            :placeholder="dialog.mode === 'freeze' ? '例如：质量待检、客户锁定、盘点差异' : '例如：质检合格、客户解除锁定'"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialog.visible = false">取消</el-button>
+        <el-button type="primary" :loading="dialog.saving" @click="submitDialog">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
 
 defineOptions({ name: 'StockList' })
@@ -106,30 +168,66 @@ const warehouses = ref<any[]>([])
 const owners = ref<any[]>([])
 const page = reactive({ current: 1, size: 10 })
 const query = reactive<any>({ warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '', status: '' })
+const summary = reactive<any>({
+  batchCount: 0,
+  totalQty: 0,
+  frozenQty: 0,
+  manualFrozenQty: 0,
+  freeQty: 0,
+  zeroFreeBatches: 0,
+  age0To30Qty: 0,
+  age31To60Qty: 0,
+  age61To90Qty: 0,
+  ageOver90Qty: 0
+})
+const dialog = reactive<any>({ visible: false, mode: 'freeze', row: {}, max: 0, qty: 1, reason: '', saving: false })
 
-const pageTotal = computed(() => sumBy('total'))
-const pageFrozen = computed(() => sumBy('frozen'))
-const pageFree = computed(() => sumBy('free'))
+function formatQty(value: any) {
+  return Number(value || 0).toLocaleString('zh-CN', { maximumFractionDigits: 3 })
+}
 
-function sumBy(key: string) {
-  return rows.value.reduce((sum, row) => sum + Number(row[key] || 0), 0)
+function stockState(row: any) {
+  if (Number(row.free) <= 0 && Number(row.manualFrozen) > 0) {
+    return { text: '人工冻结', type: 'info' }
+  }
+  if (Number(row.manualFrozen) > 0) {
+    return { text: '部分冻结', type: 'warning' }
+  }
+  if (Number(row.frozen) > 0) {
+    return { text: '出库锁定', type: 'primary' }
+  }
+  return { text: '正常', type: '' }
+}
+
+async function loadSummary() {
+  try {
+    const res: any = await request({ url: '/stock/summary', method: 'get' })
+    Object.assign(summary, res.data || {})
+  } catch {
+    // 汇总失败不阻塞库存列表，顶部保留上一次数值
+  }
 }
 
 async function load() {
   loading.value = true
   try {
-    const res: any = await request({
-      url: '/stock/page',
-      method: 'get',
-      params: {
-        current: page.current,
-        size: page.size,
-        ...query,
-        status: query.status === '' ? undefined : query.status
-      }
-    })
+    const params: any = {
+      current: page.current,
+      size: page.size,
+      ...query
+    }
+    if (query.status === 2) {
+      delete params.status
+      params.gt_manualFrozen = 0
+    } else if (query.status === '') {
+      delete params.status
+    }
+    const res: any = await request({ url: '/stock/page', method: 'get', params })
     rows.value = res.data?.records || []
     total.value = Number(res.data?.total || 0)
+  } catch {
+    rows.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
@@ -144,14 +242,71 @@ const reset = () => {
   search()
 }
 
+function openFreeze(row: any) {
+  Object.assign(dialog, {
+    visible: true,
+    mode: 'freeze',
+    row,
+    max: Number(row.free || 0),
+    qty: Number(row.free || 0) > 1 ? 1 : Number(row.free || 0),
+    reason: '',
+    saving: false
+  })
+}
+
+function openUnfreeze(row: any) {
+  const max = Number(row.manualFrozen || 0)
+  Object.assign(dialog, {
+    visible: true,
+    mode: 'unfreeze',
+    row,
+    max,
+    qty: max > 1 ? 1 : max,
+    reason: '',
+    saving: false
+  })
+}
+
+async function submitDialog() {
+  if (!dialog.reason.trim()) {
+    ElMessage.warning('请填写原因')
+    return
+  }
+  if (Number(dialog.qty) <= 0 || Number(dialog.qty) > Number(dialog.max)) {
+    ElMessage.warning('数量应在 1 到可操作上限之间')
+    return
+  }
+  dialog.saving = true
+  try {
+    await request({
+      url: dialog.mode === 'freeze' ? '/stock/freeze' : '/stock/unfreeze',
+      method: dialog.mode === 'freeze' ? 'post' : 'put',
+      data: { stockId: dialog.row.id, qty: dialog.qty, reason: dialog.reason.trim() }
+    })
+    ElMessage.success(dialog.mode === 'freeze' ? '已冻结' : '已解冻')
+    dialog.visible = false
+    await Promise.all([load(), loadSummary()])
+  } catch {
+    // 接口错误由 request 拦截器统一提示
+  } finally {
+    dialog.saving = false
+  }
+}
+
 onMounted(async () => {
-  const [w, o] = await Promise.all([
-    request({ url: '/warehouse/list', method: 'get' }),
-    request({ url: '/owner/list', method: 'get' })
-  ])
-  warehouses.value = w.data || []
-  owners.value = o.data || []
-  load()
+  try {
+    const [w, o] = await Promise.all([
+      request({ url: '/warehouse/list', method: 'get' }),
+      request({ url: '/owner/list', method: 'get' })
+    ])
+    warehouses.value = w.data || []
+    owners.value = o.data || []
+  } catch {
+    // 下拉失败不阻塞库存列表，筛选留空即可
+  } finally {
+    load()
+    loadSummary()
+  }
 })
 </script>
 
@@ -184,11 +339,43 @@ onMounted(async () => {
   color: var(--wms-primary);
 }
 
+.summary-sub {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
 .summary-note {
   margin-left: auto;
   color: var(--wms-text-secondary);
   font-size: 11px;
   line-height: 18px;
+}
+
+.health {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
+.health-label {
+  color: var(--wms-text);
+  font-weight: 600;
+}
+
+.health-item b {
+  color: var(--wms-text);
+  font-weight: 600;
+}
+
+.health-item.is-warn b {
+  color: var(--wms-warning-strong);
+}
+
+.health-note {
+  margin-left: auto;
 }
 
 .filter-md {
@@ -207,8 +394,21 @@ onMounted(async () => {
   color: var(--wms-text-placeholder);
 }
 
+.wms-cell-stack.is-right {
+  align-items: flex-end;
+}
+
+.action-empty {
+  color: var(--wms-text-placeholder);
+}
+
+.dialog-qty {
+  width: 180px;
+}
+
 @media (max-width: 900px) {
-  .summary-note {
+  .summary-note,
+  .health-note {
     margin-left: 0;
     width: 100%;
   }

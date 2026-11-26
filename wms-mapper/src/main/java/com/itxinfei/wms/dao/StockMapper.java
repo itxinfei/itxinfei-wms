@@ -26,4 +26,16 @@ public interface StockMapper extends BaseMapper<StockEntity> {
     @Update("update wms_stock set frozen = frozen - #{qty}, free = free + #{qty}, version = version + 1 " +
             "where id = #{id} and frozen >= #{qty} and logic_del = 1")
     int unfreeze(@Param("id") Long id, @Param("qty") BigDecimal qty);
+
+    @Update("update wms_stock set manual_frozen = manual_frozen + #{qty}, frozen = frozen + #{qty}, " +
+            "free = free - #{qty}, version = version + 1 " +
+            "where id = #{id} and status = 1 and free >= #{qty} and logic_del = 1 " +
+            "and not exists (select 1 from wms_location_lock l where l.location_id = #{locationId} " +
+            "and l.status = 1 and l.logic_del = 1)")
+    int freezeManual(@Param("id") Long id, @Param("locationId") Long locationId, @Param("qty") BigDecimal qty);
+
+    @Update("update wms_stock set manual_frozen = manual_frozen - #{qty}, frozen = frozen - #{qty}, " +
+            "free = free + #{qty}, version = version + 1 " +
+            "where id = #{id} and manual_frozen >= #{qty} and frozen >= #{qty} and logic_del = 1")
+    int unfreezeManual(@Param("id") Long id, @Param("qty") BigDecimal qty);
 }
