@@ -8,9 +8,11 @@ import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.entity.GoodsEntity;
 import com.itxinfei.wms.entity.OutboundEntity;
 import com.itxinfei.wms.entity.OutboundListEntity;
+import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.service.GoodsService;
 import com.itxinfei.wms.service.OutboundListService;
 import com.itxinfei.wms.service.OutboundService;
+import com.itxinfei.wms.service.StockService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,12 +35,14 @@ public class OutboundListController extends BaseController {
     private final OutboundListService outboundListService;
     private final OutboundService outboundService;
     private final GoodsService goodsService;
+    private final StockService stockService;
 
     public OutboundListController(OutboundListService outboundListService, OutboundService outboundService,
-                                  GoodsService goodsService) {
+                                  GoodsService goodsService, StockService stockService) {
         this.outboundListService = outboundListService;
         this.outboundService = outboundService;
         this.goodsService = goodsService;
+        this.stockService = stockService;
     }
 
     @Operation(summary = "分页查询出库明细")
@@ -96,7 +100,12 @@ public class OutboundListController extends BaseController {
     @PostMapping("/batch")
     @Transactional(rollbackFor = Exception.class)
     public R<Object> batch(@RequestBody Object body) {
-        List<OutboundListEntity> lists = parseList(body);
+        List<OutboundListEntity> lists;
+        if (body instanceof Map<?, ?> map && map.get("stockIds") != null) {
+            lists = fromStockIds(map);
+        } else {
+            lists = parseList(body);
+        }
         if (lists.isEmpty()) {
             throw new BizException("明细不能为空");
         }
@@ -207,6 +216,52 @@ public class OutboundListController extends BaseController {
         if (item.getOutboundNum() == null || item.getOutboundNum().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BizException("出库数量必须大于 0");
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<OutboundListEntity> fromStockIds(Map<?, ?> map) {
+        Long masterId = toLong(map.get("masterId"));
+        OutboundEntity outbound = masterId == null ? null : outboundService.getById(masterId);
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        if (outbound.getStatus() != 1) {
+            throw new BizException("仅新建状态可添加明细");
+        }
+        Object idsObj = map.get("stockIds");
+        if (!(idsObj instanceof List<?> ids) || ids.isEmpty()) {
+            throw new BizException("请选择要添加的库存");
+        }
+        List<OutboundListEntity> result = new ArrayList<>();
+        for (Object rawId : ids) {
+            StockEntity stock = stockService.getById(toLong(rawId));
+            if (stock == null || stock.getStatus() == null || stock.getStatus() != 1) {
+                throw new BizException("库存不存在或不可用：" + rawId);
+            }
+            if (outbound.getWarehouseId() != null && !outbound.getWarehouseId().equals(stock.getWarehouseId())) {
+                throw new BizException("库存不属于出库单仓库：" + stock.getLocationCode());
+            }
+            if (outbound.getOwnerId() != null && !outbound.getOwnerId().equals(stock.getOwnerId())) {
+                throw new BizException("库存不属于出库单货主：" + stock.getLocationCode());
+            }
+            if (stock.getFree() == null || stock.getFree().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BizException("库存可用量为 0：" + stock.getLocationCode());
+            }
+            OutboundListEntity item = new OutboundListEntity();
+            item.setMasterId(masterId);
+            item.setGoodsId(stock.getGoodsId());
+            item.setGoodsCode(stock.getGoodsCode());
+            item.setGoodsName(stock.getGoodsName());
+            item.setBatchNo(stock.getBatchNo());
+            item.setStockId(stock.getId());
+            item.setOutboundNum(stock.getFree());
+            item.setPickingNum(BigDecimal.ZERO);
+            item.setDifferenceNum(BigDecimal.ZERO);
+            item.setStatus(1);
+            item.setRemark("按库存行添加");
+            result.add(item);
+        }
+        return result;
     }
 
     @SuppressWarnings("unchecked")
