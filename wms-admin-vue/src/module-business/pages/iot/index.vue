@@ -63,7 +63,9 @@
           <el-table v-loading="deviceLoading" :data="devices" border size="small" row-key="id">
             <el-table-column prop="deviceCode" label="编码" width="120" show-overflow-tooltip />
             <el-table-column prop="deviceName" label="名称" min-width="130" show-overflow-tooltip />
-            <el-table-column prop="deviceType" label="类型" width="100" />
+            <el-table-column label="类型" width="110">
+              <template #default="{ row }">{{ deviceTypeText(row.deviceType) }}</template>
+            </el-table-column>
             <el-table-column label="库区" width="95" show-overflow-tooltip>
               <template #default="{ row }">{{ row.areaName || '—' }}</template>
             </el-table-column>
@@ -101,7 +103,9 @@
           </div>
           <el-table v-loading="ruleLoading" :data="rules" border size="small" row-key="id">
             <el-table-column prop="name" label="规则名称" min-width="160" show-overflow-tooltip />
-            <el-table-column prop="deviceType" label="设备类型" width="100" />
+            <el-table-column label="设备类型" width="110">
+              <template #default="{ row }">{{ deviceTypeText(row.deviceType) }}</template>
+            </el-table-column>
             <el-table-column prop="metric" label="指标" width="100" />
             <el-table-column prop="operator" label="比较" width="80" />
             <el-table-column prop="threshold" label="阈值" width="80" align="right" />
@@ -275,7 +279,9 @@ const currentDevice = ref<any>({})
 const metricsQuery = reactive<any>({ metric: '', range: '24 hours' })
 const metricsRows = ref<any[]>([])
 const metricKeys = ref<string[]>([])
-const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 19)
+const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
+const deviceTypeMap: Record<string, string> = { PDA: 'PDA', ENV_SENSOR: '环境传感器', ENV: '环境传感器' }
+const deviceTypeText = (v?: string) => deviceTypeMap[v || ''] || v || '—'
 
 const rateWidth = computed(() => `${Math.min(Math.max(Number(overview.value.onlineRate || 0), 0), 100)}%`)
 

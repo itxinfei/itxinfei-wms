@@ -45,7 +45,7 @@
         <el-table-column prop="planNum" label="计划数量" width="75" align="right" />
         <el-table-column prop="receivedNum" label="实收数量" width="75" align="right" />
         <el-table-column label="计划到货" width="140">
-          <template #default="{ row }">{{ row.planArriveTime || '—' }}</template>
+          <template #default="{ row }">{{ fmtTime(row.planArriveTime) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
@@ -278,6 +278,10 @@ const statusMap: Record<number, string> = {
   4: '收货完成',
   5: '上架中',
   6: '上架完成'
+}
+
+function fmtTime(value?: string) {
+  return value ? value.replace('T', ' ').slice(0, 16) : '—'
 }
 
 function statusTagType(status: number) {

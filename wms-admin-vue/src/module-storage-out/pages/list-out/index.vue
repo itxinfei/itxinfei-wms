@@ -72,7 +72,7 @@ const statusOptions = [
 ]
 const statusText = (s: number) => statusOptions.find(i => i.value === s)?.label || '-'
 const statusType = (s: number) => s === 3 ? 'info' : s === 6 ? 'success' : s === 2 || s === 5 ? 'warning' : 'primary'
-const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 19)
+const formatTime = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
 
 async function load() {
   loading.value = true

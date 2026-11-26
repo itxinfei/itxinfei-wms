@@ -31,7 +31,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="operatorName" label="作业员" min-width="80" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.operatorName || '未分派' }}</template>
+          <template #default="{ row }">{{ row.operatorName || (row.status >= 2 ? '—' : '未分派') }}</template>
         </el-table-column>
         <el-table-column label="作业时间" min-width="170">
           <template #default="{ row }">
@@ -74,7 +74,7 @@
           <el-descriptions-item label="任务号">{{ detail.row?.code || '—' }}</el-descriptions-item>
           <el-descriptions-item label="入库单号">{{ receiptMap[String(detail.row?.receiptId)] || '—' }}</el-descriptions-item>
           <el-descriptions-item label="状态">{{ statusMap[detail.row?.status] || '未知' }}</el-descriptions-item>
-          <el-descriptions-item label="作业员">{{ detail.row?.operatorName || '未分派' }}</el-descriptions-item>
+          <el-descriptions-item label="作业员">{{ detail.row?.operatorName || (detail.row?.status >= 2 ? '—' : '未分派') }}</el-descriptions-item>
           <el-descriptions-item label="计划数量">{{ detail.row?.planNum ?? 0 }}</el-descriptions-item>
           <el-descriptions-item label="实收数量">{{ detail.row?.receivedNum ?? 0 }}</el-descriptions-item>
           <el-descriptions-item label="开始时间">{{ fmtTime(detail.row?.startTime) }}</el-descriptions-item>
@@ -174,7 +174,7 @@ const detail = reactive<{ visible: boolean; loading: boolean; row: any | null; l
 })
 
 function fmtTime(value?: string) {
-  return value ? value.replace('T', ' ').slice(0, 19) : '—'
+  return value ? value.replace('T', ' ').slice(0, 16) : '—'
 }
 
 const distribute = reactive({ visible: false, saving: false, operatorName: '', taskId: 0 })

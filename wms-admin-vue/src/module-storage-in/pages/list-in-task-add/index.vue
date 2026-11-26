@@ -49,7 +49,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="operatorName" label="作业员" min-width="80" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.operatorName || '未分配' }}</template>
+          <template #default="{ row }">{{ row.operatorName || (row.status >= 2 ? '—' : '未分配') }}</template>
         </el-table-column>
         <el-table-column label="操作" min-width="130">
           <template #default="{ row }">
@@ -85,7 +85,7 @@
           <el-descriptions-item label="任务号">{{ detail.row?.code || '—' }}</el-descriptions-item>
           <el-descriptions-item label="入库单号">{{ receiptMap[String(detail.row?.receiptId)] || '—' }}</el-descriptions-item>
           <el-descriptions-item label="状态">{{ statusMap[detail.row?.status] || '未知' }}</el-descriptions-item>
-          <el-descriptions-item label="作业员">{{ detail.row?.operatorName || '未分配' }}</el-descriptions-item>
+          <el-descriptions-item label="作业员">{{ detail.row?.operatorName || (detail.row?.status >= 2 ? '—' : '未分配') }}</el-descriptions-item>
           <el-descriptions-item label="货品">{{ detail.row?.goodsName || '—' }}</el-descriptions-item>
           <el-descriptions-item label="批次">{{ detail.row?.batchNo || '—' }}</el-descriptions-item>
           <el-descriptions-item label="库位">{{ locationMap[String(detail.row?.locationId)] || '未分配' }}</el-descriptions-item>
