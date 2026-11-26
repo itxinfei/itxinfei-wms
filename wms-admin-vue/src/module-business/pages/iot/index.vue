@@ -61,21 +61,25 @@
             </div>
           </div>
           <el-table v-loading="deviceLoading" :data="devices" border size="small" row-key="id">
-            <el-table-column prop="deviceCode" label="编码" width="130" show-overflow-tooltip />
-            <el-table-column prop="deviceName" label="名称" min-width="140" show-overflow-tooltip />
-            <el-table-column prop="deviceType" label="类型" width="120" />
-            <el-table-column prop="areaName" label="库区" width="110" show-overflow-tooltip />
-            <el-table-column prop="locationCode" label="库位" width="110" show-overflow-tooltip />
-            <el-table-column prop="protocol" label="协议" width="90" />
-            <el-table-column prop="status" label="状态" width="80" align="center">
+            <el-table-column prop="deviceCode" label="编码" width="120" show-overflow-tooltip />
+            <el-table-column prop="deviceName" label="名称" min-width="130" show-overflow-tooltip />
+            <el-table-column prop="deviceType" label="类型" width="100" />
+            <el-table-column label="库区" width="95" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.areaName || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="库位" width="95" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.locationCode || '—' }}</template>
+            </el-table-column>
+            <el-table-column prop="protocol" label="协议" width="80" />
+            <el-table-column prop="status" label="状态" width="70" align="center">
               <template #default="{ row }">
                 <el-tag size="small" effect="plain" :type="row?.status === 1 ? 'success' : 'info'">{{ row?.status === 1 ? '在线' : '离线' }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="lastHeartbeat" label="最后心跳" width="160">
+            <el-table-column prop="lastHeartbeat" label="最后心跳" width="140">
               <template #default="{ row }">{{ fmt(row.lastHeartbeat) || '—' }}</template>
             </el-table-column>
-            <el-table-column label="操作" width="180">
+            <el-table-column label="操作" width="160">
               <template #default="{ row }">
                 <el-button link type="primary" @click="openMetrics(row)">曲线</el-button>
                 <el-button link type="primary" @click="openDevice(row)">编辑</el-button>

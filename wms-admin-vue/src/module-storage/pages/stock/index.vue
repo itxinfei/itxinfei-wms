@@ -41,22 +41,33 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column type="index" label="#" width="48" />
-        <el-table-column prop="warehouseName" label="仓库" width="100" show-overflow-tooltip />
-        <el-table-column prop="areaName" label="库区" width="110" show-overflow-tooltip />
-        <el-table-column prop="locationCode" label="库位" width="110" show-overflow-tooltip />
-        <el-table-column prop="ownerName" label="货主" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="goodsCode" label="货品编码" width="130" show-overflow-tooltip />
-        <el-table-column prop="goodsName" label="货品名称" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次" width="110" show-overflow-tooltip />
-        <el-table-column prop="total" label="总数" width="88" align="right" />
-        <el-table-column prop="frozen" label="冻结" width="80" align="right" />
-        <el-table-column prop="free" label="可用" width="80" align="right">
+        <el-table-column type="index" label="#" width="36" />
+        <el-table-column label="仓库 / 库区库位" width="220">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
+              <span class="wms-cell-sub" :title="`${row.areaName || '—'} · ${row.locationCode || '—'}`">{{ row.areaName || '—' }} · {{ row.locationCode || '—' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="ownerName" label="货主" min-width="145" show-overflow-tooltip />
+        <el-table-column label="货品 / 编码" min-width="240">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.goodsCode">{{ row.goodsCode || '—' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="batchNo" label="批次" min-width="174" show-overflow-tooltip />
+        <el-table-column prop="total" label="总数" width="65" align="right" />
+        <el-table-column prop="frozen" label="冻结" width="55" align="right" />
+        <el-table-column prop="free" label="可用" width="55" align="right">
           <template #default="{ row }">
             <span :class="{ 'is-empty': Number(row.free) === 0 }">{{ row.free }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="80" align="center">
+        <el-table-column prop="status" label="状态" width="75" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="row.status === 1 ? 'success' : 'info'">
               {{ row.status === 1 ? '正常' : '冻结' }}

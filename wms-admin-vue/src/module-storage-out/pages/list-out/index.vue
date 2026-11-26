@@ -18,20 +18,22 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
         <el-table-column type="index" label="序号" width="60" />
-        <el-table-column prop="code" label="出库单号" width="170" />
-        <el-table-column prop="ownerName" label="货主" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="warehouseName" label="仓库" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="carrierName" label="承运商" width="120" />
-        <el-table-column prop="goodsNum" label="件数" width="80" align="right" />
-        <el-table-column prop="planOutTime" label="计划出库" width="160">
-          <template #default="{ row }">{{ formatTime(row.planOutTime) }}</template>
+        <el-table-column prop="code" label="出库单号" width="150" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="115" show-overflow-tooltip />
+        <el-table-column prop="warehouseName" label="仓库" min-width="105" show-overflow-tooltip />
+        <el-table-column label="承运商" width="95" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.carrierName || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="goodsNum" label="件数" width="65" align="right" />
+        <el-table-column label="计划出库" width="145">
+          <template #default="{ row }">{{ formatTime(row.planOutTime) || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="95" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="240">
+        <el-table-column label="操作" width="190">
           <template #default="{ row }">
             <el-button link type="primary" @click="router.push(`/outbound/detail/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="createPicking(row)">生成拣货</el-button>

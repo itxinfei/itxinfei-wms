@@ -2,9 +2,9 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-input v-model="query.like_code" placeholder="拣货任务号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-input v-model="query.like_outboundCode" placeholder="出库单号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-select v-model="query.status" placeholder="任务状态" clearable style="width: 130px">
+        <el-input v-model="query.like_code" placeholder="拣货任务号" clearable class="filter-item" @keyup.enter="search" />
+        <el-input v-model="query.like_outboundCode" placeholder="出库单号" clearable class="filter-item" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="任务状态" clearable class="filter-item">
           <el-option label="待分配" :value="0" /><el-option label="进行中" :value="1" /><el-option label="已完成" :value="2" /><el-option label="已取消" :value="3" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
@@ -14,18 +14,20 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column type="index" label="#" width="50" />
-        <el-table-column prop="code" label="任务号" width="170" />
-        <el-table-column prop="outboundCode" label="出库单号" width="170" />
-        <el-table-column prop="warehouseName" label="仓库" min-width="120" />
-        <el-table-column prop="ownerName" label="货主" min-width="130" />
-        <el-table-column prop="pickingNum" label="应拣数量" width="100" align="right" />
-        <el-table-column prop="realNum" label="实拣数量" width="100" align="right" />
-        <el-table-column prop="personName" label="拣货员" width="100" />
-        <el-table-column prop="status" label="状态" width="90" align="center">
+        <el-table-column type="index" label="#" width="40" />
+        <el-table-column prop="code" label="任务号" width="160" show-overflow-tooltip />
+        <el-table-column prop="outboundCode" label="出库单号" width="160" show-overflow-tooltip />
+        <el-table-column prop="warehouseName" label="仓库" min-width="105" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="105" show-overflow-tooltip />
+        <el-table-column prop="pickingNum" label="应拣数量" width="75" align="right" />
+        <el-table-column prop="realNum" label="实拣数量" width="75" align="right" />
+        <el-table-column prop="personName" label="拣货员" width="80">
+          <template #default="{ row }">{{ row.personName || (row.status === 2 ? '—' : '未分派') }}</template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="80" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success','info'][row.status]">{{ ['待分配','进行中','已完成','已取消'][row.status] }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button link type="primary" @click="showDetail(row)">明细</el-button>
             <el-button v-if="row.status === 0 || row.status === 1" link type="primary" @click="distribute(row)">分派</el-button>
@@ -33,7 +35,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <div class="pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
+      <div class="wms-pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
         :page-sizes="[10, 20, 50]" background layout="total, sizes, prev, pager, next" @current-change="load" @size-change="search" /></div>
     </div>
 
@@ -95,7 +97,5 @@ async function complete(row: any) {
 onMounted(load)
 </script>
 
-<style scoped>
-.pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-</style>
+<style scoped></style>
 

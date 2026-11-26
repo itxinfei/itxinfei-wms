@@ -11,6 +11,7 @@
     :fields="fields"
     :filters="filters"
     dialog-width="620px"
+    :actions-width="130"
   >
     <template #toolbar>
       <el-button @click="importVisible = true">导入库位</el-button>
@@ -115,17 +116,17 @@ const filters = computed(() => [
 ])
 
 const columns = computed(() => [
-  { prop: 'code', label: '编码', width: 140 },
-  { prop: 'areaId', label: '所属库区', minWidth: 140, type: 'tag' as const, map: areaMap.value },
-  { prop: 'rowNo', label: '行', width: 60, align: 'right' as const },
-  { prop: 'colNo', label: '列', width: 60, align: 'right' as const },
-  { prop: 'layerNo', label: '层', width: 60, align: 'right' as const },
-  { prop: 'type', label: '类型', width: 90, type: 'tag' as const, map: typeMap },
+  { prop: 'code', label: '编码', width: 150, fallback: '—' },
+  { prop: 'areaId', label: '所属库区', minWidth: 120, type: 'tag' as const, map: areaMap.value },
+  { prop: 'rowNo', label: '行', width: 52, align: 'right' as const },
+  { prop: 'colNo', label: '列', width: 52, align: 'right' as const },
+  { prop: 'layerNo', label: '层', width: 52, align: 'right' as const },
+  { prop: 'type', label: '类型', width: 80, type: 'tag' as const, map: typeMap },
   { prop: 'maxNum', label: '最大件数', width: 100, align: 'right' as const },
   {
     prop: 'status',
     label: '状态',
-    width: 110,
+    width: 100,
     align: 'center' as const,
     type: 'status' as const,
     statusMap: {
@@ -135,7 +136,7 @@ const columns = computed(() => [
       '3': { label: '盘点锁定', type: 'danger' as const }
     }
   },
-  { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
+  { prop: 'createTime', label: '创建时间', width: 150, type: 'time' as const }
 ])
 
 const fields = computed(() => [

@@ -2,17 +2,17 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-input v-model="query.like_code" placeholder="入库单号" clearable class="filter-item" @keyup.enter="handleSearch" />
-        <el-select v-model="query.warehouseId" placeholder="仓库" clearable class="filter-item">
+        <el-input v-model="query.like_code" placeholder="入库单号" clearable class="filter-md" @keyup.enter="handleSearch" />
+        <el-select v-model="query.warehouseId" placeholder="仓库" clearable class="filter-md">
           <el-option v-for="item in warehouses" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
-        <el-select v-model="query.ownerId" placeholder="货主" clearable class="filter-item">
+        <el-select v-model="query.ownerId" placeholder="货主" clearable class="filter-md">
           <el-option v-for="item in owners" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
-        <el-select v-model="query.type" placeholder="入库类型" clearable class="filter-item">
+        <el-select v-model="query.type" placeholder="入库类型" clearable class="filter-sm">
           <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-select v-model="query.status" placeholder="状态" clearable class="filter-item">
+        <el-select v-model="query.status" placeholder="状态" clearable class="filter-sm">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -25,29 +25,29 @@
 
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
-        <el-table-column prop="code" label="入库单号" width="170" />
-        <el-table-column label="仓库" min-width="120">
-          <template #default="{ row }">{{ warehouseMap[row.warehouseId] || '' }}</template>
+        <el-table-column prop="code" label="入库单号" width="150" show-overflow-tooltip />
+        <el-table-column label="仓库" min-width="105" show-overflow-tooltip>
+          <template #default="{ row }">{{ warehouseMap[row.warehouseId] || '—' }}</template>
         </el-table-column>
-        <el-table-column label="货主" min-width="120">
-          <template #default="{ row }">{{ ownerMap[row.ownerId] || '' }}</template>
+        <el-table-column label="货主" min-width="105" show-overflow-tooltip>
+          <template #default="{ row }">{{ ownerMap[row.ownerId] || '—' }}</template>
         </el-table-column>
-        <el-table-column label="类型" width="90">
+        <el-table-column label="类型" width="75">
           <template #default="{ row }">
-            <el-tag size="small" effect="plain">{{ typeMap[row.type] || row.type }}</el-tag>
+            <el-tag size="small" effect="plain">{{ typeMap[row.type] || row.type || '—' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="92">
           <template #default="{ row }">
             <el-tag size="small" :type="statusTagType(row.status)">{{ statusMap[row.status] || row.status }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="planNum" label="计划数量" width="90" align="right" />
-        <el-table-column prop="receivedNum" label="实收数量" width="90" align="right" />
-        <el-table-column label="计划到货" width="160">
-          <template #default="{ row }">{{ row.planArriveTime || '' }}</template>
+        <el-table-column prop="planNum" label="计划数量" width="75" align="right" />
+        <el-table-column prop="receivedNum" label="实收数量" width="75" align="right" />
+        <el-table-column label="计划到货" width="140">
+          <template #default="{ row }">{{ row.planArriveTime || '—' }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="230">
+        <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">明细</el-button>
             <el-button v-if="row.status === 1" link type="primary" @click="openEdit(row)">编辑</el-button>
@@ -256,6 +256,7 @@ const typeOptions = [
 
 const typeMap: Record<string, string> = {
   PURCHASE: '采购',
+  采购入库: '采购',
   RETURN: '退货',
   TRANSFER: '调拨',
   OTHER: '其他'
@@ -578,34 +579,20 @@ loadData()
 </script>
 
 <style scoped>
-.filter-item {
-  width: 160px;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-.w-full {
-  width: 100%;
-}
-
 .add-line {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .line-toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .import-tip {
-  color: #909399;
-  font-size: 12px;
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
 }
 
 .hidden-input {
@@ -619,7 +606,7 @@ loadData()
 }
 
 .detail-table {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 </style>
 

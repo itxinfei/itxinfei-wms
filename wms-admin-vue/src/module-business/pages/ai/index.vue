@@ -41,11 +41,21 @@
       <div class="side wms-panel">
         <div class="wms-toolbar"><span class="title">调用审计</span><div class="wms-toolbar-right"><el-button size="small" @click="loadLogs">刷新</el-button></div></div>
         <el-table :data="logs" border size="small" max-height="520">
-          <el-table-column prop="createTime" label="时间" width="140"><template #default="{ row }">{{ fmt(row.createTime) }}</template></el-table-column>
-          <el-table-column prop="scene" label="场景" width="80" />
-          <el-table-column prop="status" label="状态" width="80" />
-          <el-table-column prop="question" label="问题" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="latencyMs" label="耗时ms" width="80" align="right" />
+          <el-table-column prop="createTime" label="时间" width="130"><template #default="{ row }">{{ fmt(row.createTime) }}</template></el-table-column>
+          <el-table-column label="场景" width="80">
+          <template #default="{ row }">{{ sceneText(row.scene) }}</template>
+        </el-table-column>
+          <el-table-column prop="status" label="状态" width="80">
+            <template #default="{ row }">
+              <el-tag size="small" effect="plain" :type="row.status === 'SUCCESS' ? 'success' : 'danger'">
+                {{ row.status === 'SUCCESS' ? '成功' : row.status === 'FAILED' ? '失败' : row.status || '—' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="question" label="问题" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="costMs" label="耗时ms" width="70" align="right">
+            <template #default="{ row }">{{ row.costMs ?? '—' }}</template>
+          </el-table-column>
         </el-table>
       </div>
     </div>
@@ -67,7 +77,11 @@ const sending = ref(false)
 const conversationId = ref('')
 const chatBox = ref<HTMLElement>()
 const quickQuestions = ['今天有哪些待办？', '哪些单据异常？', '当前库存情况', '有哪些空闲库位？', '今日运营日报']
-const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 19)
+const fmt = (v?: string) => (v ? v.replace('T', ' ').slice(0, 16) : '—')
+const sceneText = (v?: string) => {
+  if (!v) return '—'
+  return ({ chat: '对话', assistant: '助手', report: '报表' } as Record<string, string>)[v] || v
+}
 
 async function load() {
   const [s, q, l]: any = await Promise.all([

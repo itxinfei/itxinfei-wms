@@ -2,9 +2,9 @@
   <div class="wms-page">
     <div class="wms-panel">
       <div class="wms-toolbar">
-        <el-input v-model="query.like_code" placeholder="交接任务号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-input v-model="query.like_outboundCode" placeholder="出库单号" clearable style="width: 170px" @keyup.enter="search" />
-        <el-select v-model="query.status" placeholder="任务状态" clearable style="width: 130px">
+        <el-input v-model="query.like_code" placeholder="交接任务号" clearable class="filter-item" @keyup.enter="search" />
+        <el-input v-model="query.like_outboundCode" placeholder="出库单号" clearable class="filter-item" @keyup.enter="search" />
+        <el-select v-model="query.status" placeholder="任务状态" clearable class="filter-item">
           <el-option label="待分配" :value="0" /><el-option label="进行中" :value="1" /><el-option label="已完成" :value="2" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
@@ -13,26 +13,35 @@
     </div>
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
-        <el-table-column type="index" label="#" width="50" />
-        <el-table-column prop="code" label="交接任务号" width="170" />
-        <el-table-column prop="outboundCode" label="出库单号" width="170" />
-        <el-table-column prop="carrierName" label="承运商" width="120" />
-        <el-table-column prop="deliveryType" label="交接方式" width="110" />
-        <el-table-column prop="driverName" label="司机" width="100" />
-        <el-table-column prop="driverPhone" label="司机电话" width="130" />
-        <el-table-column prop="handoverName" label="交接人" width="100" />
-        <el-table-column prop="status" label="状态" width="90" align="center">
+        <el-table-column type="index" label="#" width="44" />
+        <el-table-column prop="code" label="交接任务号" width="160" show-overflow-tooltip />
+        <el-table-column prop="outboundCode" label="出库单号" width="160" show-overflow-tooltip />
+        <el-table-column label="承运商" width="105" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.carrierName || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="交接方式" width="90">
+          <template #default="{ row }">{{ row.deliveryType || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="司机" width="80">
+          <template #default="{ row }">{{ row.driverName || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="司机电话" width="105">
+          <template #default="{ row }">{{ row.driverPhone || '—' }}</template>
+        </el-table-column>
+        <el-table-column prop="handoverName" label="交接人" min-width="110" show-overflow-tooltip />
+        <el-table-column prop="status" label="状态" width="86" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待分配','进行中','已完成'][row.status] }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="220" fixed="right">
+        <el-table-column label="操作" min-width="150">
           <template #default="{ row }">
             <el-button v-if="row.status === 0" link type="primary" @click="distribute(row)">分派</el-button>
             <el-button v-if="row.status === 1" link type="warning" @click="audit(row)">复核</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="complete(row)">完成交接</el-button>
+            <span v-if="row.status === 2" class="action-empty">—</span>
           </template>
         </el-table-column>
       </el-table>
-      <div class="pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
+      <div class="wms-pager"><el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
         :page-sizes="[10,20,50]" background layout="total, sizes, prev, pager, next" @current-change="load" @size-change="search" /></div>
     </div>
   </div>
@@ -88,6 +97,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+.action-empty { color: var(--wms-text-placeholder); }
 </style>
 

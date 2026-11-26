@@ -43,7 +43,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" min-width="86">
+        <el-table-column label="状态" min-width="96">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="statusTagType(row.status)">{{ statusMap[row.status] || '未知' }}</el-tag>
           </template>
@@ -65,7 +65,7 @@
         </template>
       </el-table>
 
-      <div class="pager">
+      <div class="wms-pager">
         <el-pagination
           v-model:current-page="page.current"
           v-model:page-size="page.size"
@@ -271,23 +271,9 @@ loadData()
 </script>
 
 <style scoped>
-.filter-item {
-  width: 160px;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-
-.w-full {
-  width: 100%;
-}
-
 .drawer-section-title {
-  margin: 16px 0 8px;
-  font-size: 13px;
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--font-13);
   font-weight: 600;
   color: var(--wms-text-secondary);
 }

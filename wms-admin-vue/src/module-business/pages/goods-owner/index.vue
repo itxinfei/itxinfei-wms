@@ -7,6 +7,7 @@
     :delete-api="deleteOwner"
     :columns="columns"
     :fields="fields"
+    :actions-width="200"
     dialog-width="600px"
   >
     <template #row-actions="{ row }">
@@ -30,7 +31,7 @@
           <el-table-column prop="warehouseName" label="仓库" min-width="100" show-overflow-tooltip />
           <el-table-column prop="areaName" label="库区" min-width="100" show-overflow-tooltip />
           <el-table-column prop="locationCode" label="库位" min-width="110" show-overflow-tooltip />
-          <el-table-column label="操作" width="70" fixed="right">
+          <el-table-column label="操作" width="70">
             <template #default="{ row }">
               <el-button link type="danger" @click="removeAuth(row)">移除</el-button>
             </template>
@@ -103,14 +104,14 @@ import { getAllWarehouse } from '@/module-base/api/warehouse'
 defineOptions({ name: 'GoodsOwner' })
 
 const columns = [
-  { prop: 'code', label: '货主编码', width: 130 },
-  { prop: 'name', label: '货主名称', minWidth: 160 },
-  { prop: 'personName', label: '联系人', width: 110 },
-  { prop: 'phone', label: '联系电话', width: 130 },
-  { prop: 'address', label: '地址', minWidth: 180 },
-  { prop: 'settleType', label: '结算方式', width: 110 },
-  { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
-  { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
+  { prop: 'code', label: '货主编码', width: 136 },
+  { prop: 'name', label: '货主名称', minWidth: 120 },
+  { prop: 'personName', label: '联系人', width: 90 },
+  { prop: 'phone', label: '联系电话', width: 110 },
+  { prop: 'address', label: '地址', minWidth: 130 },
+  { prop: 'settleType', label: '结算方式', width: 80 },
+  { prop: 'status', label: '状态', width: 80, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
+  { prop: 'createTime', label: '创建时间', width: 150, type: 'time' as const }
 ]
 
 const fields = [

@@ -10,6 +10,7 @@
     :fields="fields"
     :filters="filters"
     dialog-width="580px"
+    :actions-width="140"
   >
     <template #row-actions="{ row }">
       <el-button link type="primary" @click="openOverview(row)">总览</el-button>
@@ -99,14 +100,14 @@ const filters = computed(() => [
 ])
 
 const columns = computed(() => [
-  { prop: 'code', label: '编码', width: 130 },
-  { prop: 'name', label: '名称', minWidth: 140 },
-  { prop: 'warehouseId', label: '所属仓库', minWidth: 140, map: warehouseMap.value },
-  { prop: 'purpose', label: '用途', minWidth: 100 },
-  { prop: 'surface', label: '面积(㎡)', width: 100, align: 'right' as const },
+  { prop: 'code', label: '编码', width: 150, fallback: '—' },
+  { prop: 'name', label: '名称', minWidth: 130 },
+  { prop: 'warehouseId', label: '所属仓库', minWidth: 120, map: warehouseMap.value, fallback: '—' },
+  { prop: 'purpose', label: '用途', minWidth: 90, fallback: '—' },
+  { prop: 'surface', label: '面积(㎡)', width: 100, align: 'right' as const, fallback: '—' },
   { prop: 'includedNum', label: '库位数', width: 90, align: 'right' as const },
-  { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'status' as const },
-  { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
+  { prop: 'status', label: '状态', width: 100, align: 'center' as const, type: 'status' as const },
+  { prop: 'createTime', label: '创建时间', width: 140, type: 'time' as const }
 ])
 
 const fields = computed(() => [

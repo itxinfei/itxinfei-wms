@@ -59,27 +59,29 @@
             </el-tag>
             <span v-else-if="column.type === 'time'">{{ formatTime(row[column.prop]) }}</span>
             <el-tag
-              v-else-if="column.type === 'status' && column.statusMap && isFixedStatus(row[column.prop])"
+              v-else-if="column.type === 'status' && column.statusMap"
               size="small"
               effect="plain"
               :type="statusTagType(column, row[column.prop])"
             >
               {{ statusText(column, row[column.prop]) }}
             </el-tag>
-            <el-switch
-              v-else-if="column.type === 'status'"
-              :model-value="row[column.prop] === 1"
-              :loading="row.__loading"
-              @change="val => toggleStatus(row, Boolean(val))"
-            />
-            <span v-else>{{ plainText(row[column.prop]) }}</span>
+            <div v-else-if="column.type === 'status'" class="status-toggle">
+              <el-switch
+                :model-value="row[column.prop] === 1"
+                :loading="row.__loading"
+                @change="val => toggleStatus(row, Boolean(val))"
+              />
+              <span>{{ row[column.prop] === 1 ? '启用' : '停用' }}</span>
+            </div>
+            <span v-else>{{ displayText(column, row[column.prop]) }}</span>
           </template>
         </el-table-column>
         <el-table-column
           v-if="updateApi || deleteApi || $slots['row-actions']"
           label="操作"
-          :width="$slots['row-actions'] ? 200 : 140"
-          fixed="right"
+          :width="actionsWidth"
+          :fixed="actionsFixed ? 'right' : undefined"
         >
           <template #default="{ row }">
             <slot name="row-actions" :row="row" />
@@ -92,7 +94,7 @@
         </template>
       </el-table>
 
-      <div class="pager">
+      <div class="wms-pager">
         <el-pagination
           v-model:current-page="page.current"
           v-model:page-size="page.size"
@@ -226,6 +228,9 @@ const props = withDefaults(
     filters?: CrudFilter[]
     dialogWidth?: string
     addText?: string
+    /** 操作列默认不冻结，列宽预算不够时先减列，不用 fixed 遮内容 */
+    actionsFixed?: boolean
+    actionsWidth?: number
   }>(),
   {
     filters: () => [
@@ -233,7 +238,9 @@ const props = withDefaults(
       { prop: 'like_name', label: '名称', type: 'input' as const }
     ],
     dialogWidth: '560px',
-    addText: '新增'
+    addText: '新增',
+    actionsFixed: false,
+    actionsWidth: 160
   }
 )
 
@@ -283,6 +290,16 @@ function plainText(value: any) {
   return value === null || value === undefined || value === '' ? '—' : value
 }
 
+function displayText(column: CrudColumn, value: any) {
+  if (value === null || value === undefined || value === '') {
+    return column.fallback ?? '—'
+  }
+  if (column.map) {
+    return column.map[String(value)] ?? column.fallback ?? '—'
+  }
+  return value
+}
+
 function stackSubText(column: CrudColumn, row: any) {
   const parts = (column.subFields || [])
     .map(field => {
@@ -297,16 +314,7 @@ function stackSubText(column: CrudColumn, row: any) {
 }
 
 function formatTime(value?: string) {
-  return value ? value.slice(0, 19).replace('T', ' ') : ''
-}
-
-/** 状态列默认 0/1 用开关；占用、盘点锁定等不可启停状态用标签展示 */
-function isFixedStatus(value: any) {
-  if (value === null || value === undefined || value === '') {
-    return false
-  }
-  const text = String(value)
-  return text !== '0' && text !== '1'
+  return value ? value.slice(0, 16).replace('T', ' ') : ''
 }
 
 function statusText(column: CrudColumn, value: any) {
@@ -429,18 +437,16 @@ defineExpose({ reload: loadData })
 </script>
 
 <style scoped>
-.filter-item {
-  width: 160px;
-}
-
-.pager {
+.status-toggle {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
 }
 
-.w-full {
-  width: 100%;
+.status-toggle span {
+  font-size: var(--font-12);
+  color: var(--wms-text-secondary);
 }
 </style>
 

@@ -35,12 +35,12 @@
         <el-table-column prop="stockTotal" label="库存" min-width="64" align="right" />
         <el-table-column prop="checkTotal" label="已盘" min-width="64" align="right" />
         <el-table-column prop="differenceNum" label="差异" min-width="64" align="right">
-          <template #default="{ row }"><span :class="{ 'diff-danger': row.differenceNum > 0 }">{{ row.differenceNum }}</span></template>
+          <template #default="{ row }"><span :class="diffClass(row)">{{ diffText(row) }}</span></template>
         </el-table-column>
         <el-table-column prop="personName" label="盘点员" min-width="75" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.personName || '未分派' }}</template>
+          <template #default="{ row }">{{ row.personName || (row.status === 2 ? '—' : '未分派') }}</template>
         </el-table-column>
-        <el-table-column prop="status" label="状态" min-width="78" align="center">
+        <el-table-column prop="status" label="状态" min-width="92" align="center">
           <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待盘点','盘点中','已完成'][row.status] || '未知' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" min-width="160">
@@ -134,6 +134,20 @@ const detail = reactive<{ visible: boolean; loading: boolean; row: any | null; l
 })
 
 const diff = (row: any) => Number((Number(row.checkNum || 0) - Number(row.stockNum || 0)).toFixed(3))
+/** 后端差异值为绝对值，按 实盘-账面 方向补正负号 */
+const diffValue = (row: any) => {
+  const magnitude = Math.abs(Number(row.differenceNum || 0))
+  if (!magnitude) return 0
+  return Number(row.checkTotal || 0) - Number(row.stockTotal || 0) < 0 ? -magnitude : magnitude
+}
+const diffText = (row: any) => {
+  const value = diffValue(row)
+  return value > 0 ? `+${value}` : String(value)
+}
+const diffClass = (row: any) => ({
+  'diff-profit': diffValue(row) > 0,
+  'diff-loss': diffValue(row) < 0
+})
 
 async function load() {
   loading.value = true
@@ -201,7 +215,8 @@ onMounted(load)
 <style scoped>
 .filter-item { width: 160px; }
 .pager { display: flex; justify-content: flex-end; margin-top: 12px; }
-.diff-danger { color: var(--wms-danger-strong); font-weight: 600; }
+.diff-profit { color: var(--wms-success-strong); font-weight: 600; }
+.diff-loss { color: var(--wms-danger-strong); font-weight: 600; }
 .drawer-section-title {
   margin: 16px 0 8px;
   font-size: 13px;
