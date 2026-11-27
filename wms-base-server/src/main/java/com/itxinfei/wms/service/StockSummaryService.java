@@ -23,13 +23,13 @@ public class StockSummaryService {
     public Map<String, Object> summary() {
         Long tenantId = TenantContext.require();
         Map<String, Object> row = jdbcTemplate.queryForMap(
-                "SELECT COUNT(*) AS batchCount, " +
+                "SELECT COUNT(DISTINCT CONCAT(goods_id, '|', COALESCE(batch_no, ''))) AS batchCount, " +
                         "COALESCE(SUM(total), 0) AS totalQty, " +
                         "COALESCE(SUM(frozen), 0) AS frozenQty, " +
                         "COALESCE(SUM(manual_frozen), 0) AS manualFrozenQty, " +
                         "COALESCE(SUM(free), 0) AS freeQty, " +
                         "COUNT(DISTINCT CASE WHEN location_id > 0 THEN location_id END) AS locationCount, " +
-                        "COUNT(CASE WHEN free <= 0 THEN 1 END) AS zeroFreeBatches, " +
+                        "COUNT(DISTINCT CASE WHEN free <= 0 THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS zeroFreeBatches, " +
                         "COALESCE(SUM(CASE WHEN create_time >= DATE_SUB(NOW(), INTERVAL 30 DAY) " +
                         "THEN total ELSE 0 END), 0) AS age0To30Qty, " +
                         "COALESCE(SUM(CASE WHEN create_time < DATE_SUB(NOW(), INTERVAL 30 DAY) " +
