@@ -2,8 +2,7 @@
   <div class="login-page">
     <div class="login-card">
       <aside class="login-brand">
-        <div class="brand-mark">心</div>
-        <h1 class="brand-title">心飞 WMS</h1>
+        <img class="brand-logo" src="/img/brand/xfwms-logo-horizontal-dark.svg" alt="心飞 WMS" />
         <p class="brand-desc">仓储管理系统 · 多租户 · 移动 PDA</p>
         <ul class="brand-points">
           <li>仓库 / 库区 / 库位一体化管理</li>
@@ -146,21 +145,11 @@ async function handleLogin() {
   gap: 12px;
 }
 
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 4px;
-  background: var(--wms-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-}
-
-.brand-title {
-  font-size: 22px;
-  font-weight: 600;
-  margin: 4px 0 0;
+.brand-logo {
+  width: 240px;
+  height: 80px;
+  display: block;
+  margin: 0 0 var(--space-1);
 }
 
 .brand-desc {

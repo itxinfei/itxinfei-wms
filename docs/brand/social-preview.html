@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1200px; height: 630px; overflow: hidden; background: #0f172a; color: #fff; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; position: relative; }
+  .rail { position: absolute; left: 0; top: 0; width: 8px; height: 630px; background: #2563eb; }
+  .grid { position: absolute; right: 0; top: 0; width: 380px; height: 630px; background:
+    linear-gradient(#1e293b 1px, transparent 1px), linear-gradient(90deg, #1e293b 1px, transparent 1px);
+    background-size: 56px 56px; opacity: .55; }
+  .fade { position: absolute; right: 0; top: 0; width: 380px; height: 630px; background: #0f172a; opacity: .38; }
+  .logo { position: absolute; left: 56px; top: 48px; width: 300px; height: 100px; }
+  .eyebrow { position: absolute; left: 58px; top: 176px; font-size: 15px; letter-spacing: 4px; color: #93c5fd; font-weight: 600; }
+  h1 { position: absolute; left: 54px; top: 218px; margin: 0; font-size: 54px; line-height: 1.2; font-weight: 700; letter-spacing: 1px; }
+  p { position: absolute; left: 58px; top: 356px; margin: 0; width: 610px; font-size: 20px; line-height: 1.65; color: #cbd5e1; }
+  .chips { position: absolute; left: 58px; top: 456px; display: flex; gap: 10px; }
+  .chip { height: 38px; padding: 0 14px; border: 1px solid #334155; color: #93c5fd; font-size: 15px; line-height: 36px; }
+  .meta { position: absolute; left: 58px; bottom: 34px; font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; letter-spacing: 3px; color: #64748b; }
+  .badge { position: absolute; right: 96px; top: 172px; width: 286px; height: 286px; background: #2563eb; border-radius: 62px; display: flex; align-items: center; justify-content: center; }
+  .badge img { width: 196px; height: 196px; }
+</style>
+</head>
+<body>
+  <div class="rail"></div>
+  <div class="grid"></div>
+  <div class="fade"></div>
+  <img class="logo" src="source/xfwms-logo-horizontal-dark.svg" alt="心飞 WMS">
+  <div class="eyebrow">仓储执行系统 / WAREHOUSE EXECUTION</div>
+  <h1>让每一件货，<br>都有迹可循</h1>
+  <p>入库、上架、拣货、交接、盘点，一条作业链跑到底；多租户、PDA 扫码、AI 工具调用与 IOT 监控都在同一套系统里。</p>
+  <div class="chips">
+    <div class="chip">多租户隔离</div>
+    <div class="chip">PDA 扫码作业</div>
+    <div class="chip">AI + IOT</div>
+  </div>
+  <div class="meta">XFWMS / 2026</div>
+  <div class="badge"><img src="source/xfwms-mark-white.svg" alt=""></div>
+</body>
+</html>

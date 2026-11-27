@@ -1,7 +1,7 @@
 <template>
   <view :class="['page', isDark ? 'dark' : '']">
     <view class="brand">
-      <view class="logo">心飞</view>
+      <image class="logo" src="/static/xfwms-mark-white.png" mode="aspectFit" />
       <view class="title">WMS 手持作业端</view>
       <view class="sub">收货 · 上架 · 拣货 · 交接 · 盘点</view>
     </view>
@@ -100,7 +100,7 @@ async function login() {
 <style scoped>
 .page { min-height: 100vh; padding: 48rpx 32rpx; box-sizing: border-box; background: linear-gradient(180deg, #1f4f8f 0, #1f4f8f 360rpx, #f3f6fa 360rpx); }
 .brand { color: #fff; margin-bottom: 40rpx; }
-.logo { width: 96rpx; height: 96rpx; line-height: 96rpx; text-align: center; border-radius: 16rpx; background: #ffffff22; font-weight: 700; }
+.logo { width: 96rpx; height: 96rpx; }
 .title { font-size: 44rpx; font-weight: 700; margin-top: 24rpx; }
 .sub { font-size: 26rpx; opacity: .8; margin-top: 10rpx; }
 .card { background: #fff; border-radius: 12rpx; padding: 28rpx 28rpx 36rpx; }

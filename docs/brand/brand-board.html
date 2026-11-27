@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1600px; height: 1200px; overflow: hidden; background: #f6f7f9; color: #0f172a; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; padding: 52px 64px 32px; position: relative; }
+  .header { display: flex; align-items: flex-start; justify-content: space-between; height: 82px; }
+  .header img { width: 270px; height: 90px; display: block; }
+  .header .right { text-align: right; padding-top: 4px; }
+  .kicker { font-size: 12px; letter-spacing: 3px; color: #2563eb; font-weight: 700; }
+  .right h2 { margin: 4px 0 0; font-size: 19px; font-weight: 600; color: #0f172a; }
+  .right p { margin: 4px 0 0; font-size: 13px; color: #6b7280; letter-spacing: .5px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+  .panel { background: #fff; border: 1px solid #e5e7eb; padding: 22px; position: relative; overflow: hidden; }
+  .panel.dark { background: #0f172a; border-color: #0f172a; }
+  .label { display: flex; align-items: baseline; gap: 10px; font-size: 12px; letter-spacing: 2px; color: #2563eb; font-weight: 700; }
+  .label b { font-family: "Segoe UI", Arial, sans-serif; font-size: 22px; letter-spacing: 0; line-height: 1; }
+  .label span { color: #6b7280; font-weight: 400; letter-spacing: 1px; }
+  .dark .label span { color: #94a3b8; }
+  .panel-title { margin: 16px 0 0; font-size: 22px; font-weight: 600; }
+  .panel-sub { margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: #6b7280; }
+  .dark .panel-sub { color: #94a3b8; }
+  .logo-light { display: block; width: 450px; height: 150px; margin: 30px auto 10px; }
+  .logo-dark { display: block; width: 450px; height: 150px; margin: 30px auto 10px; }
+  .rule { position: absolute; left: 22px; right: 22px; bottom: 16px; border-top: 1px solid #e5e7eb; padding-top: 10px; font-size: 11px; color: #6b7280; display: flex; justify-content: space-between; }
+  .dark .rule { border-color: #1e293b; color: #94a3b8; }
+  .row1 { height: 300px; }
+  .row2 { margin-top: 20px; height: 290px; }
+  .row3 { margin-top: 20px; height: 306px; }
+  .mark-line { display: flex; align-items: flex-end; gap: 22px; margin-top: 22px; }
+  .mark-line img.mark { width: 100px; height: 100px; }
+  .mark-line img.app { width: 140px; height: 140px; }
+  .sizes { display: flex; align-items: flex-end; gap: 14px; margin-left: 10px; }
+  .size { text-align: center; color: #6b7280; font-size: 11px; font-family: "Segoe UI", Arial, sans-serif; }
+  .size img { display: block; margin: 0 auto 6px; border-radius: 20%; }
+  .vstack { display: flex; gap: 30px; align-items: center; margin-top: 2px; }
+  .vstack img { width: 168px; height: 210px; }
+  .vstack .note { width: 270px; font-size: 12.5px; line-height: 1.7; color: #6b7280; }
+  .swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
+  .swatch { border: 1px solid #e5e7eb; background: #fff; }
+  .swatch i { display: block; height: 44px; }
+  .swatch div { padding: 7px 10px 8px; font-size: 11px; line-height: 1.45; color: #6b7280; }
+  .swatch strong { display: block; color: #0f172a; font-size: 12px; font-family: "Segoe UI", Arial, sans-serif; margin-bottom: 1px; }
+  .type-row { display: flex; gap: 26px; margin-top: 22px; }
+  .type-sample { flex: 1; border-left: 3px solid #2563eb; padding-left: 16px; }
+  .type-sample .big { font-size: 30px; font-weight: 700; letter-spacing: 1px; }
+  .type-sample .latin { margin-top: 4px; font-family: "Segoe UI", Arial, sans-serif; font-size: 30px; font-weight: 600; letter-spacing: 4px; color: #2563eb; }
+  .type-sample p { margin: 10px 0 0; font-size: 12px; line-height: 1.65; color: #6b7280; }
+  .meta-row { display: flex; gap: 14px; margin-top: 18px; }
+  .meta-box { flex: 1; border: 1px solid #e5e7eb; padding: 10px 12px; background: #f9fafb; }
+  .meta-box b { display: block; font-size: 11px; color: #2563eb; letter-spacing: 1px; margin-bottom: 4px; }
+  .meta-box p { margin: 0; font-size: 11px; line-height: 1.5; color: #6b7280; }
+  .footer { position: absolute; left: 64px; right: 64px; bottom: 14px; display: flex; justify-content: space-between; font-size: 11px; letter-spacing: 2px; color: #94a3b8; font-family: "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <img src="source/xfwms-logo-horizontal.svg" alt="心飞 WMS">
+    <div class="right">
+      <div class="kicker">BRAND ASSETS / 2026</div>
+      <h2>心飞 WMS 品牌视觉资产</h2>
+      <p>图形标 · 组合标 · 应用图标 · 色彩与字体</p>
+    </div>
+  </div>
+
+  <div class="grid row1">
+    <section class="panel">
+      <div class="label"><b>01</b><span>标准主标 / PRIMARY LOCKUP</span></div>
+      <img class="logo-light" src="source/xfwms-logo-horizontal.svg" alt="心飞 WMS 横向组合标">
+      <div class="rule"><span>浅色背景首选</span><span>480 × 160 / 3:1</span></div>
+    </section>
+    <section class="panel dark">
+      <div class="label"><b>02</b><span>反白状态 / REVERSED</span></div>
+      <img class="logo-dark" src="source/xfwms-logo-horizontal-dark.svg" alt="心飞 WMS 反白组合标">
+      <div class="rule"><span>深色背景使用</span><span>登录侧栏 / 深色封面</span></div>
+    </section>
+  </div>
+
+  <div class="grid row2">
+    <section class="panel">
+      <div class="label"><b>03</b><span>图形标与应用图标 / APP ICON</span></div>
+      <div class="mark-line">
+        <img class="mark" src="source/xfwms-mark.svg" alt="心飞 WMS 图形标">
+        <img class="app" src="source/xfwms-app-icon.svg" alt="心飞 WMS 应用图标">
+        <div class="sizes">
+          <div class="size"><img src="png/app-icon-16.png" width="16" height="16">16</div>
+          <div class="size"><img src="png/app-icon-32.png" width="32" height="32">32</div>
+          <div class="size"><img src="png/app-icon-48.png" width="48" height="48">48</div>
+          <div class="size"><img src="png/app-icon-96.png" width="96" height="96">96</div>
+        </div>
+      </div>
+      <div class="panel-sub">图形标由心形与向上箭头构成：心是服务，箭头是履约方向；小尺寸只保留这两个识别点。</div>
+    </section>
+    <section class="panel">
+      <div class="label"><b>04</b><span>竖向组合 / STACKED</span></div>
+      <div class="vstack">
+        <img src="source/xfwms-logo-stacked.svg" alt="心飞 WMS 竖向组合标">
+        <div class="note">竖向组合用于窄幅标牌、包装侧面和登录页。<br><br>名称在上，WMS 在下，副标“仓储管理系统”只在净空充足时出现。</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid row3">
+    <section class="panel">
+      <div class="label"><b>05</b><span>色彩 / COLOR ROLES</span></div>
+      <div class="swatches">
+        <div class="swatch"><i style="background:#2563eb"></i><div><strong>#2563EB</strong>主色 / 操作与识别</div></div>
+        <div class="swatch"><i style="background:#0f172a"></i><div><strong>#0F172A</strong>墨色 / 标题与深底</div></div>
+        <div class="swatch"><i style="background:#f6f7f9"></i><div><strong>#F6F7F9</strong>页面底色 / 信息面</div></div>
+        <div class="swatch"><i style="background:#eff4ff"></i><div><strong>#EFF4FF</strong>主色浅底 / 选中态</div></div>
+        <div class="swatch"><i style="background:#6b7280"></i><div><strong>#6B7280</strong>次要文字 / 说明</div></div>
+        <div class="swatch"><i style="background:#e5e7eb"></i><div><strong>#E5E7EB</strong>边框 / 分隔</div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="label"><b>06</b><span>字体与尺寸 / TYPE & SCALE</span></div>
+      <div class="type-row">
+        <div class="type-sample">
+          <div class="big">心飞 WMS</div>
+          <div class="latin">WMS</div>
+          <p>中文：Microsoft YaHei / PingFang SC<br>拉丁与数字：Segoe UI</p>
+        </div>
+        <div class="type-sample">
+          <div class="big" style="font-size:22px">最小尺寸</div>
+          <p>应用图标 16px 起；favicon 16/32；Apple Touch 180；Android 192/512；Windows ICO 16–256 多尺寸。</p>
+        </div>
+      </div>
+      <div class="meta-row">
+        <div class="meta-box"><b>净空</b><p>图形标四周至少留 1/4 图形高度；组合标按名称高度留白。</p></div>
+        <div class="meta-box"><b>禁止</b><p>不拉伸、不改字、不给心形加描边、不把蓝色换成渐变。</p></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer"><span>XFWMS / BRAND SYSTEM</span><span>2026 · 心飞 WMS</span></div>
+</body>
+</html>

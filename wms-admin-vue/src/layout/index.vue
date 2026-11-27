@@ -2,7 +2,7 @@
   <div class="layout">
     <aside class="layout-aside" :class="{ 'is-collapsed': menuCollapsed }">
       <div class="layout-logo">
-        <span class="logo-mark">心</span>
+        <img class="logo-mark-img" src="/img/brand/xfwms-app-icon.svg" alt="心飞 WMS" />
         <span v-if="!menuCollapsed" class="logo-text">心飞 WMS</span>
       </div>
       <el-menu
@@ -242,16 +242,11 @@ onUnmounted(() => window.removeEventListener('resize', resizeHandler))
   border-bottom: 1px solid var(--wms-border);
 }
 
-.logo-mark {
+.logo-mark-img {
   width: 24px;
   height: 24px;
-  border-radius: var(--radius-sm);
-  background: var(--wms-primary);
-  color: var(--wms-panel);
-  font-size: var(--font-13);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex: 0 0 24px;
+  display: block;
 }
 
 .logo-text {

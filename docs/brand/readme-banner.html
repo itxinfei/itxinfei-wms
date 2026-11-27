@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1600px; height: 600px; overflow: hidden; background: #0f172a; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff; position: relative; }
+  .rail { position: absolute; left: 0; top: 0; width: 10px; height: 600px; background: #2563eb; }
+  .grid { position: absolute; right: 0; top: 0; width: 520px; height: 600px; background:
+    linear-gradient(#1e293b 1px, transparent 1px), linear-gradient(90deg, #1e293b 1px, transparent 1px);
+    background-size: 64px 64px; opacity: .55; }
+  .fade { position: absolute; right: 0; top: 0; width: 520px; height: 600px; background: #0f172a; opacity: .38; }
+  .logo { position: absolute; left: 80px; top: 54px; width: 372px; height: 124px; }
+  .eyebrow { position: absolute; left: 82px; top: 202px; font-size: 18px; letter-spacing: 4px; color: #93c5fd; font-weight: 600; }
+  h1 { position: absolute; left: 78px; top: 236px; margin: 0; font-size: 64px; line-height: 1.2; font-weight: 700; letter-spacing: 1px; }
+  .sub { position: absolute; left: 82px; top: 404px; margin: 0; width: 880px; font-size: 23px; line-height: 1.55; color: #cbd5e1; }
+  .chips { position: absolute; left: 82px; top: 486px; display: flex; gap: 12px; }
+  .chip { height: 42px; padding: 0 18px; border: 1px solid #334155; color: #93c5fd; font-size: 18px; line-height: 40px; letter-spacing: 1px; }
+  .meta { position: absolute; left: 82px; bottom: 24px; font-family: "Segoe UI", Arial, sans-serif; font-size: 16px; letter-spacing: 3px; color: #64748b; }
+  .badge { position: absolute; right: 118px; top: 150px; width: 360px; height: 360px; background: #2563eb; border-radius: 76px; display: flex; align-items: center; justify-content: center; }
+  .badge img { width: 250px; height: 250px; }
+  .note { position: absolute; right: 104px; top: 536px; width: 388px; text-align: right; font-size: 15px; letter-spacing: 2px; color: #64748b; }
+</style>
+</head>
+<body>
+  <div class="rail"></div>
+  <div class="grid"></div>
+  <div class="fade"></div>
+  <img class="logo" src="source/xfwms-logo-horizontal-dark.svg" alt="心飞 WMS">
+  <div class="eyebrow">仓储执行系统 / WAREHOUSE EXECUTION</div>
+  <h1>让每一件货，<br>都有迹可循</h1>
+  <p class="sub">入库、上架、拣货、交接、盘点，一条作业链跑到底；<br>多租户、PDA 扫码、AI 工具调用与 IOT 监控，都在同一套系统里。</p>
+  <div class="chips">
+    <div class="chip">多租户隔离</div>
+    <div class="chip">PDA 扫码作业</div>
+    <div class="chip">AI 工具调用</div>
+    <div class="chip">IOT 设备监控</div>
+  </div>
+  <div class="meta">XFWMS / 2026</div>
+  <div class="badge"><img src="source/xfwms-mark-white.svg" alt=""></div>
+  <div class="note">心飞 WMS · 仓储管理不靠吼，靠链路</div>
+</body>
+</html>
