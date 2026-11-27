@@ -6,6 +6,7 @@ import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.constants.CodeConstant;
+import com.itxinfei.wms.dao.PickingMapper;
 import com.itxinfei.wms.entity.*;
 import com.itxinfei.wms.factory.CodeFactory;
 import com.itxinfei.wms.service.*;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class PickingController extends BaseController {
 
     private final PickingService pickingService;
+    private final PickingMapper pickingMapper;
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
     private final HandoverService handoverService;
@@ -63,10 +65,12 @@ public class PickingController extends BaseController {
         return result;
     }
 
-    public PickingController(PickingService pickingService, OutboundService outboundService,
+    public PickingController(PickingService pickingService, PickingMapper pickingMapper,
+                             OutboundService outboundService,
                              OutboundListService outboundListService, HandoverService handoverService,
                              ShortageService shortageService, CodeFactory codeFactory) {
         this.pickingService = pickingService;
+        this.pickingMapper = pickingMapper;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.handoverService = handoverService;
@@ -170,13 +174,16 @@ public class PickingController extends BaseController {
         if (real.compareTo(plan) > 0) {
             throw new BizException("实拣数量不能超过分配数量");
         }
-        PickingEntity update = new PickingEntity();
-        update.setId(id);
-        update.setRealNum(real);
-        update.setDifferenceNum(plan.subtract(real));
-        update.setStatus(2);
-        update.setCompletionTime(LocalDateTime.now());
-        pickingService.updateById(update);
+        if (pickingMapper.completeIfRunning(id, real, plan.subtract(real), LocalDateTime.now()) == 0) {
+            PickingEntity latest = pickingService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                return success();
+            }
+            if (latest != null && latest.getStatus() == 3) {
+                throw new BizException("拣货任务已取消");
+            }
+            throw new BizException(5001, "拣货任务状态已变化，请刷新后重试");
+        }
 
         OutboundEntity outbound = outboundService.getById(task.getMasterId());
         if (outbound != null) {
@@ -216,10 +223,18 @@ public class PickingController extends BaseController {
                     .ne(PickingEntity::getStatus, 3)
                     .count();
             if (unfinished == 0) {
-                OutboundEntity outboundUpdate = new OutboundEntity();
-                outboundUpdate.setId(outbound.getId());
-                outboundUpdate.setStatus(4);
-                outboundService.updateById(outboundUpdate);
+                boolean completed = outboundService.lambdaUpdate()
+                        .eq(OutboundEntity::getId, outbound.getId())
+                        .eq(OutboundEntity::getStatus, 2)
+                        .set(OutboundEntity::getStatus, 4)
+                        .update();
+                if (!completed) {
+                    OutboundEntity latest = outboundService.getById(outbound.getId());
+                    if (latest != null && latest.getStatus() == 3) {
+                        throw new BizException("出库单已取消，不能完成拣货");
+                    }
+                    throw new BizException(5001, "出库单状态已变化，请刷新后重试");
+                }
 
                 // 同一货品可能被拆到多个库位/批次，缺货记录按货品汇总，避免唯一键冲突
                 Map<Long, ShortageEntity> shortages = new java.util.LinkedHashMap<>();

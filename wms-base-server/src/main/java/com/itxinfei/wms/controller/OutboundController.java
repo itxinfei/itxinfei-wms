@@ -198,6 +198,21 @@ public class OutboundController extends BaseController {
         if (outbound.getStatus() != 1 && outbound.getStatus() != 2) {
             throw new BizException("已开始拣货或已完成的出库单不能取消");
         }
+        boolean cancelled = outboundService.lambdaUpdate()
+                .eq(OutboundEntity::getId, id)
+                .in(OutboundEntity::getStatus, 1, 2)
+                .set(OutboundEntity::getStatus, 3)
+                .set(OutboundEntity::getCancelReason,
+                        data.get("reason") == null ? "手工取消" : String.valueOf(data.get("reason")))
+                .set(OutboundEntity::getCancelTime, LocalDateTime.now())
+                .update();
+        if (!cancelled) {
+            OutboundEntity latest = outboundService.getById(id);
+            if (latest != null && latest.getStatus() == 3) {
+                return success();
+            }
+            throw new BizException("出库单状态已变化，请刷新后重试");
+        }
         if (outbound.getStatus() == 2) {
             List<OutboundListEntity> lists = outboundListService.lambdaQuery()
                     .eq(OutboundListEntity::getMasterId, id).list();
@@ -211,12 +226,6 @@ public class OutboundController extends BaseController {
             handoverService.lambdaUpdate().eq(HandoverEntity::getMasterId, id)
                     .ne(HandoverEntity::getStatus, 2).set(HandoverEntity::getStatus, 3).update();
         }
-        OutboundEntity update = new OutboundEntity();
-        update.setId(id);
-        update.setStatus(3);
-        update.setCancelReason(data.get("reason") == null ? "手工取消" : String.valueOf(data.get("reason")));
-        update.setCancelTime(LocalDateTime.now());
-        outboundService.updateById(update);
         return success();
     }
 
@@ -242,6 +251,26 @@ public class OutboundController extends BaseController {
         }
         if (outbound.getStatus() != 1) {
             throw new BizException("仅新建状态可生成拣货任务：" + outbound.getCode());
+        }
+        boolean claimed = outboundService.lambdaUpdate()
+                .eq(OutboundEntity::getId, id)
+                .eq(OutboundEntity::getStatus, 1)
+                .set(OutboundEntity::getStatus, 2)
+                .set(OutboundEntity::getWaveStatus, 1)
+                .update();
+        if (!claimed) {
+            OutboundEntity latest = outboundService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                PickingEntity existing = pickingService.lambdaQuery()
+                        .eq(PickingEntity::getMasterId, id).one();
+                if (existing != null) {
+                    return existing.getCode();
+                }
+            }
+            if (latest != null && latest.getStatus() == 3) {
+                throw new BizException("出库单已取消，不能生成拣货任务：" + outbound.getCode());
+            }
+            throw new BizException(5001, "出库单状态已变化，请刷新后重试：" + outbound.getCode());
         }
         List<OutboundListEntity> lists = outboundListService.lambdaQuery()
                 .eq(OutboundListEntity::getMasterId, id).list();
@@ -357,12 +386,6 @@ public class OutboundController extends BaseController {
         task.setStatus(0);
         pickingService.save(task);
         mirrorService.pickingList(task, outbound, allocations);
-
-        OutboundEntity update = new OutboundEntity();
-        update.setId(id);
-        update.setStatus(2);
-        update.setWaveStatus(1);
-        outboundService.updateById(update);
         return task.getCode();
     }
 

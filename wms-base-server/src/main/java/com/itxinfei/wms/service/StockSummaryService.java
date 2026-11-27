@@ -28,7 +28,7 @@ public class StockSummaryService {
                         "COALESCE(SUM(frozen), 0) AS frozenQty, " +
                         "COALESCE(SUM(manual_frozen), 0) AS manualFrozenQty, " +
                         "COALESCE(SUM(free), 0) AS freeQty, " +
-                        "COUNT(DISTINCT location_id) AS locationCount, " +
+                        "COUNT(DISTINCT CASE WHEN location_id > 0 THEN location_id END) AS locationCount, " +
                         "COUNT(CASE WHEN free <= 0 THEN 1 END) AS zeroFreeBatches, " +
                         "COALESCE(SUM(CASE WHEN create_time >= DATE_SUB(NOW(), INTERVAL 30 DAY) " +
                         "THEN total ELSE 0 END), 0) AS age0To30Qty, " +

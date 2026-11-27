@@ -1,10 +1,16 @@
 package com.itxinfei.wms.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.tenant.TenantContext;
+import com.itxinfei.wms.dao.ReceiptListMapper;
+import com.itxinfei.wms.dao.ReceiptMapper;
+import com.itxinfei.wms.dao.ReceivingMapper;
+import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.entity.GroundingEntity;
 import com.itxinfei.wms.entity.ReceiptEntity;
 import com.itxinfei.wms.entity.ReceiptListEntity;
@@ -29,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -43,33 +50,45 @@ import java.util.Map;
 public class ReceivingController extends BaseController {
 
     private final ReceivingService receivingService;
+    private final ReceivingMapper receivingMapper;
     private final ReceiptService receiptService;
+    private final ReceiptMapper receiptMapper;
     private final ReceiptListService receiptListService;
+    private final ReceiptListMapper receiptListMapper;
     private final GroundingService groundingService;
     private final BatchService batchService;
     private final InboundTaskMirrorService mirrorService;
     private final StockService stockService;
+    private final StockMapper stockMapper;
     private final StockRecordService stockRecordService;
     private final WarehouseService warehouseService;
     private final OwnerService ownerService;
 
     public ReceivingController(ReceivingService receivingService,
+                              ReceivingMapper receivingMapper,
                               ReceiptService receiptService,
+                              ReceiptMapper receiptMapper,
                               ReceiptListService receiptListService,
+                              ReceiptListMapper receiptListMapper,
                               GroundingService groundingService,
                               BatchService batchService,
                               InboundTaskMirrorService mirrorService,
                               StockService stockService,
+                              StockMapper stockMapper,
                               StockRecordService stockRecordService,
                               WarehouseService warehouseService,
                               OwnerService ownerService) {
         this.receivingService = receivingService;
+        this.receivingMapper = receivingMapper;
         this.receiptService = receiptService;
+        this.receiptMapper = receiptMapper;
         this.receiptListService = receiptListService;
+        this.receiptListMapper = receiptListMapper;
         this.groundingService = groundingService;
         this.batchService = batchService;
         this.mirrorService = mirrorService;
         this.stockService = stockService;
+        this.stockMapper = stockMapper;
         this.stockRecordService = stockRecordService;
         this.warehouseService = warehouseService;
         this.ownerService = ownerService;
@@ -194,33 +213,26 @@ public class ReceivingController extends BaseController {
         if (received + num + damaged > plan) {
             throw new BizException("收货数量与破损数量之和超过计划数量，不允许超收");
         }
-        ReceiptListEntity detailUpdate = new ReceiptListEntity();
-        detailUpdate.setId(listId);
-        detailUpdate.setReceivedNum(received + num);
-        detailUpdate.setDamagedNum((detail.getDamagedNum() == null ? 0 : detail.getDamagedNum()) + damaged);
-        if (data.get("batchNo") != null) {
-            detailUpdate.setBatchNo(String.valueOf(data.get("batchNo")));
-        }
+        String batchNo = data.get("batchNo") == null ? null : String.valueOf(data.get("batchNo"));
+        java.time.LocalDate produceDate = null;
         if (data.get("produceDate") != null && !String.valueOf(data.get("produceDate")).isBlank()) {
             try {
-                detailUpdate.setProduceDate(java.time.LocalDate.parse(String.valueOf(data.get("produceDate"))));
+                produceDate = java.time.LocalDate.parse(String.valueOf(data.get("produceDate")));
             } catch (Exception e) {
                 throw new BizException("生产日期格式应为 yyyy-MM-dd");
             }
         }
-        receiptListService.updateById(detailUpdate);
-
-        ReceivingEntity taskUpdate = new ReceivingEntity();
-        taskUpdate.setId(receivingId);
-        taskUpdate.setReceivedNum((task.getReceivedNum() == null ? 0 : task.getReceivedNum()) + num);
-        receivingService.updateById(taskUpdate);
+        int detailUpdated = receiptListMapper.addReceived(listId, receivingId, num, damaged, batchNo, produceDate);
+        if (detailUpdated == 0) {
+            throw new BizException(5001, "收货数量已变化或超过计划数量，请刷新后重试");
+        }
+        if (receivingMapper.addReceivedNum(receivingId, num) == 0) {
+            throw new BizException(5001, "收货任务状态已变化，请刷新后重试");
+        }
 
         ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
-        if (receipt != null) {
-            receiptService.lambdaUpdate()
-                    .eq(ReceiptEntity::getId, receipt.getId())
-                    .set(ReceiptEntity::getReceivedNum, (receipt.getReceivedNum() == null ? 0 : receipt.getReceivedNum()) + num)
-                    .update();
+        if (receipt != null && receiptMapper.addReceivedNum(receipt.getId(), num) == 0) {
+            throw new BizException(5001, "入库单状态已变化，请刷新后重试");
         }
         return success();
     }
@@ -240,9 +252,20 @@ public class ReceivingController extends BaseController {
         if (task.getStatus() == 2) {
             return success();
         }
-        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
+        ReceiptEntity receipt = receiptMapper.selectByIdForUpdate(task.getReceiptId());
         if (receipt == null) {
             throw new BizException("入库单不存在");
+        }
+        LocalDateTime finishTime = LocalDateTime.now();
+        if (receivingMapper.completeIfRunning(id, finishTime) == 0) {
+            ReceivingEntity latest = receivingService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                return success();
+            }
+            if (latest != null && latest.getStatus() == 3) {
+                throw new BizException("任务已取消，不能完成收货");
+            }
+            throw new BizException(5001, "收货任务状态已变化，请刷新后重试");
         }
         List<ReceiptListEntity> taskDetails = receiptListService.lambdaQuery()
                 .eq(ReceiptListEntity::getReceivingId, id)
@@ -279,23 +302,7 @@ public class ReceivingController extends BaseController {
             throw new BizException("没有实收数量，不能完成收货");
         }
 
-        ReceivingEntity taskUpdate = new ReceivingEntity();
-        taskUpdate.setId(id);
-        taskUpdate.setStatus(2);
-        taskUpdate.setEndTime(LocalDateTime.now());
-        receivingService.updateById(taskUpdate);
-
-        long pending = receivingService.lambdaQuery()
-                .eq(ReceivingEntity::getReceiptId, receipt.getId())
-                .ne(ReceivingEntity::getStatus, 2)
-                .ne(ReceivingEntity::getStatus, 3)
-                .count();
-        if (pending == 0) {
-            ReceiptEntity receiptUpdate = new ReceiptEntity();
-            receiptUpdate.setId(receipt.getId());
-            receiptUpdate.setStatus(4);
-            receiptService.updateById(receiptUpdate);
-        }
+        receiptMapper.markReceivedIfAllDone(receipt.getId());
         mirrorService.log(receipt.getId(), id, "RECEIVING", "COMPLETE", 2,
                 task.getOperatorId(), task.getOperatorName(), "收货完成，生成上架任务 " + seq + " 条");
         return success();
@@ -303,8 +310,33 @@ public class ReceivingController extends BaseController {
 
     private void addPendingStock(ReceiptEntity receipt, ReceiptListEntity detail, int num) {
         String batchNo = detail.getBatchNo() == null ? "" : detail.getBatchNo();
-        java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
-        StockEntity stock = stockService.lambdaQuery()
+        BigDecimal qty = BigDecimal.valueOf(num);
+        WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
+        OwnerEntity owner = ownerService.getById(receipt.getOwnerId());
+        StockEntity stock = new StockEntity();
+        stock.setId(IdWorker.getId());
+        stock.setTenantId(TenantContext.require());
+        stock.setWarehouseId(receipt.getWarehouseId());
+        stock.setWarehouseName(warehouse == null ? null : warehouse.getName());
+        stock.setAreaId(detail.getAreaId());
+        stock.setLocationId(0L);
+        stock.setLocationCode("PENDING");
+        stock.setLocationName("待上架");
+        stock.setOwnerId(receipt.getOwnerId());
+        stock.setOwnerCode(owner == null ? null : owner.getCode());
+        stock.setOwnerName(owner == null ? null : owner.getName());
+        stock.setGoodsId(detail.getGoodsId());
+        stock.setGoodsCode(detail.getGoodsCode());
+        stock.setGoodsName(detail.getGoodsName());
+        stock.setBatchNo(batchNo);
+        stock.setTotal(qty);
+        stock.setFrozen(qty);
+        stock.setFree(BigDecimal.ZERO);
+        stock.setStatus(0);
+        stock.setRemark("收货待上架");
+        stockMapper.upsertInboundStock(stock, qty, qty, BigDecimal.ZERO);
+
+        StockEntity after = stockService.lambdaQuery()
                 .eq(StockEntity::getWarehouseId, receipt.getWarehouseId())
                 .eq(StockEntity::getOwnerId, receipt.getOwnerId())
                 .eq(StockEntity::getGoodsId, detail.getGoodsId())
@@ -312,38 +344,9 @@ public class ReceivingController extends BaseController {
                 .eq(StockEntity::getStatus, 0)
                 .eq(StockEntity::getLocationId, 0L)
                 .one();
-        java.math.BigDecimal before = java.math.BigDecimal.ZERO;
-        WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
-        OwnerEntity owner = ownerService.getById(receipt.getOwnerId());
-        if (stock == null) {
-            stock = new StockEntity();
-            stock.setWarehouseId(receipt.getWarehouseId());
-            stock.setWarehouseName(warehouse == null ? null : warehouse.getName());
-            stock.setAreaId(detail.getAreaId());
-            stock.setLocationId(0L);
-            stock.setLocationCode("PENDING");
-            stock.setLocationName("待上架");
-            stock.setOwnerId(receipt.getOwnerId());
-            stock.setOwnerCode(owner == null ? null : owner.getCode());
-            stock.setOwnerName(owner == null ? null : owner.getName());
-            stock.setGoodsId(detail.getGoodsId());
-            stock.setGoodsCode(detail.getGoodsCode());
-            stock.setGoodsName(detail.getGoodsName());
-            stock.setBatchNo(batchNo);
-            stock.setTotal(qty);
-            stock.setFrozen(qty);
-            stock.setFree(java.math.BigDecimal.ZERO);
-            stock.setStatus(0);
-            stock.setRemark("收货待上架");
-            stockService.save(stock);
-        } else {
-            before = stock.getTotal() == null ? java.math.BigDecimal.ZERO : stock.getTotal();
-            StockEntity update = new StockEntity();
-            update.setId(stock.getId());
-            update.setTotal(before.add(qty));
-            update.setFrozen((stock.getFrozen() == null ? java.math.BigDecimal.ZERO : stock.getFrozen()).add(qty));
-            stockService.updateById(update);
-        }
+        BigDecimal afterTotal = after == null || after.getTotal() == null ? qty : after.getTotal();
+        BigDecimal before = afterTotal.subtract(qty);
+
         StockRecordEntity record = new StockRecordEntity();
         record.setType("INBOUND");
         record.setWay("RECEIVING_PENDING");
@@ -353,10 +356,10 @@ public class ReceivingController extends BaseController {
         record.setGoodsName(detail.getGoodsName());
         record.setBatchNo(batchNo);
         record.setOriginal(before);
-        record.setOriginalFree(java.math.BigDecimal.ZERO);
+        record.setOriginalFree(BigDecimal.ZERO);
         record.setAlteration(qty);
-        record.setResult(before.add(qty));
-        record.setResultFree(java.math.BigDecimal.ZERO);
+        record.setResult(afterTotal);
+        record.setResultFree(BigDecimal.ZERO);
         record.setStatus(1);
         record.setRemark("收货完成，待上架");
         stockRecordService.save(record);

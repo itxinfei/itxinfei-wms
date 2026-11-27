@@ -7,6 +7,7 @@ import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.common.constants.CodeConstant;
+import com.itxinfei.wms.dao.HandoverMapper;
 import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.entity.*;
 import com.itxinfei.wms.factory.CodeFactory;
@@ -30,6 +31,7 @@ import java.util.Map;
 public class HandoverController extends BaseController {
 
     private final HandoverService handoverService;
+    private final HandoverMapper handoverMapper;
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
     private final StockService stockService;
@@ -38,11 +40,13 @@ public class HandoverController extends BaseController {
     private final CodeFactory codeFactory;
     private final OutboundTaskMirrorService mirrorService;
 
-    public HandoverController(HandoverService handoverService, OutboundService outboundService,
+    public HandoverController(HandoverService handoverService, HandoverMapper handoverMapper,
+                              OutboundService outboundService,
                               OutboundListService outboundListService, StockService stockService,
                               StockRecordService stockRecordService, StockMapper stockMapper,
                               CodeFactory codeFactory, OutboundTaskMirrorService mirrorService) {
         this.handoverService = handoverService;
+        this.handoverMapper = handoverMapper;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.stockService = stockService;
@@ -82,6 +86,7 @@ public class HandoverController extends BaseController {
 
     @Operation(summary = "新增交接任务")
     @PostMapping
+    @Transactional(rollbackFor = Exception.class)
     public R<HandoverEntity> save(@RequestBody HandoverEntity data) {
         if (data.getMasterId() == null) {
             throw new BizException("请选择出库单");
@@ -90,7 +95,13 @@ public class HandoverController extends BaseController {
         if (outbound == null) {
             throw new BizException("出库单不存在");
         }
-        if (outbound.getStatus() != null && outbound.getStatus() >= 6) {
+        if (outbound.getStatus() != null && outbound.getStatus() == 3) {
+            throw new BizException("出库单已取消，不能创建交接任务：" + outbound.getCode());
+        }
+        if (outbound.getStatus() == null || outbound.getStatus() < 4) {
+            throw new BizException("出库单尚未拣货完成，不能创建交接任务：" + outbound.getCode());
+        }
+        if (outbound.getStatus() >= 6) {
             throw new BizException("出库单已交接完成，不能重复建交接任务：" + outbound.getCode());
         }
         long exists = handoverService.lambdaQuery()
@@ -127,28 +138,39 @@ public class HandoverController extends BaseController {
 
     @Operation(summary = "分派交接任务")
     @PutMapping("/distribute")
+    @Transactional(rollbackFor = Exception.class)
     public R<Void> distribute(@RequestBody Map<String, Object> data) {
         Long id = Long.valueOf(String.valueOf(data.get("id")));
         HandoverEntity task = handoverService.getById(id);
         if (task == null) {
             throw new BizException("交接任务不存在");
         }
-        HandoverEntity update = new HandoverEntity();
-        update.setId(id);
-        update.setStatus(1);
+        var update = handoverService.lambdaUpdate()
+                .eq(HandoverEntity::getId, id)
+                .in(HandoverEntity::getStatus, 0, 1)
+                .set(HandoverEntity::getStatus, 1);
         if (data.get("driverName") != null) {
-            update.setDriverName(String.valueOf(data.get("driverName")));
+            update.set(HandoverEntity::getDriverName, String.valueOf(data.get("driverName")));
         }
         if (data.get("driverPhone") != null) {
-            update.setDriverPhone(String.valueOf(data.get("driverPhone")));
+            update.set(HandoverEntity::getDriverPhone, String.valueOf(data.get("driverPhone")));
         }
         if (data.get("handoverName") != null) {
-            update.setHandoverName(String.valueOf(data.get("handoverName")));
+            update.set(HandoverEntity::getHandoverName, String.valueOf(data.get("handoverName")));
         }
         if (data.get("license") != null) {
-            update.setRemark(String.valueOf(data.get("license")));
+            update.set(HandoverEntity::getRemark, String.valueOf(data.get("license")));
         }
-        handoverService.updateById(update);
+        if (!update.update()) {
+            HandoverEntity latest = handoverService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                throw new BizException("交接任务已完成，不能重新分派");
+            }
+            if (latest != null && latest.getStatus() == 3) {
+                throw new BizException("交接任务已取消");
+            }
+            throw new BizException(5001, "交接任务状态已变化，请刷新后重试");
+        }
         markOutbound(task.getMasterId(), 5);
         return success();
     }
@@ -198,6 +220,16 @@ public class HandoverController extends BaseController {
         if (actualNum != expectedNum && (mismatchReason == null || mismatchReason.isBlank())) {
             throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
         }
+        if (handoverMapper.completeIfRunning(id, LocalDateTime.now()) == 0) {
+            HandoverEntity latest = handoverService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                return success();
+            }
+            if (latest != null && latest.getStatus() == 3) {
+                throw new BizException("交接任务已取消");
+            }
+            throw new BizException(5001, "交接任务状态已变化，请刷新后重试");
+        }
         for (OutboundListEntity item : lists) {
             BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
             BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
@@ -238,15 +270,13 @@ public class HandoverController extends BaseController {
             record.setOriginalFree(beforeFree);
             record.setAlteration(qty.negate());
             record.setResult(before.subtract(qty));
-            record.setResultFree(beforeFree);
+            record.setResultFree(beforeFree.add(planned.subtract(qty)));
             record.setStatus(1);
             stockRecordService.save(record);
             mirrorService.handoverList(id, outbound, item, stock, planned, qty);
         }
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
-        update.setStatus(2);
-        update.setCompletionTime(LocalDateTime.now());
         update.setActualNum(actualNum);
         update.setMismatchReason(actualNum == expectedNum ? null : mismatchReason);
         if (data.get("vehicleNo") != null) {
@@ -257,10 +287,14 @@ public class HandoverController extends BaseController {
         }
         handoverService.updateById(update);
 
-        OutboundEntity outboundUpdate = new OutboundEntity();
-        outboundUpdate.setId(outbound.getId());
-        outboundUpdate.setStatus(6);
-        outboundService.updateById(outboundUpdate);
+        boolean completed = outboundService.lambdaUpdate()
+                .eq(OutboundEntity::getId, outbound.getId())
+                .eq(OutboundEntity::getStatus, 5)
+                .set(OutboundEntity::getStatus, 6)
+                .update();
+        if (!completed) {
+            throw new BizException(5001, "出库单状态已变化，请刷新后重试");
+        }
         return success();
     }
 
@@ -303,11 +337,22 @@ public class HandoverController extends BaseController {
             return;
         }
         OutboundEntity outbound = outboundService.getById(masterId);
-        if (outbound != null && outbound.getStatus() >= 4 && outbound.getStatus() < 6) {
-            OutboundEntity update = new OutboundEntity();
-            update.setId(masterId);
-            update.setStatus(status);
-            outboundService.updateById(update);
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        if (outbound.getStatus() != null && outbound.getStatus() == status) {
+            return;
+        }
+        if (outbound.getStatus() == null || outbound.getStatus() < 4 || outbound.getStatus() >= 6) {
+            throw new BizException(5001, "出库单状态已变化，请刷新后重试");
+        }
+        boolean updated = outboundService.lambdaUpdate()
+                .eq(OutboundEntity::getId, masterId)
+                .eq(OutboundEntity::getStatus, outbound.getStatus())
+                .set(OutboundEntity::getStatus, status)
+                .update();
+        if (!updated) {
+            throw new BizException(5001, "出库单状态已变化，请刷新后重试");
         }
     }
 }

@@ -1,10 +1,15 @@
 package com.itxinfei.wms.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.common.tenant.TenantContext;
+import com.itxinfei.wms.dao.GroundingMapper;
+import com.itxinfei.wms.dao.ReceiptMapper;
+import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.entity.AreaEntity;
 import com.itxinfei.wms.entity.GroundingEntity;
 import com.itxinfei.wms.entity.GoodsEntity;
@@ -48,9 +53,12 @@ import java.util.Map;
 public class GroundingController extends BaseController {
 
     private final GroundingService groundingService;
+    private final GroundingMapper groundingMapper;
     private final ReceiptService receiptService;
+    private final ReceiptMapper receiptMapper;
     private final LocationService locationService;
     private final StockService stockService;
+    private final StockMapper stockMapper;
     private final StockRecordService stockRecordService;
     private final WarehouseService warehouseService;
     private final OwnerService ownerService;
@@ -60,9 +68,12 @@ public class GroundingController extends BaseController {
     private final GoodsService goodsService;
 
     public GroundingController(GroundingService groundingService,
+                              GroundingMapper groundingMapper,
                               ReceiptService receiptService,
+                              ReceiptMapper receiptMapper,
                               LocationService locationService,
                               StockService stockService,
+                              StockMapper stockMapper,
                               StockRecordService stockRecordService,
                               WarehouseService warehouseService,
                               OwnerService ownerService,
@@ -71,9 +82,12 @@ public class GroundingController extends BaseController {
                               InboundTaskMirrorService mirrorService,
                               GoodsService goodsService) {
         this.groundingService = groundingService;
+        this.groundingMapper = groundingMapper;
         this.receiptService = receiptService;
+        this.receiptMapper = receiptMapper;
         this.locationService = locationService;
         this.stockService = stockService;
+        this.stockMapper = stockMapper;
         this.stockRecordService = stockRecordService;
         this.warehouseService = warehouseService;
         this.ownerService = ownerService;
@@ -278,20 +292,27 @@ public class GroundingController extends BaseController {
             }
         }
         GroundingEntity update = new GroundingEntity();
-        update.setId(id);
-        update.setLocationId(locationId);
-        update.setAreaId(location.getAreaId());
-        update.setStatus(1);
-        if (task.getStartTime() == null) {
-            update.setStartTime(LocalDateTime.now());
-        }
         if (data.get("operatorName") != null) {
             update.setOperatorName(String.valueOf(data.get("operatorName")));
         }
         if (data.get("operatorId") != null) {
             update.setOperatorId(Long.valueOf(String.valueOf(data.get("operatorId"))));
         }
-        groundingService.updateById(update);
+        if (groundingMapper.distributeIfAssignable(id, locationId, location.getAreaId(), LocalDateTime.now()) == 0) {
+            GroundingEntity latest = groundingService.getById(id);
+            if (latest != null && latest.getStatus() != null && latest.getStatus() == 1
+                    && latest.getPutNum() != null && latest.getPutNum() > 0) {
+                throw new BizException("任务已开始上架，不能修改库位");
+            }
+            if (latest != null && latest.getStatus() != null && (latest.getStatus() == 2 || latest.getStatus() == 3)) {
+                throw new BizException("任务已完成或已取消，不能分派");
+            }
+            throw new BizException(5001, "上架任务状态已变化，请刷新后重试");
+        }
+        if (update.getOperatorName() != null || update.getOperatorId() != null) {
+            update.setId(id);
+            groundingService.updateById(update);
+        }
 
         if (receipt != null && receipt.getStatus() == 4) {
             ReceiptEntity receiptUpdate = new ReceiptEntity();
@@ -320,50 +341,47 @@ public class GroundingController extends BaseController {
         if (task.getLocationId() == null) {
             throw new BizException("请先分配库位");
         }
+        LocationEntity location = locationService.getById(task.getLocationId());
+        if (location == null) {
+            throw new BizException("上架库位不存在，请重新分配库位");
+        }
+        ReceiptEntity receipt = receiptMapper.selectByIdForUpdate(task.getReceiptId());
+        if (receipt == null) {
+            throw new BizException("入库单不存在");
+        }
         int plan = task.getPlanNum() == null ? 0 : task.getPlanNum();
         int put = task.getPutNum() == null ? 0 : task.getPutNum();
         int num = data.get("num") == null ? plan - put : Integer.parseInt(String.valueOf(data.get("num")));
         if (num <= 0) {
             throw new BizException("上架数量必须大于 0");
         }
-        if (put + num > plan) {
-            throw new BizException("上架数量超过待上架数量");
-        }
-        int nowPut = put + num;
-        GroundingEntity update = new GroundingEntity();
-        update.setId(id);
-        update.setPutNum(nowPut);
-        if (nowPut >= plan) {
-            update.setStatus(2);
-            update.setEndTime(LocalDateTime.now());
-        }
-        groundingService.updateById(update);
-
-        LocationEntity location = locationService.getById(task.getLocationId());
-        if (location != null) {
-            LocationEntity locationUpdate = new LocationEntity();
-            locationUpdate.setId(location.getId());
-            locationUpdate.setStatus(2);
-            locationService.updateById(locationUpdate);
-            consumePending(task, location, num);
-            increaseStock(task, location, num);
-            ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
-            mirrorService.groundingList(task, receipt, location, num, nowPut >= plan ? 1 : 0);
-        }
-
-        if (nowPut >= plan) {
-            long unfinished = groundingService.lambdaQuery()
-                    .eq(GroundingEntity::getReceiptId, task.getReceiptId())
-                    .ne(GroundingEntity::getStatus, 2)
-                    .count();
-            if (unfinished == 0) {
-                ReceiptEntity receiptUpdate = new ReceiptEntity();
-                receiptUpdate.setId(task.getReceiptId());
-                receiptUpdate.setStatus(6);
-                receiptService.updateById(receiptUpdate);
-                mirrorService.log(task.getReceiptId(), id, "GROUNDING", "COMPLETE", 2,
-                        null, null, "上架任务完成，实上 " + nowPut + " 件");
+        int updated = groundingMapper.addPut(id, num, LocalDateTime.now(), task.getLocationId());
+        if (updated == 0) {
+            GroundingEntity latest = groundingService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                return success();
             }
+            if (latest != null && latest.getStatus() == 3) {
+                throw new BizException("任务已取消");
+            }
+            throw new BizException(5001, "上架任务状态已变化，请刷新后重试");
+        }
+        GroundingEntity after = groundingService.getById(id);
+        int nowPut = after == null || after.getPutNum() == null ? put + num : after.getPutNum();
+        boolean finished = after != null && after.getStatus() != null && after.getStatus() == 2;
+
+        LocationEntity locationUpdate = new LocationEntity();
+        locationUpdate.setId(location.getId());
+        locationUpdate.setStatus(2);
+        locationService.updateById(locationUpdate);
+        consumePending(task, location, num, receipt);
+        increaseStock(task, location, num, receipt);
+        mirrorService.groundingList(task, receipt, location, num, finished ? 1 : 0);
+
+        if (finished) {
+            receiptMapper.markGroundedIfAllDone(task.getReceiptId());
+            mirrorService.log(task.getReceiptId(), id, "GROUNDING", "COMPLETE", 2,
+                    null, null, "上架任务完成，实上 " + nowPut + " 件");
         }
         return success();
     }
@@ -371,11 +389,7 @@ public class GroundingController extends BaseController {
     /**
      * 上架时从“收货待上架库存”转入可用库存，避免待上架与可用重复计数。
      */
-    private void consumePending(GroundingEntity task, LocationEntity location, int num) {
-        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
-        if (receipt == null) {
-            return;
-        }
+    private void consumePending(GroundingEntity task, LocationEntity location, int num, ReceiptEntity receipt) {
         String batchNo = task.getBatchNo() == null ? "" : task.getBatchNo();
         StockEntity pending = stockService.lambdaQuery()
                 .eq(StockEntity::getWarehouseId, receipt.getWarehouseId())
@@ -386,16 +400,17 @@ public class GroundingController extends BaseController {
                 .eq(StockEntity::getLocationId, 0L)
                 .one();
         if (pending == null) {
-            return;
+            throw new BizException("待上架库存不存在，不能完成上架");
         }
         java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
-        java.math.BigDecimal before = pending.getTotal() == null ? java.math.BigDecimal.ZERO : pending.getTotal();
-        java.math.BigDecimal deduct = before.min(qty);
-        StockEntity update = new StockEntity();
-        update.setId(pending.getId());
-        update.setTotal(before.subtract(deduct));
-        update.setFrozen((pending.getFrozen() == null ? java.math.BigDecimal.ZERO : pending.getFrozen()).subtract(deduct));
-        stockService.updateById(update);
+        int updated = stockMapper.deductPending(pending.getId(), qty);
+        if (updated == 0) {
+            throw new BizException("待上架库存不足或已变化，请刷新后重试");
+        }
+        StockEntity after = stockService.getById(pending.getId());
+        java.math.BigDecimal afterTotal = after == null || after.getTotal() == null
+                ? java.math.BigDecimal.ZERO : after.getTotal();
+        java.math.BigDecimal before = afterTotal.add(qty);
 
         StockRecordEntity record = new StockRecordEntity();
         record.setType("INBOUND");
@@ -409,21 +424,44 @@ public class GroundingController extends BaseController {
         record.setBatchNo(batchNo);
         record.setOriginal(before);
         record.setOriginalFree(java.math.BigDecimal.ZERO);
-        record.setAlteration(deduct.negate());
-        record.setResult(before.subtract(deduct));
+        record.setAlteration(qty.negate());
+        record.setResult(afterTotal);
         record.setResultFree(java.math.BigDecimal.ZERO);
         record.setStatus(1);
         record.setRemark("待上架库存转可用");
         stockRecordService.save(record);
     }
 
-    private void increaseStock(GroundingEntity task, LocationEntity location, int num) {
-        ReceiptEntity receipt = receiptService.getById(task.getReceiptId());
-        if (receipt == null) {
-            return;
-        }
+    private void increaseStock(GroundingEntity task, LocationEntity location, int num, ReceiptEntity receipt) {
         String batchNo = task.getBatchNo() == null ? "" : task.getBatchNo();
-        StockEntity stock = stockService.lambdaQuery()
+        java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
+        WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
+        OwnerEntity owner = ownerService.getById(receipt.getOwnerId());
+        AreaEntity area = location.getAreaId() == null ? null : areaService.getById(location.getAreaId());
+        StockEntity stock = new StockEntity();
+        stock.setId(IdWorker.getId());
+        stock.setTenantId(TenantContext.require());
+        stock.setWarehouseId(receipt.getWarehouseId());
+        stock.setWarehouseName(warehouse == null ? null : warehouse.getName());
+        stock.setAreaId(location.getAreaId());
+        stock.setAreaName(area == null ? null : area.getName());
+        stock.setLocationId(location.getId());
+        stock.setLocationCode(location.getCode());
+        stock.setLocationName(location.getName());
+        stock.setOwnerId(receipt.getOwnerId());
+        stock.setOwnerName(owner == null ? null : owner.getName());
+        stock.setOwnerCode(owner == null ? null : owner.getCode());
+        stock.setGoodsId(task.getGoodsId());
+        stock.setGoodsCode(task.getGoodsCode());
+        stock.setGoodsName(task.getGoodsName());
+        stock.setBatchNo(batchNo);
+        stock.setTotal(qty);
+        stock.setFrozen(java.math.BigDecimal.ZERO);
+        stock.setFree(qty);
+        stock.setStatus(1);
+        stockMapper.upsertInboundStock(stock, qty, java.math.BigDecimal.ZERO, qty);
+
+        StockEntity after = stockService.lambdaQuery()
                 .eq(StockEntity::getWarehouseId, receipt.getWarehouseId())
                 .eq(StockEntity::getOwnerId, receipt.getOwnerId())
                 .eq(StockEntity::getLocationId, location.getId())
@@ -431,40 +469,13 @@ public class GroundingController extends BaseController {
                 .eq(StockEntity::getBatchNo, batchNo)
                 .eq(StockEntity::getStatus, 1)
                 .one();
-        java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
-        java.math.BigDecimal before = java.math.BigDecimal.ZERO;
-        WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
-        OwnerEntity owner = ownerService.getById(receipt.getOwnerId());
-        AreaEntity area = location.getAreaId() == null ? null : areaService.getById(location.getAreaId());
-        if (stock == null) {
-            stock = new StockEntity();
-            stock.setWarehouseId(receipt.getWarehouseId());
-            stock.setWarehouseName(warehouse == null ? null : warehouse.getName());
-            stock.setAreaId(location.getAreaId());
-            stock.setAreaName(area == null ? null : area.getName());
-            stock.setLocationId(location.getId());
-            stock.setLocationCode(location.getCode());
-            stock.setLocationName(location.getName());
-            stock.setOwnerId(receipt.getOwnerId());
-            stock.setOwnerName(owner == null ? null : owner.getName());
-            stock.setOwnerCode(owner == null ? null : owner.getCode());
-            stock.setGoodsId(task.getGoodsId());
-            stock.setGoodsCode(task.getGoodsCode());
-            stock.setGoodsName(task.getGoodsName());
-            stock.setBatchNo(batchNo);
-            stock.setTotal(qty);
-            stock.setFrozen(java.math.BigDecimal.ZERO);
-            stock.setFree(qty);
-            stock.setStatus(1);
-            stockService.save(stock);
-        } else {
-            before = stock.getTotal() == null ? java.math.BigDecimal.ZERO : stock.getTotal();
-            StockEntity update = new StockEntity();
-            update.setId(stock.getId());
-            update.setTotal(before.add(qty));
-            update.setFree((stock.getFree() == null ? java.math.BigDecimal.ZERO : stock.getFree()).add(qty));
-            stockService.updateById(update);
-        }
+        java.math.BigDecimal afterTotal = after == null || after.getTotal() == null
+                ? qty : after.getTotal();
+        java.math.BigDecimal afterFree = after == null || after.getFree() == null
+                ? qty : after.getFree();
+        java.math.BigDecimal before = afterTotal.subtract(qty);
+        java.math.BigDecimal beforeFree = afterFree.subtract(qty);
+
         StockRecordEntity record = new StockRecordEntity();
         record.setType("INBOUND");
         record.setWay("GROUNDING");
@@ -476,10 +487,10 @@ public class GroundingController extends BaseController {
         record.setGoodsName(task.getGoodsName());
         record.setBatchNo(batchNo);
         record.setOriginal(before);
-        record.setOriginalFree(before);
+        record.setOriginalFree(beforeFree);
         record.setAlteration(qty);
-        record.setResult(before.add(qty));
-        record.setResultFree(before.add(qty));
+        record.setResult(afterTotal);
+        record.setResultFree(afterFree);
         record.setStatus(1);
         stockRecordService.save(record);
     }

@@ -69,11 +69,15 @@ public class StockService extends CrudServiceImpl<StockMapper, StockEntity> {
         StockEntity before = requireStock(stockId);
         BigDecimal unfreezeQty = positiveQty(qty);
         String unfreezeReason = requireReason(reason);
+        if (before.getStatus() == null || before.getStatus() != 1) {
+            throw new BizException("当前库存不是可用状态，不能人工解冻");
+        }
         BigDecimal manualFrozen = zeroIfNull(before.getManualFrozen());
         if (manualFrozen.compareTo(unfreezeQty) < 0) {
             throw new BizException("人工冻结量不足：当前可解冻 " + plain(manualFrozen) + "，本次解冻 " + plain(unfreezeQty));
         }
-        int updated = baseMapper.unfreezeManual(before.getId(), unfreezeQty);
+        locationLockService.assertLocationWritable(before.getLocationId(), "人工解冻库存");
+        int updated = baseMapper.unfreezeManual(before.getId(), before.getLocationId(), unfreezeQty);
         if (updated == 0) {
             throw new BizException("库存已变化，解冻失败，请刷新后重试");
         }

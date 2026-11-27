@@ -170,6 +170,18 @@ public class ReceiptController extends BaseController {
         if (receipt.getStatus() != 1) {
             throw new BizException("仅新建状态可提交");
         }
+        boolean claimed = receiptService.lambdaUpdate()
+                .eq(ReceiptEntity::getId, id)
+                .eq(ReceiptEntity::getStatus, 1)
+                .set(ReceiptEntity::getStatus, 2)
+                .update();
+        if (!claimed) {
+            ReceiptEntity latest = receiptService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                return success();
+            }
+            throw new BizException(5001, "入库单状态已变化，请刷新后重试");
+        }
         long active = receivingService.lambdaQuery()
                 .eq(ReceivingEntity::getReceiptId, id)
                 .ne(ReceivingEntity::getStatus, 3)
@@ -223,10 +235,6 @@ public class ReceiptController extends BaseController {
                 }
             }
         }
-        ReceiptEntity update = new ReceiptEntity();
-        update.setId(id);
-        update.setStatus(2);
-        receiptService.updateById(update);
         return success();
     }
 

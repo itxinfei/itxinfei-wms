@@ -6,6 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
+import com.itxinfei.wms.dao.IncreaseDecreaseMapper;
+import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.entity.*;
 import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,14 +29,20 @@ import java.util.Map;
 public class IncreaseDecreaseController extends BaseController {
 
     private final IncreaseDecreaseService increaseDecreaseService;
+    private final IncreaseDecreaseMapper increaseDecreaseMapper;
     private final StockService stockService;
+    private final StockMapper stockMapper;
     private final StockRecordService stockRecordService;
 
     public IncreaseDecreaseController(IncreaseDecreaseService increaseDecreaseService,
+                                      IncreaseDecreaseMapper increaseDecreaseMapper,
                                       StockService stockService,
+                                      StockMapper stockMapper,
                                       StockRecordService stockRecordService) {
         this.increaseDecreaseService = increaseDecreaseService;
+        this.increaseDecreaseMapper = increaseDecreaseMapper;
         this.stockService = stockService;
+        this.stockMapper = stockMapper;
         this.stockRecordService = stockRecordService;
     }
 
@@ -127,16 +135,23 @@ public class IncreaseDecreaseController extends BaseController {
         BigDecimal qty = loss.getIdNum() == null ? BigDecimal.ZERO : loss.getIdNum();
         BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
         BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
-        BigDecimal after = before.add(qty);
-        BigDecimal afterFree = beforeFree.add(qty);
-        if (after.compareTo(BigDecimal.ZERO) < 0 || afterFree.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BizException("调整后库存不能为负：" + stock.getGoodsName());
+        if (increaseDecreaseMapper.approveIfPending(id) == 0) {
+            IncreaseDecreaseEntity latest = increaseDecreaseService.getById(id);
+            if (latest != null && latest.getStatus() == 2) {
+                return success();
+            }
+            throw new BizException("损益单状态已变化，请刷新后重试");
         }
-        StockEntity stockUpdate = new StockEntity();
-        stockUpdate.setId(stock.getId());
-        stockUpdate.setTotal(after);
-        stockUpdate.setFree(afterFree);
-        stockService.updateById(stockUpdate);
+        if (stockMapper.adjust(stock.getId(), qty) == 0) {
+            throw new BizException("库存已变化或调整后为负，请刷新后重试：" + stock.getGoodsName());
+        }
+        StockEntity afterStock = stockService.getById(stock.getId());
+        BigDecimal after = afterStock == null || afterStock.getTotal() == null
+                ? before.add(qty) : afterStock.getTotal();
+        BigDecimal afterFree = afterStock == null || afterStock.getFree() == null
+                ? beforeFree.add(qty) : afterStock.getFree();
+        BigDecimal recordBefore = after.subtract(qty);
+        BigDecimal recordBeforeFree = afterFree.subtract(qty);
 
         StockRecordEntity record = new StockRecordEntity();
         record.setType("ADJUST");
@@ -148,8 +163,8 @@ public class IncreaseDecreaseController extends BaseController {
         record.setGoodsId(stock.getGoodsId());
         record.setGoodsName(stock.getGoodsName());
         record.setBatchNo(stock.getBatchNo());
-        record.setOriginal(before);
-        record.setOriginalFree(beforeFree);
+        record.setOriginal(recordBefore);
+        record.setOriginalFree(recordBeforeFree);
         record.setAlteration(qty);
         record.setResult(after);
         record.setResultFree(afterFree);
@@ -163,7 +178,6 @@ public class IncreaseDecreaseController extends BaseController {
         }
         IncreaseDecreaseEntity update = new IncreaseDecreaseEntity();
         update.setId(id);
-        update.setStatus(2);
         update.setRemark("审核人：" + approver);
         increaseDecreaseService.updateById(update);
         return success();
