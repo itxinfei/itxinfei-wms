@@ -200,7 +200,6 @@ npm run dev:h5
 | 中间件与数据部署 | [`docs/deployment/中间件与数据部署方案.md`](docs/deployment/中间件与数据部署方案.md) |
 | 数据库脚本 | [`docs/sql`](docs/sql) |
 | 需求与设计 | [`docs/requirements`](docs/requirements) |
-| README 写法 | [`docs/README优化指南.md`](docs/README优化指南.md) |
 
 ## 边界
 
