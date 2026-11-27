@@ -282,6 +282,11 @@ public class PickingController extends BaseController {
                     handover.setCarrierName(outbound.getCarrierName());
                     handover.setStatus(0);
                     handoverService.save(handover);
+                    outboundService.lambdaUpdate()
+                            .eq(OutboundEntity::getId, outbound.getId())
+                            .eq(OutboundEntity::getStatus, 4)
+                            .set(OutboundEntity::getStatus, 5)
+                            .update();
                 }
             }
         }

@@ -256,6 +256,16 @@ public class ReceivingController extends BaseController {
         if (receipt == null) {
             throw new BizException("入库单不存在");
         }
+        task = receivingMapper.selectByIdForUpdate(id);
+        if (task == null) {
+            throw new BizException("收货任务不存在");
+        }
+        if (task.getStatus() == 3) {
+            throw new BizException("任务已取消");
+        }
+        if (task.getStatus() == 2) {
+            return success();
+        }
         LocalDateTime finishTime = LocalDateTime.now();
         if (receivingMapper.completeIfRunning(id, finishTime) == 0) {
             ReceivingEntity latest = receivingService.getById(id);

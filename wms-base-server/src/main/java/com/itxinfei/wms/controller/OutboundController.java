@@ -195,6 +195,9 @@ public class OutboundController extends BaseController {
         if (outbound == null) {
             throw new BizException("出库单不存在");
         }
+        if (outbound.getStatus() != null && outbound.getStatus() == 3) {
+            return success();
+        }
         if (outbound.getStatus() != 1 && outbound.getStatus() != 2) {
             throw new BizException("已开始拣货或已完成的出库单不能取消");
         }
@@ -248,6 +251,17 @@ public class OutboundController extends BaseController {
         OutboundEntity outbound = outboundService.getById(id);
         if (outbound == null) {
             throw new BizException("出库单不存在：" + id);
+        }
+        if (outbound.getStatus() == 2) {
+            PickingEntity existing = pickingService.lambdaQuery()
+                    .eq(PickingEntity::getMasterId, id).one();
+            if (existing != null) {
+                return existing.getCode();
+            }
+            throw new BizException(5001, "出库单已进入拣货但未找到拣货任务，请刷新后重试");
+        }
+        if (outbound.getStatus() == 3) {
+            throw new BizException("出库单已取消，不能生成拣货任务：" + outbound.getCode());
         }
         if (outbound.getStatus() != 1) {
             throw new BizException("仅新建状态可生成拣货任务：" + outbound.getCode());

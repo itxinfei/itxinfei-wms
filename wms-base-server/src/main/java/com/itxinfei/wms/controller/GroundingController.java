@@ -301,6 +301,11 @@ public class GroundingController extends BaseController {
         if (groundingMapper.distributeIfAssignable(id, locationId, location.getAreaId(), LocalDateTime.now()) == 0) {
             GroundingEntity latest = groundingService.getById(id);
             if (latest != null && latest.getStatus() != null && latest.getStatus() == 1
+                    && latest.getPutNum() != null && latest.getPutNum() == 0
+                    && latest.getLocationId() != null && latest.getLocationId().equals(locationId)) {
+                return success();
+            }
+            if (latest != null && latest.getStatus() != null && latest.getStatus() == 1
                     && latest.getPutNum() != null && latest.getPutNum() > 0) {
                 throw new BizException("任务已开始上架，不能修改库位");
             }

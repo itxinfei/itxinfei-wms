@@ -167,6 +167,12 @@ public class ReceiptController extends BaseController {
         if (receipt == null) {
             throw new BizException("入库单不存在");
         }
+        if (receipt.getStatus() == 2) {
+            return success();
+        }
+        if (receipt.getStatus() == 3) {
+            throw new BizException("入库单已取消，不能提交");
+        }
         if (receipt.getStatus() != 1) {
             throw new BizException("仅新建状态可提交");
         }

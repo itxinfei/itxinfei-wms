@@ -106,6 +106,9 @@ public class IncreaseDecreaseController extends BaseController {
         if (loss == null) {
             throw new BizException("损益单不存在");
         }
+        if (loss.getStatus() == 3) {
+            return success();
+        }
         if (loss.getStatus() != 1) {
             throw new BizException("仅待审核状态可取消");
         }
@@ -125,8 +128,14 @@ public class IncreaseDecreaseController extends BaseController {
         if (loss == null) {
             throw new BizException("损益单不存在");
         }
+        if (loss.getStatus() == 2) {
+            return success();
+        }
+        if (loss.getStatus() == 3) {
+            throw new BizException("损益单已取消");
+        }
         if (loss.getStatus() != 1) {
-            throw new BizException("损益单已审核或已取消");
+            throw new BizException("仅待审核状态可审核");
         }
         StockEntity stock = stockService.getById(loss.getStockId());
         if (stock == null) {

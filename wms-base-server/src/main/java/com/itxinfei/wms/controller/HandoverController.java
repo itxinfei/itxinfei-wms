@@ -289,7 +289,7 @@ public class HandoverController extends BaseController {
 
         boolean completed = outboundService.lambdaUpdate()
                 .eq(OutboundEntity::getId, outbound.getId())
-                .eq(OutboundEntity::getStatus, 5)
+                .in(OutboundEntity::getStatus, 4, 5)
                 .set(OutboundEntity::getStatus, 6)
                 .update();
         if (!completed) {
