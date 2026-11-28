@@ -31,6 +31,15 @@
       <span class="health-note">按库存行建账时间分桶</span>
     </div>
 
+    <div v-if="areaAlerts.length" class="wms-panel env-alert">
+      <el-icon class="env-alert-icon"><WarningFilled /></el-icon>
+      <div class="env-alert-text">
+        <b>{{ areaAlerts.length }} 个库区环境异常</b>
+        <span>{{ areaAlertSummary }}，相关库存行已标红</span>
+      </div>
+      <el-button link type="primary" @click="goIotAlarm">查看报警</el-button>
+    </div>
+
     <div class="wms-panel">
       <div class="wms-toolbar">
         <el-select v-model="query.warehouseId" placeholder="仓库" clearable filterable class="filter-md" @change="search">
@@ -57,7 +66,10 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
-              <span class="wms-cell-sub" :title="`${row.areaName || '—'}，${row.locationCode || '—'}`">{{ row.areaName || '—' }}，{{ row.locationCode || '—' }}</span>
+              <span class="wms-cell-sub" :class="{ 'is-danger': envAlert(row) }" :title="`${row.areaName || '—'}，${row.locationCode || '—'}`">
+                {{ row.areaName || '—' }}，{{ row.locationCode || '—' }}
+                <el-tag v-if="envAlert(row)" size="small" effect="plain" type="danger">环境异常</el-tag>
+              </span>
             </div>
           </template>
         </el-table-column>
@@ -156,13 +168,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { WarningFilled } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
 
 defineOptions({ name: 'StockList' })
+const router = useRouter()
 const loading = ref(false)
 const rows = ref<any[]>([])
+const areaAlerts = ref<any[]>([])
 const total = ref(0)
 const warehouses = ref<any[]>([])
 const owners = ref<any[]>([])
@@ -181,6 +197,32 @@ const summary = reactive<any>({
   ageOver90Qty: 0
 })
 const dialog = reactive<any>({ visible: false, mode: 'freeze', row: {}, max: 0, qty: 1, reason: '', saving: false })
+const areaAlertMap = computed<Record<string, any>>(() => {
+  const map: Record<string, any> = {}
+  areaAlerts.value.forEach(item => {
+    if (item.areaId != null) {
+      map[String(item.areaId)] = item
+    }
+  })
+  return map
+})
+const areaAlertSummary = computed(() => {
+  const names = areaAlerts.value
+    .map(item => item.areaName || `库区 ${item.areaId}`)
+    .filter(Boolean)
+  if (names.length <= 3) {
+    return names.join('、')
+  }
+  return `${names.slice(0, 3).join('、')} 等 ${names.length} 个库区`
+})
+
+function envAlert(row: any) {
+  return Boolean(row?.areaId != null && areaAlertMap.value[String(row.areaId)])
+}
+
+function goIotAlarm() {
+  router.push({ path: '/iot', query: { tab: 'alarm' } })
+}
 
 function formatQty(value: any) {
   return Number(value || 0).toLocaleString('zh-CN', { maximumFractionDigits: 3 })
@@ -197,6 +239,15 @@ function stockState(row: any) {
     return { text: '出库锁定', type: 'primary' }
   }
   return { text: '正常', type: '' }
+}
+
+async function loadAreaHealth() {
+  try {
+    const res: any = await request({ url: '/iot/area-health', method: 'get' })
+    areaAlerts.value = res.data || []
+  } catch {
+    // 环境联动失败不影响库存主列表，保留上一次结果
+  }
 }
 
 async function loadSummary() {
@@ -306,6 +357,7 @@ onMounted(async () => {
   } finally {
     load()
     loadSummary()
+    loadAreaHealth()
   }
 })
 </script>
@@ -376,6 +428,42 @@ onMounted(async () => {
 
 .health-note {
   margin-left: auto;
+}
+
+.env-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-color: var(--wms-danger-soft);
+  background: var(--wms-danger-light);
+}
+
+.env-alert-icon {
+  color: var(--wms-danger);
+  font-size: var(--font-18);
+}
+
+.env-alert-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.env-alert-text b {
+  font-size: var(--font-13);
+  line-height: var(--line-18);
+}
+
+.env-alert-text span {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.wms-cell-sub.is-danger {
+  color: var(--wms-danger-strong);
 }
 
 .filter-md {

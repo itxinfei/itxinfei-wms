@@ -298,6 +298,60 @@ public class IotController extends BaseController {
         return success(result);
     }
 
+    @Operation(summary = "库区环境健康（活动 P1 环境报警）")
+    @GetMapping("/area-health")
+    public R<List<Map<String, Object>>> areaHealth() {
+        List<AlarmRecordEntity> alarms = recordService.lambdaQuery()
+                .in(AlarmRecordEntity::getStatus, "TRIGGERED", "ACKED")
+                .eq(AlarmRecordEntity::getLevel, "P1")
+                .list();
+        if (alarms.isEmpty()) {
+            return success(List.of());
+        }
+        List<Long> deviceIds = alarms.stream()
+                .map(AlarmRecordEntity::getDeviceId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (deviceIds.isEmpty()) {
+            return success(List.of());
+        }
+        List<DeviceEntity> devices = deviceService.lambdaQuery()
+                .in(DeviceEntity::getId, deviceIds)
+                .eq(DeviceEntity::getDeviceType, "ENV_SENSOR")
+                .isNotNull(DeviceEntity::getAreaId)
+                .list();
+        Map<Long, DeviceEntity> deviceMap = new HashMap<>();
+        Map<Long, String> areaNameMap = new HashMap<>();
+        for (DeviceEntity device : devices) {
+            deviceMap.put(device.getId(), device);
+            areaNameMap.putIfAbsent(device.getAreaId(), device.getAreaName());
+        }
+        Map<Long, Long> alarmCounts = new LinkedHashMap<>();
+        Map<Long, Set<Long>> areaDevices = new LinkedHashMap<>();
+        for (AlarmRecordEntity alarm : alarms) {
+            DeviceEntity device = deviceMap.get(alarm.getDeviceId());
+            if (device == null) {
+                continue;
+            }
+            alarmCounts.merge(device.getAreaId(), 1L, Long::sum);
+            areaDevices.computeIfAbsent(device.getAreaId(), key -> new HashSet<>()).add(device.getId());
+        }
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map.Entry<Long, Long> entry : alarmCounts.entrySet()) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("areaId", entry.getKey());
+            item.put("areaName", areaNameMap.get(entry.getKey()));
+            item.put("alarmCount", entry.getValue());
+            item.put("deviceCount", areaDevices.get(entry.getKey()).size());
+            result.add(item);
+        }
+        result.sort((left, right) -> Long.compare(
+                ((Number) right.get("alarmCount")).longValue(),
+                ((Number) left.get("alarmCount")).longValue()));
+        return success(result);
+    }
+
     @Operation(summary = "模拟上报（开发联调用，走与 MQTT 相同入库/报警链路）")
     @PostMapping("/mock/telemetry")
     public R<Map<String, Object>> mock(@RequestBody Map<String, Object> data) {

@@ -89,7 +89,7 @@
             </el-table-column>
             <el-table-column label="操作" width="160">
               <template #default="{ row }">
-                <el-button link type="primary" @click="openMetrics(row)">曲线</el-button>
+                <el-button link type="primary" @click="openDetail(row)">详情</el-button>
                 <el-button link type="primary" @click="openDevice(row)">编辑</el-button>
                 <el-button link type="danger" @click="removeDevice(row)">删除</el-button>
               </template>
@@ -265,19 +265,120 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="metricsVisible" title="设备指标" width="720px">
-      <div class="wms-toolbar dialog-toolbar">
-        <el-input v-model="metricsQuery.metric" placeholder="指标，留空全部" class="filter-md" />
-        <el-input v-model="metricsQuery.range" placeholder="时间范围" class="filter-sm" />
-        <el-button type="primary" @click="loadMetrics">查询</el-button>
+    <el-drawer v-model="detail.visible" :title="detailTitle" size="min(780px, 94%)" destroy-on-close class="device-drawer">
+      <div class="detail-body">
+        <section class="detail-hero">
+          <div class="detail-hero-main">
+            <div class="detail-title">
+              <el-tag size="small" effect="plain" :type="deviceStatusType(detail.row.status)">{{ deviceStatusText(detail.row.status) }}</el-tag>
+              <b>{{ detail.row.deviceName || detail.row.deviceCode || '设备详情' }}</b>
+              <span class="detail-code">{{ detail.row.deviceCode || '—' }}</span>
+            </div>
+            <p class="detail-note">
+              {{ deviceTypeText(detail.row.deviceType) }} · {{ detail.row.protocol || 'MQTT' }} · {{ detail.row.areaName || '未绑定库区' }}
+            </p>
+          </div>
+          <div class="detail-heart">
+            <span>最后心跳</span>
+            <b>{{ fmt(detail.row.lastHeartbeat) || '从未上报' }}</b>
+          </div>
+        </section>
+
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="设备编码">{{ detail.row.deviceCode || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="设备名称">{{ detail.row.deviceName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="所属仓库">{{ detail.row.warehouseName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="库区 / 库位">{{ detail.row.areaName || '—' }} / {{ detail.row.locationCode || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="固件版本">{{ detail.row.firmware || '未上报' }}</el-descriptions-item>
+          <el-descriptions-item label="备注">{{ detail.row.remark || '—' }}</el-descriptions-item>
+        </el-descriptions>
+
+        <section class="detail-section">
+          <div class="detail-section-head">
+            <div>
+              <b>指标趋势</b>
+              <span class="detail-section-note">{{ detail.metricsLoading && !detail.metric ? '查询中' : detail.metric ? metricLabel(detail.metric) : '暂无指标' }}</span>
+            </div>
+            <el-radio-group v-model="detail.range" size="small" @change="loadDetailMetrics">
+              <el-radio-button value="1 hour">1h</el-radio-button>
+              <el-radio-button value="24 hours">24h</el-radio-button>
+              <el-radio-button value="7 days">7d</el-radio-button>
+            </el-radio-group>
+          </div>
+
+          <div v-if="metricOptions.length" class="detail-metrics">
+            <button
+              v-for="item in metricOptions"
+              :key="item.metric"
+              type="button"
+              class="metric-cell"
+              :class="{ 'is-active': item.metric === detail.metric }"
+              @click="detail.metric = item.metric"
+            >
+              <span>{{ metricLabel(item.metric) }}</span>
+              <b class="wms-num">{{ item.last }}</b>
+            </button>
+          </div>
+
+          <div v-if="chart.points" class="detail-chart">
+            <div class="chart-meta">
+              <span>{{ metricLabel(detail.metric) }} 走势</span>
+              <span class="wms-num">最低 {{ chart.min }} · 最高 {{ chart.max }}</span>
+            </div>
+            <svg class="chart-svg" viewBox="0 0 640 180" preserveAspectRatio="none" role="img" :aria-label="`${metricLabel(detail.metric)} 走势`">
+              <line v-for="line in chart.grid" :key="line" x1="20" :y1="line" x2="620" :y2="line" class="chart-grid" />
+              <polyline :points="chart.points" class="chart-line" />
+            </svg>
+            <div class="chart-axis">
+              <span>{{ chart.start }}</span>
+              <span>{{ chart.end }}</span>
+            </div>
+          </div>
+          <el-empty v-else :description="detail.metricsLoading ? '正在查询指标' : '这个时段没有上报数据'" :image-size="64" />
+        </section>
+
+        <section class="detail-section">
+          <div class="detail-section-head">
+            <b>报警历史</b>
+            <span class="detail-section-note">最近 10 条</span>
+          </div>
+          <el-table :data="detail.alarms" border size="small" max-height="260">
+            <el-table-column prop="triggerTime" label="发生时间" width="136">
+              <template #default="{ row }">{{ fmt(row.triggerTime) }}</template>
+            </el-table-column>
+            <el-table-column label="规则" min-width="100">
+              <template #default="{ row }">
+                <div class="rule-cell">
+                  <span class="rule-level" :class="{ 'is-p1': row.level === 'P1' }">{{ row.level }}</span>
+                  <span class="rule-name" :title="row.ruleName">{{ row.ruleName || '—' }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="status" label="状态" width="70" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" effect="plain" :type="alarmStatusType(row.status)">{{ alarmStatusText(row.status) }}</el-tag>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <el-empty description="这台设备还没有报警记录" :image-size="56" />
+            </template>
+          </el-table>
+        </section>
+
+        <section class="detail-section">
+          <div class="detail-section-head">
+            <b>指令记录</b>
+            <el-tag size="small" effect="plain" type="info">待接入</el-tag>
+          </div>
+          <div class="detail-placeholder">
+            <span>MQTT 当前未启用，指令下发与设备回执日志尚未接入。本期只展示设备状态和上报数据。</span>
+          </div>
+        </section>
       </div>
-      <el-table v-loading="metricsLoading" :data="metricsRows" border size="small" max-height="420">
-        <el-table-column v-for="key in metricKeys" :key="key" :prop="key" :label="key" min-width="120" />
-        <template #empty>
-          <el-empty :description="metricsLoading ? '正在查询指标' : '选择时间范围后没有查到指标'" :image-size="64" />
-        </template>
-      </el-table>
-    </el-dialog>
+      <template #footer>
+        <el-button @click="detail.visible = false">关闭</el-button>
+      </template>
+    </el-drawer>
   </div>
 </template>
 
@@ -307,15 +408,18 @@ const alarmPage = reactive({ current: 1, size: 20, total: 0 })
 const deviceVisible = ref(false)
 const ruleVisible = ref(false)
 const mockVisible = ref(false)
-const metricsVisible = ref(false)
 const deviceForm = reactive<any>({})
 const ruleForm = reactive<any>({})
 const mockForm = reactive<any>({ deviceCode: 'ENV-0001', metric: 'temp', value: 9.2 })
-const currentDevice = ref<any>({})
-const metricsQuery = reactive<any>({ metric: '', range: '24 hours' })
-const metricsRows = ref<any[]>([])
-const metricKeys = ref<string[]>([])
-const metricsLoading = ref(false)
+const detail = reactive<any>({
+  visible: false,
+  metricsLoading: false,
+  row: {},
+  metrics: [],
+  metric: '',
+  range: '24 hours',
+  alarms: []
+})
 const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
 const deviceTypeMap: Record<string, string> = { PDA: 'PDA', ENV_SENSOR: '环境传感器', ENV: '环境传感器', ESL: '电子标签', CAMERA: '摄像头' }
 const deviceTypeText = (v?: string) => deviceTypeMap[v || ''] || v || '—'
@@ -337,6 +441,59 @@ const alarmStatusText = (v?: string) => alarmStatusMap[v || '']?.text || v || '�
 const alarmStatusType = (v?: string) => alarmStatusMap[v || '']?.type || 'info'
 
 const rateWidth = computed(() => `${Math.min(Math.max(Number(overview.value.onlineRate || 0), 0), 100)}%`)
+const metricLabelMap: Record<string, string> = {
+  temp: '温度',
+  humidity: '湿度',
+  heartbeat: '心跳',
+  battery: '电量',
+  rssi: '信号'
+}
+const metricLabel = (name?: string) => metricLabelMap[name || ''] || name || '指标'
+const detailTitle = computed(() => detail.row?.deviceName ? `${detail.row.deviceName} 详情` : detail.row?.deviceCode ? `${detail.row.deviceCode} 详情` : '设备详情')
+
+function fmtNum(value: any) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) {
+    return '—'
+  }
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
+}
+
+const metricOptions = computed(() => {
+  const latest = new Map<string, number>()
+  detail.metrics.forEach((row: any) => {
+    if (row?.metric) {
+      latest.set(row.metric, Number(row.value))
+    }
+  })
+  return Array.from(latest, ([metric, value]) => ({ metric, last: fmtNum(value) }))
+})
+
+const chart = computed(() => {
+  const series = detail.metrics.filter((row: any) => row?.metric === detail.metric && Number.isFinite(Number(row.value)))
+  if (!series.length) {
+    return { points: '', grid: [], min: '—', max: '—', start: '—', end: '—' }
+  }
+  const values = series.map((row: any) => Number(row.value))
+  const minValue = Math.min(...values)
+  const maxValue = Math.max(...values)
+  const span = Math.max(maxValue - minValue, 0.000001)
+  const points = series.map((row: any, index: number) => {
+    const x = series.length === 1 ? 320 : 20 + (index / (series.length - 1)) * 600
+    const y = 160 - ((Number(row.value) - minValue) / span) * 140
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
+  const first = String(series[0]?.time || '').replace('T', ' ').slice(5, 16)
+  const last = String(series[series.length - 1]?.time || '').replace('T', ' ').slice(5, 16)
+  return {
+    points,
+    grid: [40, 80, 120, 160],
+    min: fmtNum(minValue),
+    max: fmtNum(maxValue),
+    start: first || '—',
+    end: last || '—'
+  }
+})
 
 function formatCount(value: any) {
   return Number(value || 0).toLocaleString('zh-CN')
@@ -523,26 +680,56 @@ async function sendMock() {
   loadAlarms()
 }
 
-async function openMetrics(row: any) {
-  currentDevice.value = row
-  metricsRows.value = []
-  metricKeys.value = []
-  metricsVisible.value = true
-  loadMetrics()
+async function openDetail(row: any) {
+  Object.assign(detail, {
+    visible: true,
+    metricsLoading: true,
+    row,
+    metrics: [],
+    metric: '',
+    range: '24 hours',
+    alarms: []
+  })
+  await Promise.allSettled([loadDetailMetrics(), loadDetailAlarms()])
 }
 
-async function loadMetrics() {
-  metricsLoading.value = true
+async function loadDetailMetrics() {
+  if (!detail.row?.id) {
+    return
+  }
+  detail.metricsLoading = true
   try {
     const r: any = await request({
-      url: `/iot/device/${currentDevice.value.id}/metrics`,
+      url: `/iot/device/${detail.row.id}/metrics`,
       method: 'get',
-      params: { ...metricsQuery }
+      params: { range: detail.range, step: 300 }
     })
-    metricsRows.value = r.data || []
-    metricKeys.value = metricsRows.value.length ? Object.keys(metricsRows.value[0]) : []
+    detail.metrics = r.data || []
+    const metrics = Array.from(new Set<string>(detail.metrics.map((item: any) => item.metric).filter(Boolean)))
+    if (!detail.metric || !metrics.includes(detail.metric)) {
+      detail.metric = metrics[0] || ''
+    }
+  } catch {
+    detail.metrics = []
+    detail.metric = ''
   } finally {
-    metricsLoading.value = false
+    detail.metricsLoading = false
+  }
+}
+
+async function loadDetailAlarms() {
+  if (!detail.row?.id) {
+    return
+  }
+  try {
+    const r: any = await request({
+      url: '/iot/alarm/page',
+      method: 'get',
+      params: { current: 1, size: 10, deviceId: detail.row.id }
+    })
+    detail.alarms = r.data?.records || []
+  } catch {
+    detail.alarms = []
   }
 }
 
@@ -733,6 +920,217 @@ onMounted(() => {
 
 .dialog-toolbar {
   margin-bottom: var(--space-3);
+}
+
+.detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.detail-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--wms-border);
+}
+
+.detail-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.detail-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.detail-title b {
+  font-size: var(--font-18);
+  line-height: var(--line-24);
+}
+
+.detail-code {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
+.detail-note {
+  margin: 0;
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.detail-heart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.detail-heart span {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
+.detail-heart b {
+  font-size: var(--font-13);
+  font-weight: 500;
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--wms-border);
+}
+
+.detail-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.detail-section-head b {
+  font-size: var(--font-14);
+}
+
+.detail-section-note {
+  margin-left: var(--space-2);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
+.detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-2);
+}
+
+.metric-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--wms-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--wms-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.metric-cell:hover {
+  border-color: var(--wms-border-strong);
+}
+
+.metric-cell.is-active {
+  border-color: var(--wms-primary);
+  background: var(--wms-primary-light);
+}
+
+.metric-cell span {
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.metric-cell b {
+  font-size: var(--font-14);
+  line-height: var(--line-20);
+  font-weight: 600;
+}
+
+.detail-chart {
+  padding: var(--space-3);
+  border: 1px solid var(--wms-border);
+  border-radius: var(--radius-sm);
+}
+
+.chart-meta,
+.chart-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+
+.chart-grid {
+  stroke: var(--wms-border);
+  stroke-width: 1;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--wms-primary);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.detail-placeholder {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--wms-border);
+  border-radius: var(--radius-sm);
+  background: var(--wms-panel-alt);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.rule-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.rule-level {
+  flex-shrink: 0;
+  color: var(--wms-warning-strong);
+  font-size: var(--font-12);
+  font-weight: 600;
+}
+
+.rule-level.is-p1 {
+  color: var(--wms-danger-strong);
+}
+
+.rule-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .detail-hero {
+    flex-direction: column;
+  }
+  .detail-heart {
+    text-align: left;
+  }
 }
 
 @media (max-width: 1100px) {
