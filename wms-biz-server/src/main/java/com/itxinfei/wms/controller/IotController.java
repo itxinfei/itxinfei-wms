@@ -1,6 +1,7 @@
 package com.itxinfei.wms.controller;
 
 import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -11,16 +12,20 @@ import com.itxinfei.wms.common.tenant.TenantContext;
 import com.itxinfei.wms.config.IotProperties;
 import com.itxinfei.wms.entity.AlarmRecordEntity;
 import com.itxinfei.wms.entity.AlarmRuleEntity;
+import com.itxinfei.wms.entity.DeviceCommandEntity;
 import com.itxinfei.wms.entity.DeviceEntity;
 import com.itxinfei.wms.iot.InfluxService;
 import com.itxinfei.wms.iot.IotIngestService;
+import com.itxinfei.wms.iot.MqttIngestClient;
 import com.itxinfei.wms.service.AlarmRecordService;
 import com.itxinfei.wms.service.AlarmRuleService;
 import com.itxinfei.wms.service.DeviceBizService;
+import com.itxinfei.wms.service.DeviceCommandService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
@@ -38,22 +43,28 @@ public class IotController extends BaseController {
     private final DeviceBizService deviceService;
     private final AlarmRuleService ruleService;
     private final AlarmRecordService recordService;
+    private final DeviceCommandService commandService;
     private final InfluxService influxService;
     private final IotIngestService ingestService;
     private final IotProperties properties;
+    private final ObjectProvider<MqttIngestClient> mqttClientProvider;
 
     public IotController(DeviceBizService deviceService,
                          AlarmRuleService ruleService,
                          AlarmRecordService recordService,
+                         DeviceCommandService commandService,
                          InfluxService influxService,
                          IotIngestService ingestService,
-                         IotProperties properties) {
+                         IotProperties properties,
+                         ObjectProvider<MqttIngestClient> mqttClientProvider) {
         this.deviceService = deviceService;
         this.ruleService = ruleService;
         this.recordService = recordService;
+        this.commandService = commandService;
         this.influxService = influxService;
         this.ingestService = ingestService;
         this.properties = properties;
+        this.mqttClientProvider = mqttClientProvider;
     }
 
     @Operation(summary = "设备分页")
@@ -243,6 +254,80 @@ public class IotController extends BaseController {
         result.put("failed", errors.size());
         result.put("errors", errors);
         return success(result);
+    }
+
+    @Operation(summary = "设备指令记录")
+    @GetMapping("/device/{id}/commands")
+    public R<List<DeviceCommandEntity>> deviceCommands(@PathVariable Long id) {
+        return success(commandService.lambdaQuery()
+                .eq(DeviceCommandEntity::getDeviceId, id)
+                .orderByDesc(DeviceCommandEntity::getCreateTime)
+                .last("LIMIT 20")
+                .list());
+    }
+
+    @Operation(summary = "下发设备指令")
+    @PostMapping("/device/{id}/command")
+    public R<DeviceCommandEntity> sendCommand(@PathVariable Long id, @RequestBody Map<String, Object> data) {
+        DeviceEntity device = deviceService.getById(id);
+        if (device == null) {
+            throw new BizException("设备不存在");
+        }
+        String command = importText(data, "command");
+        if (command == null || !Set.of("restart", "calibrate", "config").contains(command)) {
+            throw new BizException("不支持的指令类型");
+        }
+        String payload = importText(data, "payload");
+        if (payload != null && payload.length() > 500) {
+            throw new BizException("指令参数不能超过 500 个字符");
+        }
+
+        DeviceCommandEntity record = new DeviceCommandEntity();
+        record.setDeviceId(device.getId());
+        record.setDeviceCode(device.getDeviceCode());
+        record.setCommand(command);
+        record.setPayload(payload);
+        record.setStatus("PENDING");
+        commandService.save(record);
+
+        if (!properties.isMqttEnabled()) {
+            return success(skipCommand(record, "MQTT 未启用，指令未发送"));
+        }
+        if (device.getStatus() != null && (device.getStatus() == 2 || device.getStatus() == 3)) {
+            return success(skipCommand(record, "设备已停用或报修，指令未发送"));
+        }
+        MqttIngestClient client = mqttClientProvider.getIfAvailable();
+        if (client == null || !client.isConnected()) {
+            return success(skipCommand(record, "MQTT 未连接，指令未发送"));
+        }
+        try {
+            String message = JSONUtil.createObj()
+                    .set("cmdId", record.getId())
+                    .set("cmd", command)
+                    .set("payload", payload == null ? "" : payload)
+                    .toString();
+            Long tenantId = device.getTenantId() != null ? device.getTenantId() : TenantContext.get();
+            if (client.publishCommand(tenantId, device.getDeviceCode(), message)) {
+                record.setStatus("SENT");
+                record.setSentTime(LocalDateTime.now());
+            } else {
+                record.setStatus("FAILED");
+                record.setErrorMessage("MQTT 发送失败");
+            }
+        } catch (Exception e) {
+            record.setStatus("FAILED");
+            String message = e.getMessage() == null ? "MQTT 发送异常" : e.getMessage();
+            record.setErrorMessage(message.length() > 255 ? message.substring(0, 255) : message);
+        }
+        commandService.updateById(record);
+        return success(record);
+    }
+
+    private DeviceCommandEntity skipCommand(DeviceCommandEntity record, String reason) {
+        record.setStatus("SKIPPED");
+        record.setErrorMessage(reason);
+        commandService.updateById(record);
+        return record;
     }
 
     @Operation(summary = "修改设备")

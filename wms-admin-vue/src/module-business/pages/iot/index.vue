@@ -407,10 +407,28 @@
         <section class="detail-section">
           <div class="detail-section-head">
             <b>指令记录</b>
-            <el-tag size="small" effect="plain" type="info">待接入</el-tag>
+            <span class="detail-section-note">{{ detail.commands.length }} 条</span>
           </div>
-          <div class="detail-placeholder">
-            <span>MQTT 当前未启用，指令下发与设备回执日志尚未接入。本期只展示设备状态和上报数据。</span>
+          <div class="command-form">
+            <el-select v-model="commandForm.command" size="small" class="command-select">
+              <el-option label="重启" value="restart" />
+              <el-option label="校准" value="calibrate" />
+              <el-option label="取配置" value="config" />
+            </el-select>
+            <el-input v-model="commandForm.payload" size="small" placeholder="可选参数" class="command-input" />
+            <el-button size="small" :loading="commandLoading" @click="sendDeviceCommand">下发</el-button>
+          </div>
+          <p v-if="!overview.mqttEnabled" class="command-hint">MQTT 未启用：下发只记录“未发送”，不会触达设备。</p>
+          <ul v-if="detail.commands.length" class="command-list">
+            <li v-for="item in detail.commands" :key="item.id">
+              <span class="command-time">{{ fmt(item.createTime) }}</span>
+              <span class="command-name">{{ commandText(item.command) }}</span>
+              <el-tag size="small" effect="plain" :type="commandStatusType(item.status)">{{ commandStatusText(item.status) }}</el-tag>
+              <span class="command-note">{{ item.errorMessage || (item.status === 'ACKED' ? '设备已回执' : '—') }}</span>
+            </li>
+          </ul>
+          <div v-else class="detail-placeholder">
+            <span>还没有指令记录。MQTT 未启用时，下发会留下“未发送”审计记录。</span>
           </div>
         </section>
       </div>
@@ -455,6 +473,8 @@ const importFile = ref<HTMLInputElement>()
 const deviceForm = reactive<any>({})
 const ruleForm = reactive<any>({})
 const mockForm = reactive<any>({ deviceCode: 'ENV-0001', metric: 'temp', value: 9.2 })
+const commandForm = reactive({ command: 'restart', payload: '' })
+const commandLoading = ref(false)
 const detail = reactive<any>({
   visible: false,
   metricsLoading: false,
@@ -462,7 +482,8 @@ const detail = reactive<any>({
   metrics: [],
   metric: '',
   range: '24 hours',
-  alarms: []
+  alarms: [],
+  commands: []
 })
 const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
 const deviceTypeMap: Record<string, string> = { PDA: 'PDA', ENV_SENSOR: '环境传感器', ENV: '环境传感器', ESL: '电子标签', CAMERA: '摄像头' }
@@ -483,6 +504,17 @@ const alarmStatusMap: Record<string, { text: string; type: 'success' | 'warning'
 }
 const alarmStatusText = (v?: string) => alarmStatusMap[v || '']?.text || v || '—'
 const alarmStatusType = (v?: string) => alarmStatusMap[v || '']?.type || 'info'
+const commandStatusMap: Record<string, { text: string; type: 'success' | 'warning' | 'danger' | 'info' }> = {
+  PENDING: { text: '发送中', type: 'warning' },
+  SENT: { text: '已发送', type: 'success' },
+  ACKED: { text: '已回执', type: 'success' },
+  FAILED: { text: '失败', type: 'danger' },
+  SKIPPED: { text: '未发送', type: 'info' }
+}
+const commandStatusText = (v?: string) => commandStatusMap[v || '']?.text || v || '—'
+const commandStatusType = (v?: string) => commandStatusMap[v || '']?.type || 'info'
+const commandTextMap: Record<string, string> = { restart: '重启', calibrate: '校准', config: '取配置' }
+const commandText = (v?: string) => commandTextMap[v || ''] || v || '—'
 
 const rateWidth = computed(() => `${Math.min(Math.max(Number(overview.value.onlineRate || 0), 0), 100)}%`)
 const metricLabelMap: Record<string, string> = {
@@ -908,9 +940,11 @@ async function openDetail(row: any) {
     metrics: [],
     metric: '',
     range: '24 hours',
-    alarms: []
+    alarms: [],
+    commands: []
   })
-  await Promise.allSettled([loadDetailMetrics(), loadDetailAlarms()])
+  commandForm.payload = ''
+  await Promise.allSettled([loadDetailMetrics(), loadDetailAlarms(), loadDetailCommands()])
 }
 
 async function loadDetailMetrics() {
@@ -950,6 +984,47 @@ async function loadDetailAlarms() {
     detail.alarms = r.data?.records || []
   } catch {
     detail.alarms = []
+  }
+}
+
+async function loadDetailCommands() {
+  if (!detail.row?.id) {
+    return
+  }
+  try {
+    const r: any = await request({
+      url: `/iot/device/${detail.row.id}/commands`,
+      method: 'get'
+    })
+    detail.commands = r.data || []
+  } catch {
+    detail.commands = []
+  }
+}
+
+async function sendDeviceCommand() {
+  if (!detail.row?.id) {
+    return
+  }
+  commandLoading.value = true
+  try {
+    const r: any = await request({
+      url: `/iot/device/${detail.row.id}/command`,
+      method: 'post',
+      data: { command: commandForm.command, payload: commandForm.payload }
+    })
+    const record = r.data
+    if (record?.status === 'SKIPPED') {
+      ElMessage.warning(record.errorMessage || '指令未发送')
+    } else if (record?.status === 'FAILED') {
+      ElMessage.error(record.errorMessage || '指令发送失败')
+    } else {
+      ElMessage.success('指令已发送')
+    }
+    commandForm.payload = ''
+    await loadDetailCommands()
+  } finally {
+    commandLoading.value = false
   }
 }
 
@@ -1319,6 +1394,67 @@ onMounted(() => {
   line-height: var(--line-18);
 }
 
+.command-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.command-select {
+  width: 112px;
+  flex: none;
+}
+
+.command-input {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.command-hint {
+  margin: 0 0 var(--space-2);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.command-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.command-list li {
+  display: grid;
+  grid-template-columns: 96px 72px 62px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--wms-border);
+  border-radius: var(--radius-sm);
+  background: var(--wms-panel-alt);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.command-list li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.command-time,
+.command-note {
+  color: var(--wms-text-secondary);
+}
+
+.command-name {
+  color: var(--wms-text);
+}
+
 .import-hint p {
   margin: 0;
   color: var(--wms-text-secondary);
@@ -1415,6 +1551,12 @@ onMounted(() => {
   }
   .detail-heart {
     text-align: left;
+  }
+  .command-list li {
+    grid-template-columns: 96px 1fr auto;
+  }
+  .command-note {
+    grid-column: 1 / -1;
   }
 }
 

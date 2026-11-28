@@ -92,6 +92,8 @@ PDA 作为设备也要登记：登录时带 `deviceCode`，上线状态进设备
 | `GET /iot/device/{id}/status` | 当前状态、最近心跳、固件 |
 | `GET /iot/alarm/page`、`/iot/alarm/ack`、`/iot/alarm/close` | 报警 |
 | `GET /iot/alarm/rule`、POST/PUT/DELETE | 规则配置 |
+| `GET /iot/device/{id}/commands` | 指令记录（最近 20 条） |
+| `POST /iot/device/{id}/command` | 下发重启/校准/取配置；MQTT 关闭时记 `SKIPPED`，不伪造发送 |
 | `GET /iot/overview` | 在线率、今日上报量、活跃报警、Top 异常设备 |
 
 ## 五、报警引擎
