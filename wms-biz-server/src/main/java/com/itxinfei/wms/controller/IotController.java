@@ -95,6 +95,156 @@ public class IotController extends BaseController {
         return success(data);
     }
 
+    @Operation(summary = "批量导入设备与密钥")
+    @PostMapping("/device/import")
+    public R<Map<String, Object>> importDevices(@RequestBody Map<String, Object> data) {
+        Object raw = data.get("rows");
+        if (!(raw instanceof List<?> rows) || rows.isEmpty()) {
+            throw new BizException("导入数据不能为空");
+        }
+        if (rows.size() > 500) {
+            throw new BizException("单次最多导入 500 行");
+        }
+
+        List<Map<String, Object>> errors = new ArrayList<>();
+        Set<String> seenCodes = new HashSet<>();
+        Set<String> validCodes = new HashSet<>();
+        Set<String> allowedTypes = Set.of("ENV_SENSOR", "PDA", "GATEWAY", "PRINTER", "CAMERA", "ESL", "OTHER");
+        List<String> codes = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++) {
+            Map<?, ?> row = rows.get(i) instanceof Map<?, ?> map ? map : Map.of();
+            String deviceCode = importText(row, "deviceCode");
+            if (deviceCode == null || deviceCode.isBlank()) {
+                errors.add(importError(i + 1, "", "设备编码不能为空"));
+                continue;
+            }
+            if (deviceCode.length() > 64) {
+                errors.add(importError(i + 1, deviceCode, "设备编码不能超过 64 个字符"));
+                continue;
+            }
+            if (!seenCodes.add(deviceCode)) {
+                errors.add(importError(i + 1, deviceCode, "文件内设备编码重复"));
+                continue;
+            }
+            validCodes.add(deviceCode);
+            codes.add(deviceCode);
+        }
+
+        Map<String, DeviceEntity> existing = new HashMap<>();
+        if (!codes.isEmpty()) {
+            deviceService.lambdaQuery().in(DeviceEntity::getDeviceCode, codes).list()
+                    .forEach(device -> existing.put(device.getDeviceCode(), device));
+        }
+
+        int created = 0;
+        int updated = 0;
+        Set<String> processedCodes = new HashSet<>();
+        for (int i = 0; i < rows.size(); i++) {
+            Map<?, ?> row = rows.get(i) instanceof Map<?, ?> map ? map : Map.of();
+            String deviceCode = importText(row, "deviceCode");
+            if (deviceCode == null || deviceCode.isBlank() || !validCodes.contains(deviceCode)) {
+                continue;
+            }
+            if (!processedCodes.add(deviceCode)) {
+                continue;
+            }
+            if (deviceCode.length() > 64) {
+                continue;
+            }
+            String secret = importText(row, "secret");
+            if (secret != null && secret.length() > 100) {
+                errors.add(importError(i + 1, deviceCode, "密钥不能超过 100 个字符"));
+                continue;
+            }
+            String deviceName = importText(row, "deviceName");
+            if (deviceName != null && deviceName.length() > 100) {
+                errors.add(importError(i + 1, deviceCode, "设备名称不能超过 100 个字符"));
+                continue;
+            }
+            String deviceType = importText(row, "deviceType");
+            if (deviceType != null && !deviceType.isBlank() && !allowedTypes.contains(deviceType)) {
+                errors.add(importError(i + 1, deviceCode, "不支持的设备类型：" + deviceType));
+                continue;
+            }
+            String protocol = importText(row, "protocol");
+            String areaName = importText(row, "areaName");
+            String locationCode = importText(row, "locationCode");
+            String firmware = importText(row, "firmware");
+            String remark = importText(row, "remark");
+            if (areaName != null && areaName.length() > 100) {
+                errors.add(importError(i + 1, deviceCode, "库区名称不能超过 100 个字符"));
+                continue;
+            }
+            if (locationCode != null && locationCode.length() > 50) {
+                errors.add(importError(i + 1, deviceCode, "库位编码不能超过 50 个字符"));
+                continue;
+            }
+            if (remark != null && remark.length() > 255) {
+                errors.add(importError(i + 1, deviceCode, "备注不能超过 255 个字符"));
+                continue;
+            }
+
+            DeviceEntity device = existing.get(deviceCode);
+            if (device == null) {
+                device = new DeviceEntity();
+                device.setDeviceCode(deviceCode);
+                device.setDeviceName(deviceName == null || deviceName.isBlank() ? deviceCode : deviceName);
+                device.setDeviceType(deviceType == null || deviceType.isBlank() ? "OTHER" : deviceType);
+                device.setProtocol(protocol == null || protocol.isBlank() ? "MQTT" : protocol);
+                device.setSecret(secret == null || secret.isBlank() ? UUID.randomUUID().toString().replace("-", "") : secret);
+                device.setStatus(0);
+                device.setWarehouseName(importText(row, "warehouseName"));
+                device.setAreaName(areaName);
+                device.setLocationCode(locationCode);
+                device.setFirmware(firmware);
+                device.setRemark(remark);
+                if (deviceService.save(device)) {
+                    created++;
+                } else {
+                    errors.add(importError(i + 1, deviceCode, "新增失败"));
+                }
+            } else {
+                if (secret != null && !secret.isBlank()) {
+                    device.setSecret(secret);
+                }
+                if (deviceName != null && !deviceName.isBlank()) {
+                    device.setDeviceName(deviceName);
+                }
+                if (deviceType != null && !deviceType.isBlank()) {
+                    device.setDeviceType(deviceType);
+                }
+                if (protocol != null && !protocol.isBlank()) {
+                    device.setProtocol(protocol);
+                }
+                if (areaName != null && !areaName.isBlank()) {
+                    device.setAreaName(areaName);
+                }
+                if (locationCode != null && !locationCode.isBlank()) {
+                    device.setLocationCode(locationCode);
+                }
+                if (firmware != null && !firmware.isBlank()) {
+                    device.setFirmware(firmware);
+                }
+                if (remark != null && !remark.isBlank()) {
+                    device.setRemark(remark);
+                }
+                if (deviceService.updateById(device)) {
+                    updated++;
+                } else {
+                    errors.add(importError(i + 1, deviceCode, "更新失败"));
+                }
+            }
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("total", rows.size());
+        result.put("created", created);
+        result.put("updated", updated);
+        result.put("failed", errors.size());
+        result.put("errors", errors);
+        return success(result);
+    }
+
     @Operation(summary = "修改设备")
     @PutMapping("/device")
     public R<Void> updateDevice(@RequestBody DeviceEntity data) {
@@ -384,6 +534,23 @@ public class IotController extends BaseController {
             throw new BizException("报警记录不存在");
         }
         return record;
+    }
+
+    private String importText(Map<?, ?> row, String key) {
+        Object value = row.get(key);
+        if (value == null) {
+            return null;
+        }
+        String text = String.valueOf(value).trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    private Map<String, Object> importError(int row, String deviceCode, String reason) {
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("row", row);
+        error.put("deviceCode", deviceCode);
+        error.put("reason", reason);
+        return error;
     }
 
     private String dt(LocalDateTime value) {

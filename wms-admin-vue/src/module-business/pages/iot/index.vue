@@ -63,6 +63,7 @@
             <el-button type="primary" @click="loadDevices">查询</el-button>
             <div class="wms-toolbar-right">
               <el-button @click="mockVisible = true">模拟上报</el-button>
+              <el-button @click="openImport">导入密钥</el-button>
               <el-button type="primary" @click="openDevice()">新增设备</el-button>
             </div>
           </div>
@@ -213,6 +214,44 @@
       <template #footer>
         <el-button @click="deviceVisible = false">取消</el-button>
         <el-button type="primary" @click="saveDevice">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="importVisible" title="批量导入设备密钥" width="min(720px, 94%)">
+      <div class="import-hint">
+        <p>CSV 表头：设备编码、设备名称、设备类型、密钥、库区、库位、协议、备注。设备不存在则新建，已存在则更新非空字段；新建设备密钥留空会生成随机密钥。</p>
+        <div class="import-tools">
+          <el-button @click="pickImportFile">选择 CSV</el-button>
+          <el-button link @click="downloadImportTemplate">下载模板</el-button>
+          <span class="wms-muted">{{ importParsed.rows.length }} 行</span>
+        </div>
+      </div>
+      <input ref="importFile" type="file" accept=".csv,.txt" class="import-file" @change="readImportFile" />
+      <el-input
+        v-model="importText"
+        type="textarea"
+        :rows="9"
+        placeholder="设备编码,设备名称,设备类型,密钥,库区,库位,协议,备注"
+      />
+      <el-alert v-if="importParsed.error" :title="importParsed.error" type="error" :closable="false" show-icon class="import-alert" />
+      <div v-if="importResult" class="import-result">
+        <el-alert
+          :title="`共 ${importResult.total} 行，新增 ${importResult.created}，更新 ${importResult.updated}，失败 ${importResult.failed}`"
+          :type="importResult.failed ? 'warning' : 'success'"
+          :closable="false"
+          show-icon
+        />
+        <ul v-if="importResult.failed" class="import-error-list">
+          <li v-for="item in importResult.errors" :key="`${item.row}-${item.deviceCode}`">
+            <span class="import-error-row">数据行 {{ item.row }}</span>
+            <span class="import-error-code">{{ item.deviceCode || '—' }}</span>
+            <span class="import-error-reason">{{ item.reason }}</span>
+          </li>
+        </ul>
+      </div>
+      <template #footer>
+        <el-button @click="importVisible = false">取消</el-button>
+        <el-button type="primary" :loading="importLoading" @click="submitImport">开始导入</el-button>
       </template>
     </el-dialog>
 
@@ -408,6 +447,11 @@ const alarmPage = reactive({ current: 1, size: 20, total: 0 })
 const deviceVisible = ref(false)
 const ruleVisible = ref(false)
 const mockVisible = ref(false)
+const importVisible = ref(false)
+const importLoading = ref(false)
+const importText = ref('')
+const importResult = ref<any>(null)
+const importFile = ref<HTMLInputElement>()
 const deviceForm = reactive<any>({})
 const ruleForm = reactive<any>({})
 const mockForm = reactive<any>({ deviceCode: 'ENV-0001', metric: 'temp', value: 9.2 })
@@ -450,6 +494,118 @@ const metricLabelMap: Record<string, string> = {
 }
 const metricLabel = (name?: string) => metricLabelMap[name || ''] || name || '指标'
 const detailTitle = computed(() => detail.row?.deviceName ? `${detail.row.deviceName} 详情` : detail.row?.deviceCode ? `${detail.row.deviceCode} 详情` : '设备详情')
+
+const importHeaderMap: Record<string, string> = {
+  设备编码: 'deviceCode',
+  devicecode: 'deviceCode',
+  设备名称: 'deviceName',
+  devicename: 'deviceName',
+  设备类型: 'deviceType',
+  devicetype: 'deviceType',
+  密钥: 'secret',
+  secret: 'secret',
+  库区: 'areaName',
+  areaname: 'areaName',
+  库位: 'locationCode',
+  locationcode: 'locationCode',
+  协议: 'protocol',
+  protocol: 'protocol',
+  备注: 'remark',
+  remark: 'remark'
+}
+const importDeviceTypeMap: Record<string, string> = {
+  环境传感器: 'ENV_SENSOR',
+  温度传感器: 'ENV_SENSOR',
+  温湿度: 'ENV_SENSOR',
+  env_sensor: 'ENV_SENSOR',
+  pda: 'PDA',
+  电子标签: 'ESL',
+  esl: 'ESL',
+  摄像头: 'CAMERA',
+  camera: 'CAMERA',
+  网关: 'GATEWAY',
+  gateway: 'GATEWAY',
+  打印机: 'PRINTER',
+  printer: 'PRINTER',
+  其他: 'OTHER',
+  other: 'OTHER'
+}
+
+function normalizeImportHeader(value: string) {
+  return value.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/[\s_-]/g, '')
+}
+
+function normalizeImportDeviceType(value: string) {
+  const raw = value.trim()
+  const key = raw.toLowerCase().replace(/\s+/g, '_')
+  return importDeviceTypeMap[raw] || importDeviceTypeMap[key] || raw
+}
+
+function parseImportCsv(text: string): { rows: any[]; error: string } {
+  if (!text.trim()) {
+    return { rows: [], error: '' }
+  }
+  const table: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') {
+          field += '"'
+          i++
+        } else {
+          quoted = false
+        }
+      } else {
+        field += ch
+      }
+    } else if (ch === '"') {
+      quoted = true
+    } else if (ch === ',') {
+      row.push(field)
+      field = ''
+    } else if (ch === '\n') {
+      row.push(field)
+      table.push(row)
+      row = []
+      field = ''
+    } else if (ch !== '\r') {
+      field += ch
+    }
+  }
+  if (quoted) {
+    return { rows: [], error: 'CSV 引号未闭合，请检查文件' }
+  }
+  row.push(field)
+  table.push(row)
+  const lines = table.filter(line => line.some(cell => cell.trim()))
+  if (!lines.length) {
+    return { rows: [], error: '' }
+  }
+  const headers = lines[0].map(normalizeImportHeader)
+  const mapped = headers.map(header => importHeaderMap[header] || '')
+  if (!mapped.some(Boolean)) {
+    return { rows: [], error: '未识别表头，请使用设备编码、密钥等列名' }
+  }
+  const rows = lines.slice(1).map(line => {
+    const item: Record<string, string> = {}
+    mapped.forEach((key, index) => {
+      if (key) {
+        item[key] = (line[index] || '').trim()
+      }
+    })
+    if (item.deviceType) {
+      item.deviceType = normalizeImportDeviceType(item.deviceType)
+    }
+    return item
+  })
+  return { rows, error: '' }
+}
+
+const importParsed = computed(() => parseImportCsv(importText.value))
 
 function fmtNum(value: any) {
   const n = Number(value)
@@ -586,6 +742,70 @@ async function removeDevice(row: any) {
   ElMessage.success('已删除')
   loadDevices()
   loadOverview()
+}
+
+function openImport() {
+  importText.value = ''
+  importResult.value = null
+  importVisible.value = true
+}
+
+function pickImportFile() {
+  importFile.value?.click()
+}
+
+async function readImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) {
+    return
+  }
+  if (file.size > 1024 * 1024) {
+    ElMessage.error('CSV 文件不能超过 1MB')
+    return
+  }
+  importText.value = await file.text()
+  importResult.value = null
+}
+
+function downloadImportTemplate() {
+  const csv = '\uFEFF设备编码,设备名称,设备类型,密钥,库区,库位,协议,备注\n'
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'device-import-template.csv'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+async function submitImport() {
+  if (importParsed.value.error) {
+    ElMessage.error(importParsed.value.error)
+    return
+  }
+  if (!importParsed.value.rows.length) {
+    ElMessage.warning('没有可导入的数据')
+    return
+  }
+  importLoading.value = true
+  try {
+    const r: any = await request({ url: '/iot/device/import', method: 'post', data: { rows: importParsed.value.rows } })
+    importResult.value = r.data
+    if (Number(r.data?.failed || 0) > 0) {
+      ElMessage.warning(`导入完成，失败 ${r.data.failed} 行`)
+    } else {
+      ElMessage.success(`导入完成：新增 ${r.data?.created || 0}，更新 ${r.data?.updated || 0}`)
+    }
+    if (Number(r.data?.created || 0) + Number(r.data?.updated || 0) > 0) {
+      await Promise.all([loadDevices(), loadOverview()])
+    }
+  } finally {
+    importLoading.value = false
+  }
 }
 
 function openRule(row?: any) {
@@ -1097,6 +1317,71 @@ onMounted(() => {
   color: var(--wms-text-secondary);
   font-size: var(--font-12);
   line-height: var(--line-18);
+}
+
+.import-hint p {
+  margin: 0;
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.import-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.import-file {
+  display: none;
+}
+
+.import-alert {
+  margin-top: var(--space-3);
+}
+
+.import-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.import-error-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-error-list li {
+  display: grid;
+  grid-template-columns: 72px minmax(100px, 0.6fr) minmax(0, 1.4fr);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--wms-border);
+  border-radius: var(--radius-sm);
+  background: var(--wms-panel-alt);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.import-error-list li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.import-error-code {
+  color: var(--wms-text);
+}
+
+.import-error-reason {
+  color: var(--wms-warning-strong);
 }
 
 .rule-cell {
