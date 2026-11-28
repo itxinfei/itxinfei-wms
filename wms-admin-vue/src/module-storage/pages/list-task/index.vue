@@ -18,8 +18,8 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
-              <span class="wms-cell-sub" :title="`${row.checkCode || '—'} · ${row.checkNum === 2 ? '复盘' : '初盘'}`">
-                {{ row.checkCode || '—' }} · {{ row.checkNum === 2 ? '复盘' : '初盘' }}
+              <span class="wms-cell-sub" :title="`${row.checkCode || '—'}，${row.checkNum === 2 ? '复盘' : '初盘'}`">
+                {{ row.checkCode || '—' }}，{{ row.checkNum === 2 ? '复盘' : '初盘' }}
               </span>
             </div>
           </template>

@@ -4,41 +4,41 @@
       <div class="health-main">
         <div class="health-head">
           <span class="health-label">设备在线</span>
-          <el-tag size="small" effect="plain" :type="overview.deviceOnline ? 'success' : 'warning'">
-            {{ overview.mqttEnabled ? 'MQTT 已接入' : 'MQTT 未启用' }}
+          <el-tag size="small" effect="plain" :type="overviewLoading ? 'info' : overview.mqttEnabled ? 'success' : 'warning'">
+            {{ overviewLoading ? '统计加载中' : overview.mqttEnabled ? 'MQTT 已接入' : 'MQTT 未启用' }}
           </el-tag>
         </div>
         <div class="health-value">
-          <b class="wms-num">{{ overview.deviceOnline ?? 0 }}</b>
-          <span class="health-total">/ {{ overview.deviceTotal ?? 0 }} 台</span>
-          <span class="health-rate wms-num">{{ overview.onlineRate ?? 0 }}%</span>
+          <b class="wms-num">{{ overviewLoading ? '—' : (overview.deviceOnline ?? 0) }}</b>
+          <span class="health-total">/ {{ overviewLoading ? '—' : (overview.deviceTotal ?? 0) }} 台</span>
+          <span class="health-rate wms-num">{{ overviewLoading ? '—' : (overview.onlineRate ?? 0) }}%</span>
         </div>
         <div class="health-meter">
-          <span class="health-fill" :class="{ 'is-low': Number(overview.onlineRate || 0) < 50 }" :style="{ width: rateWidth }"></span>
+          <span class="health-fill" :class="{ 'is-low': Number(overview.onlineRate || 0) < 50 }" :style="{ width: overviewLoading ? '0%' : rateWidth }"></span>
         </div>
       </div>
 
       <div class="health-grid">
         <div class="health-stat">
           <span class="health-stat-label">活动报警</span>
-          <b class="health-stat-value wms-num" :class="{ 'is-warn': Number(overview.activeAlarm || 0) > 0 }">{{ overview.activeAlarm ?? 0 }}</b>
+          <b class="health-stat-value wms-num" :class="{ 'is-warn': Number(overview.activeAlarm || 0) > 0 }">{{ overviewLoading ? '—' : (overview.activeAlarm ?? 0) }}</b>
         </div>
         <div class="health-stat">
           <span class="health-stat-label">P1 报警</span>
-          <b class="health-stat-value wms-num" :class="{ 'is-danger': Number(overview.p1Alarm || 0) > 0 }">{{ overview.p1Alarm ?? 0 }}</b>
+          <b class="health-stat-value wms-num" :class="{ 'is-danger': Number(overview.p1Alarm || 0) > 0 }">{{ overviewLoading ? '—' : (overview.p1Alarm ?? 0) }}</b>
         </div>
         <div class="health-stat">
           <span class="health-stat-label">24h 数据点</span>
-          <b class="health-stat-value wms-num">{{ formatCount(overview.reportedPoints24h) }}</b>
+          <b class="health-stat-value wms-num">{{ overviewLoading ? '—' : formatCount(overview.reportedPoints24h) }}</b>
         </div>
         <div class="health-stat">
           <span class="health-stat-label">设备总数</span>
-          <b class="health-stat-value wms-num">{{ overview.deviceTotal ?? 0 }}</b>
+          <b class="health-stat-value wms-num">{{ overviewLoading ? '—' : (overview.deviceTotal ?? 0) }}</b>
         </div>
       </div>
     </section>
 
-    <section v-if="Number(overview.p1Alarm || 0) > 0 || Number(overview.activeAlarm || 0) > 0" class="wms-panel alarm-strip" :class="{ 'is-p1': Number(overview.p1Alarm || 0) > 0 }">
+    <section v-if="!overviewLoading && (Number(overview.p1Alarm || 0) > 0 || Number(overview.activeAlarm || 0) > 0)" class="wms-panel alarm-strip" :class="{ 'is-p1': Number(overview.p1Alarm || 0) > 0 }">
       <el-icon class="alarm-icon"><WarningFilled /></el-icon>
       <div class="alarm-text">
         <b>{{ Number(overview.p1Alarm || 0) > 0 ? 'P1 报警待处理' : '有活动报警' }}</b>
@@ -54,6 +54,12 @@
         <el-tab-pane label="设备" name="device">
           <div class="wms-toolbar tab-toolbar">
             <el-input v-model="deviceQuery.like_deviceCode" placeholder="设备编码" clearable class="filter-md" @keyup.enter="loadDevices" />
+            <el-select v-model="deviceQuery.status" placeholder="状态" clearable class="filter-sm" @change="loadDevices">
+              <el-option label="在线" :value="1" />
+              <el-option label="离线" :value="0" />
+              <el-option label="停用" :value="2" />
+              <el-option label="报修" :value="3" />
+            </el-select>
             <el-button type="primary" @click="loadDevices">查询</el-button>
             <div class="wms-toolbar-right">
               <el-button @click="mockVisible = true">模拟上报</el-button>
@@ -73,9 +79,9 @@
               <template #default="{ row }">{{ row.locationCode || '—' }}</template>
             </el-table-column>
             <el-table-column prop="protocol" label="协议" width="80" />
-            <el-table-column prop="status" label="状态" width="70" align="center">
+            <el-table-column prop="status" label="状态" width="80" align="center">
               <template #default="{ row }">
-                <el-tag size="small" effect="plain" :type="row?.status === 1 ? 'success' : 'info'">{{ row?.status === 1 ? '在线' : '离线' }}</el-tag>
+                <el-tag size="small" effect="plain" :type="deviceStatusType(row?.status)">{{ deviceStatusText(row?.status) }}</el-tag>
               </template>
             </el-table-column>
             <el-table-column prop="lastHeartbeat" label="最后心跳" width="140">
@@ -133,30 +139,36 @@
 
         <el-tab-pane label="报警记录" name="alarm">
           <div class="wms-toolbar tab-toolbar">
-            <el-select v-model="alarmQuery.status" placeholder="状态" clearable class="filter-sm" @change="loadAlarms">
+            <el-select v-model="alarmQuery.status" placeholder="状态" clearable class="filter-sm" @change="searchAlarms">
               <el-option label="触发" value="TRIGGERED" />
               <el-option label="已确认" value="ACKED" />
+              <el-option label="已恢复" value="RECOVERED" />
               <el-option label="已关闭" value="CLOSED" />
             </el-select>
-            <el-button type="primary" @click="loadAlarms">查询</el-button>
+            <el-button type="primary" @click="searchAlarms">查询</el-button>
+            <el-button :loading="exporting" @click="exportAlarms">导出</el-button>
             <span class="wms-muted">确认表示已知晓，关闭表示已处理完成</span>
           </div>
           <el-table v-loading="alarmLoading" :data="alarms" border size="small" row-key="id">
-            <el-table-column prop="ruleName" label="规则" width="160" show-overflow-tooltip />
-            <el-table-column prop="deviceCode" label="设备" width="120" />
-            <el-table-column prop="metric" label="指标" width="90" />
-            <el-table-column prop="level" label="级别" width="70" align="center">
+            <el-table-column prop="ruleName" label="规则" width="140" show-overflow-tooltip />
+            <el-table-column prop="deviceCode" label="设备" width="100" />
+            <el-table-column prop="metric" label="指标" width="86" />
+            <el-table-column prop="level" label="级别" width="72" align="center">
               <template #default="{ row }">
                 <el-tag size="small" effect="plain" :type="row?.level === 'P1' ? 'danger' : 'warning'">{{ row?.level }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="triggerValue" label="触发值" width="90" align="right" />
-            <el-table-column prop="message" label="描述" min-width="180" show-overflow-tooltip />
-            <el-table-column prop="triggerTime" label="发生时间" width="160">
+            <el-table-column prop="triggerValue" label="触发值" width="80" align="right" />
+            <el-table-column prop="message" label="描述" min-width="145" show-overflow-tooltip />
+            <el-table-column prop="triggerTime" label="发生时间" width="145">
               <template #default="{ row }">{{ fmt(row.triggerTime) }}</template>
             </el-table-column>
-            <el-table-column prop="status" label="状态" width="90" align="center" />
-            <el-table-column label="操作" width="120">
+            <el-table-column prop="status" label="状态" width="80" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" effect="plain" :type="alarmStatusType(row.status)">{{ alarmStatusText(row.status) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="110">
               <template #default="{ row }">
                 <el-button v-if="row.status === 'TRIGGERED'" link type="primary" @click="ack(row)">确认</el-button>
                 <el-button v-if="row.status !== 'CLOSED'" link type="warning" @click="close(row)">关闭</el-button>
@@ -166,6 +178,17 @@
               <el-empty description="当前没有报警记录" :image-size="72" />
             </template>
           </el-table>
+          <el-pagination
+            v-if="alarmPage.total > 0"
+            v-model:current-page="alarmPage.current"
+            v-model:page-size="alarmPage.size"
+            :page-sizes="[20, 50, 100]"
+            :total="alarmPage.total"
+            layout="total, sizes, prev, pager, next"
+            class="tab-pagination"
+            @current-change="loadAlarms"
+            @size-change="resetAlarmPage"
+          />
         </el-tab-pane>
       </el-tabs>
     </section>
@@ -176,7 +199,7 @@
         <el-form-item label="设备名称"><el-input v-model="deviceForm.deviceName" /></el-form-item>
         <el-form-item label="设备类型">
           <el-select v-model="deviceForm.deviceType" class="w-full">
-            <el-option label="温湿度" value="ENV" />
+            <el-option label="环境传感器" value="ENV_SENSOR" />
             <el-option label="PDA" value="PDA" />
             <el-option label="电子标签" value="ESL" />
             <el-option label="摄像头" value="CAMERA" />
@@ -196,7 +219,14 @@
     <el-dialog v-model="ruleVisible" :title="ruleForm.id ? '编辑规则' : '新增规则'" width="560px">
       <el-form :model="ruleForm" label-width="100px">
         <el-form-item label="名称"><el-input v-model="ruleForm.name" /></el-form-item>
-        <el-form-item label="设备类型"><el-input v-model="ruleForm.deviceType" placeholder="ENV" /></el-form-item>
+        <el-form-item label="设备类型">
+          <el-select v-model="ruleForm.deviceType" class="w-full">
+            <el-option label="环境传感器" value="ENV_SENSOR" />
+            <el-option label="PDA" value="PDA" />
+            <el-option label="电子标签" value="ESL" />
+            <el-option label="摄像头" value="CAMERA" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="指标"><el-input v-model="ruleForm.metric" placeholder="temp / humidity / heartbeat" /></el-form-item>
         <el-form-item label="比较">
           <el-select v-model="ruleForm.operator" class="w-full">
@@ -241,10 +271,10 @@
         <el-input v-model="metricsQuery.range" placeholder="时间范围" class="filter-sm" />
         <el-button type="primary" @click="loadMetrics">查询</el-button>
       </div>
-      <el-table :data="metricsRows" border size="small" max-height="420">
+      <el-table v-loading="metricsLoading" :data="metricsRows" border size="small" max-height="420">
         <el-table-column v-for="key in metricKeys" :key="key" :prop="key" :label="key" min-width="120" />
         <template #empty>
-          <el-empty description="选择时间范围后没有查到指标" :image-size="64" />
+          <el-empty :description="metricsLoading ? '正在查询指标' : '选择时间范围后没有查到指标'" :image-size="64" />
         </template>
       </el-table>
     </el-dialog>
@@ -253,22 +283,27 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { WarningFilled } from '@element-plus/icons-vue'
 import request from '@/utils/request_1'
 import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'IotManage' })
+const route = useRoute()
 const tab = ref('device')
 const overview = ref<any>({})
+const overviewLoading = ref(false)
 const devices = ref<any[]>([])
 const rules = ref<any[]>([])
 const alarms = ref<any[]>([])
 const deviceLoading = ref(false)
 const ruleLoading = ref(false)
 const alarmLoading = ref(false)
-const deviceQuery = reactive<any>({ like_deviceCode: '' })
+const exporting = ref(false)
+const deviceQuery = reactive<any>({ like_deviceCode: '', status: '' })
 const alarmQuery = reactive<any>({ status: '' })
+const alarmPage = reactive({ current: 1, size: 20, total: 0 })
 const deviceVisible = ref(false)
 const ruleVisible = ref(false)
 const mockVisible = ref(false)
@@ -280,9 +315,26 @@ const currentDevice = ref<any>({})
 const metricsQuery = reactive<any>({ metric: '', range: '24 hours' })
 const metricsRows = ref<any[]>([])
 const metricKeys = ref<string[]>([])
+const metricsLoading = ref(false)
 const fmt = (v?: string) => (v || '').replace('T', ' ').slice(0, 16)
-const deviceTypeMap: Record<string, string> = { PDA: 'PDA', ENV_SENSOR: '环境传感器', ENV: '环境传感器' }
+const deviceTypeMap: Record<string, string> = { PDA: 'PDA', ENV_SENSOR: '环境传感器', ENV: '环境传感器', ESL: '电子标签', CAMERA: '摄像头' }
 const deviceTypeText = (v?: string) => deviceTypeMap[v || ''] || v || '—'
+const deviceStatusMap: Record<number, { text: string; type: 'success' | 'warning' | 'danger' | 'info' }> = {
+  0: { text: '离线', type: 'info' },
+  1: { text: '在线', type: 'success' },
+  2: { text: '停用', type: 'info' },
+  3: { text: '报修', type: 'warning' }
+}
+const deviceStatusText = (v?: number) => deviceStatusMap[Number(v)]?.text || '未知'
+const deviceStatusType = (v?: number) => deviceStatusMap[Number(v)]?.type || 'info'
+const alarmStatusMap: Record<string, { text: string; type: 'success' | 'warning' | 'danger' | 'info' }> = {
+  TRIGGERED: { text: '触发', type: 'danger' },
+  ACKED: { text: '已确认', type: 'warning' },
+  RECOVERED: { text: '已恢复', type: 'success' },
+  CLOSED: { text: '已关闭', type: 'info' }
+}
+const alarmStatusText = (v?: string) => alarmStatusMap[v || '']?.text || v || '—'
+const alarmStatusType = (v?: string) => alarmStatusMap[v || '']?.type || 'info'
 
 const rateWidth = computed(() => `${Math.min(Math.max(Number(overview.value.onlineRate || 0), 0), 100)}%`)
 
@@ -291,8 +343,13 @@ function formatCount(value: any) {
 }
 
 async function loadOverview() {
-  const r: any = await request({ url: '/iot/overview', method: 'get' })
-  overview.value = r.data || {}
+  overviewLoading.value = true
+  try {
+    const r: any = await request({ url: '/iot/overview', method: 'get' })
+    overview.value = r.data || {}
+  } finally {
+    overviewLoading.value = false
+  }
 }
 
 async function loadDevices() {
@@ -315,11 +372,22 @@ async function loadRules() {
   }
 }
 
+function searchAlarms() {
+  alarmPage.current = 1
+  loadAlarms()
+}
+
+function resetAlarmPage() {
+  alarmPage.current = 1
+  loadAlarms()
+}
+
 async function loadAlarms() {
   alarmLoading.value = true
   try {
-    const r: any = await request({ url: '/iot/alarm/page', method: 'get', params: { current: 1, size: 100, ...alarmQuery } })
+    const r: any = await request({ url: '/iot/alarm/page', method: 'get', params: { current: alarmPage.current, size: alarmPage.size, ...alarmQuery } })
     alarms.value = r.data?.records || []
+    alarmPage.total = Number(r.data?.total || 0)
   } finally {
     alarmLoading.value = false
   }
@@ -327,7 +395,21 @@ async function loadAlarms() {
 
 function openDevice(row?: any) {
   Object.keys(deviceForm).forEach(k => delete deviceForm[k])
-  Object.assign(deviceForm, row ? { ...row } : { deviceCode: '', deviceName: '', deviceType: 'ENV_SENSOR', protocol: 'MQTT', status: 0 })
+  Object.assign(
+    deviceForm,
+    row
+      ? {
+          id: row.id,
+          deviceCode: row.deviceCode || '',
+          deviceName: row.deviceName || '',
+          deviceType: row.deviceType || 'ENV_SENSOR',
+          protocol: row.protocol || 'MQTT',
+          areaName: row.areaName || '',
+          locationCode: row.locationCode || '',
+          remark: row.remark || ''
+        }
+      : { deviceCode: '', deviceName: '', deviceType: 'ENV_SENSOR', protocol: 'MQTT', status: 0 }
+  )
   deviceVisible.value = true
 }
 
@@ -346,11 +428,28 @@ async function removeDevice(row: any) {
   await request({ url: '/iot/device', method: 'delete', params: { id: row.id } })
   ElMessage.success('已删除')
   loadDevices()
+  loadOverview()
 }
 
 function openRule(row?: any) {
   Object.keys(ruleForm).forEach(k => delete ruleForm[k])
-  Object.assign(ruleForm, row ? { ...row } : { name: '', deviceType: 'ENV_SENSOR', metric: 'temp', operator: 'gt', threshold: 8, durationSec: 0, level: 'P1', dedupMinutes: 10, enabled: 1 })
+  Object.assign(
+    ruleForm,
+    row
+      ? {
+          id: row.id,
+          name: row.name || '',
+          deviceType: row.deviceType || 'ENV_SENSOR',
+          metric: row.metric || '',
+          operator: row.operator || 'gt',
+          threshold: row.threshold ?? 0,
+          durationSec: row.durationSec ?? 0,
+          level: row.level || 'P1',
+          dedupMinutes: row.dedupMinutes ?? 10,
+          enabled: row.enabled ?? 1
+        }
+      : { name: '', deviceType: 'ENV_SENSOR', metric: 'temp', operator: 'gt', threshold: 8, durationSec: 0, level: 'P1', dedupMinutes: 10, enabled: 1 }
+  )
   ruleVisible.value = true
 }
 
@@ -389,6 +488,28 @@ async function close(row: any) {
   loadOverview()
 }
 
+async function exportAlarms() {
+  exporting.value = true
+  try {
+    const blob: any = await request({
+      url: '/iot/alarm/export',
+      method: 'get',
+      params: { ...alarmQuery },
+      responseType: 'blob'
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `iot-alarms-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  } finally {
+    exporting.value = false
+  }
+}
+
 async function sendMock() {
   await request({
     url: '/iot/mock/telemetry',
@@ -397,27 +518,39 @@ async function sendMock() {
   })
   ElMessage.success('上报成功')
   mockVisible.value = false
+  loadDevices()
   loadOverview()
   loadAlarms()
 }
 
 async function openMetrics(row: any) {
   currentDevice.value = row
+  metricsRows.value = []
+  metricKeys.value = []
   metricsVisible.value = true
   loadMetrics()
 }
 
 async function loadMetrics() {
-  const r: any = await request({
-    url: `/iot/device/${currentDevice.value.id}/metrics`,
-    method: 'get',
-    params: { ...metricsQuery }
-  })
-  metricsRows.value = r.data || []
-  metricKeys.value = metricsRows.value.length ? Object.keys(metricsRows.value[0]) : []
+  metricsLoading.value = true
+  try {
+    const r: any = await request({
+      url: `/iot/device/${currentDevice.value.id}/metrics`,
+      method: 'get',
+      params: { ...metricsQuery }
+    })
+    metricsRows.value = r.data || []
+    metricKeys.value = metricsRows.value.length ? Object.keys(metricsRows.value[0]) : []
+  } finally {
+    metricsLoading.value = false
+  }
 }
 
 onMounted(() => {
+  const tabParam = typeof route.query.tab === 'string' ? route.query.tab : ''
+  if (['device', 'rule', 'alarm'].includes(tabParam)) {
+    tab.value = tabParam
+  }
   loadOverview()
   loadDevices()
   loadRules()
@@ -568,6 +701,12 @@ onMounted(() => {
 
 .tab-toolbar {
   margin-bottom: var(--space-3);
+}
+
+.tab-pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-3);
 }
 
 .filter-md {

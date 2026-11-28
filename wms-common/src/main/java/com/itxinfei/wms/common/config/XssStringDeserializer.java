@@ -1,4 +1,4 @@
-package com.itxinfei.wms.config;
+package com.itxinfei.wms.common.config;
 
 import com.itxinfei.wms.common.base.TextSanitizer;
 import tools.jackson.core.JacksonException;

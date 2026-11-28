@@ -56,13 +56,15 @@ public class DashboardSnapshotJob {
         long picking = count("SELECT COUNT(*) FROM wms_picking WHERE tenant_id = ? AND status IN (0,1) AND logic_del = 1", tenantId);
         long handover = count("SELECT COUNT(*) FROM wms_handover WHERE tenant_id = ? AND status IN (0,1) AND logic_del = 1", tenantId);
         long increaseDecrease = count("SELECT COUNT(*) FROM wms_increase_decrease WHERE tenant_id = ? AND status = 1 AND logic_del = 1", tenantId);
-        long todoTotal = receiving + grounding + picking + handover + increaseDecrease;
+        long offlineDevice = count("SELECT COUNT(*) FROM wms_device WHERE tenant_id = ? AND status = 0 AND last_heartbeat IS NOT NULL AND logic_del = 1", tenantId);
+        long todoTotal = receiving + grounding + picking + handover + increaseDecrease + offlineDevice;
         Map<String, Object> todo = new LinkedHashMap<>();
         todo.put("receiving", receiving);
         todo.put("grounding", grounding);
         todo.put("picking", picking);
         todo.put("handover", handover);
         todo.put("increaseDecrease", increaseDecrease);
+        todo.put("offlineDevice", offlineDevice);
         upsert(tenantId, today, "todo", "待办汇总", BigDecimal.valueOf(todoTotal), todo);
 
         long stockRows = count("SELECT COUNT(*) FROM wms_stock WHERE tenant_id = ? AND total > 0 AND logic_del = 1", tenantId);

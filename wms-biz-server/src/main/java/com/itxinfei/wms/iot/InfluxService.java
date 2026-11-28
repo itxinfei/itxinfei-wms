@@ -45,6 +45,7 @@ public class InfluxService {
     private final Queue<String> writeBuffer = new ConcurrentLinkedQueue<>();
     private final AtomicInteger pending = new AtomicInteger();
     private final AtomicLong dropped = new AtomicLong();
+    private volatile long metricCount24h;
     private final ExecutorService flushExecutor = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "influx-writer");
         thread.setDaemon(true);
@@ -76,6 +77,15 @@ public class InfluxService {
         if (pending.get() > 0) {
             flushExecutor.submit(this::flush);
         }
+    }
+
+    @Scheduled(fixedDelay = 60_000L, initialDelay = 5_000L)
+    public void refreshMetricCount24h() {
+        metricCount24h = countMetric("24 hours");
+    }
+
+    public long cachedMetricCount24h() {
+        return metricCount24h;
     }
 
     private void flush() {

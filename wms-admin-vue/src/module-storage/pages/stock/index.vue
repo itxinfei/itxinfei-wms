@@ -57,7 +57,7 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
-              <span class="wms-cell-sub" :title="`${row.areaName || '—'} · ${row.locationCode || '—'}`">{{ row.areaName || '—' }} · {{ row.locationCode || '—' }}</span>
+              <span class="wms-cell-sub" :title="`${row.areaName || '—'}，${row.locationCode || '—'}`">{{ row.areaName || '—' }}，{{ row.locationCode || '—' }}</span>
             </div>
           </template>
         </el-table-column>
@@ -126,8 +126,8 @@
       <el-form label-width="82px">
         <el-form-item label="库存">
           <div class="wms-cell-stack">
-            <span class="wms-cell-main">{{ dialog.row.goodsName || '—' }} · {{ dialog.row.batchNo || '无批次' }}</span>
-            <span class="wms-cell-sub">{{ dialog.row.ownerName || '—' }} · {{ dialog.row.locationCode || '—' }}</span>
+            <span class="wms-cell-main">{{ dialog.row.goodsName || '—' }}（{{ dialog.row.batchNo || '无批次' }}）</span>
+            <span class="wms-cell-sub">{{ dialog.row.ownerName || '—' }}，{{ dialog.row.locationCode || '—' }}</span>
           </div>
         </el-form-item>
         <el-form-item :label="dialog.mode === 'freeze' ? '可冻结' : '可解冻'">

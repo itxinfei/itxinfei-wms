@@ -34,13 +34,14 @@ public class HomeController extends BaseController {
     private final ReceiptService receiptService;
     private final IncreaseDecreaseService increaseDecreaseService;
     private final DashboardSnapshotService dashboardSnapshotService;
+    private final DeviceService deviceService;
 
     public HomeController(ReceivingService receivingService, GroundingService groundingService,
                           PickingService pickingService, HandoverService handoverService,
                           StockService stockService, LocationService locationService,
                           AreaService areaService, OutboundService outboundService,
                           ReceiptService receiptService, IncreaseDecreaseService increaseDecreaseService,
-                          DashboardSnapshotService dashboardSnapshotService) {
+                          DashboardSnapshotService dashboardSnapshotService, DeviceService deviceService) {
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.pickingService = pickingService;
@@ -52,6 +53,7 @@ public class HomeController extends BaseController {
         this.receiptService = receiptService;
         this.increaseDecreaseService = increaseDecreaseService;
         this.dashboardSnapshotService = dashboardSnapshotService;
+        this.deviceService = deviceService;
     }
 
     @Operation(summary = "待办统计")
@@ -64,6 +66,10 @@ public class HomeController extends BaseController {
         result.put("handover", countHandover());
         result.put("increaseDecrease", increaseDecreaseService.lambdaQuery()
                 .eq(IncreaseDecreaseEntity::getStatus, 1).count());
+        result.put("offlineDevice", deviceService.lambdaQuery()
+                .eq(DeviceEntity::getStatus, 0)
+                .isNotNull(DeviceEntity::getLastHeartbeat)
+                .count());
         return success(result);
     }
 

@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: wms-biz-server
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${DB_HOST:192.168.20.88}:${DB_PORT:3306}/${DB_NAME:xfwms}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -19,6 +27,9 @@ spring:
       password: ${REDIS_PASSWORD:123456}
       database: 1
       timeout: 3000ms
+  ai:
+    model:
+      chat: none
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml

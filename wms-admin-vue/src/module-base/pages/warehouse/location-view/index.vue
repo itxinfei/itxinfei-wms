@@ -32,7 +32,7 @@
       <div v-for="layer in layerGrids" :key="layer.layer" class="layer">
         <div class="layer-title">
           第 {{ layer.layer }} 层
-          <span class="layer-sub">{{ layer.count }} 个库位 · {{ layer.rows }} 行 × {{ layer.cols }} 列</span>
+          <span class="layer-sub">{{ layer.count }} 个库位，{{ layer.rows }} 行 × {{ layer.cols }} 列</span>
         </div>
         <div class="grid" :style="{ gridTemplateColumns: `repeat(${layer.cols}, 46px)` }">
           <template v-for="cell in layer.cells" :key="cell.key">
@@ -41,7 +41,7 @@
                 <div class="tip">
                   <div><b>{{ cell.location.code }}</b> {{ cell.location.name || '' }}</div>
                   <div>位置：{{ cell.location.rowNo || '-' }} 排 {{ cell.location.colNo || '-' }} 列 {{ cell.location.layerNo || '-' }} 层</div>
-                  <div>类型：{{ typeText(cell.location.type) }} · 最大 {{ cell.location.maxNum ?? '-' }} 件</div>
+                  <div>类型：{{ typeText(cell.location.type) }}，最大 {{ cell.location.maxNum ?? '-' }} 件</div>
                   <div>状态：{{ statusText(cell.location.status) }}</div>
                 </div>
               </template>

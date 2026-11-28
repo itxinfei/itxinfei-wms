@@ -3,17 +3,30 @@
     <div class="login-card">
       <aside class="login-brand">
         <img class="brand-logo" src="/img/brand/xfwms-logo-horizontal-dark.svg" alt="心飞 WMS" />
-        <p class="brand-desc">仓储管理系统 · 多租户 · 移动 PDA</p>
-        <ul class="brand-points">
-          <li>仓库 / 库区 / 库位一体化管理</li>
-          <li>入库、出库、盘点全流程可追溯</li>
-          <li>AI 智能体与 IOT 设备监控</li>
-        </ul>
+        <p class="brand-desc">多租户仓储作业系统</p>
+        <dl class="brand-spec">
+          <div class="brand-spec-row">
+            <dt>作业链路</dt>
+            <dd>收货、上架、拣货、交接、盘点</dd>
+          </div>
+          <div class="brand-spec-row">
+            <dt>管理范围</dt>
+            <dd>库区、库位、库存、损益</dd>
+          </div>
+          <div class="brand-spec-row">
+            <dt>使用方式</dt>
+            <dd>Web 后台与 PDA 作业端</dd>
+          </div>
+        </dl>
+        <div class="brand-tags">
+          <span class="brand-tag">多租户</span>
+          <span class="brand-tag">移动 PDA</span>
+        </div>
       </aside>
 
       <section class="login-form">
-        <h2 class="form-title">登录</h2>
-        <p class="form-subtitle">请使用租户编码 + 账号密码登录</p>
+        <h2 class="form-title">登录管理端</h2>
+        <p class="form-subtitle">请使用租户编码和账号密码登录</p>
 
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
           <el-form-item label="租户编码" prop="tenantCode">
@@ -41,7 +54,7 @@
         <el-button type="primary" class="login-btn" :loading="loading" @click="handleLogin">
           立即登录
         </el-button>
-        <p class="login-tip">开发环境默认账号：admin / 123456</p>
+        <p v-if="isDev" class="login-tip">开发环境默认账号：admin / 123456</p>
       </section>
     </div>
   </div>
@@ -66,11 +79,12 @@ const route = useRoute()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 const remember = ref(true)
+const isDev = import.meta.env.DEV
 
 const form = reactive({
-  tenantCode: localStorage.getItem(REMEMBER_KEY) || 'default',
-  user: 'admin',
-  pwd: '123456'
+  tenantCode: localStorage.getItem(REMEMBER_KEY) || (isDev ? 'default' : ''),
+  user: isDev ? 'admin' : '',
+  pwd: isDev ? '123456' : ''
 })
 
 const rules: FormRules = {
@@ -102,11 +116,8 @@ async function handleLogin() {
     const redirect = (route.query.redirect as string) || '/'
     const permitted = PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
     registerAsyncRoutes(permitted)
-    await router.push(redirect)
-    // 深链登录时路由是登录后才挂载的，重新加载一次确保子路由正确渲染
-    if (redirect !== '/' && redirect !== '/dashboard') {
-      window.location.reload()
-    }
+    // 路由已在当前实例挂载，直接跳转即可；reload 会丢失刚登录的页面状态，并和后续导航抢时序
+    await router.replace(redirect)
   } catch (e: any) {
     ElMessage({ message: e?.message || '登录失败', type: 'error' })
   } finally {
@@ -121,28 +132,28 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f6f7f9;
-  padding: 24px;
+  background: var(--wms-bg);
+  padding: var(--space-6);
 }
 
 .login-card {
   width: 880px;
   min-height: 480px;
   display: flex;
-  background: #fff;
+  background: var(--wms-panel);
   border: 1px solid var(--wms-border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .login-brand {
   width: 400px;
-  background: #0f172a;
-  color: #fff;
-  padding: 48px 40px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
+  padding: 48px 40px;
+  background: var(--wms-brand-dark);
+  color: var(--wms-on-brand);
 }
 
 .brand-logo {
@@ -153,17 +164,53 @@ async function handleLogin() {
 }
 
 .brand-desc {
-  font-size: 12px;
-  color: #94a3b8;
   margin: 0;
+  color: var(--wms-on-brand-muted);
+  font-size: var(--font-13);
+  line-height: var(--line-18);
 }
 
-.brand-points {
-  margin: 24px 0 0;
-  padding-left: 16px;
-  font-size: 12px;
-  line-height: 24px;
-  color: #cbd5e1;
+.brand-spec {
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-5) 0 0;
+}
+
+.brand-spec-row {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--wms-on-brand-line);
+}
+
+.brand-spec-row:last-child {
+  padding-bottom: 0;
+}
+
+.brand-spec dt {
+  color: var(--wms-on-brand-muted);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.brand-spec dd {
+  margin: var(--space-1) 0 0;
+  color: var(--wms-on-brand-body);
+  font-size: var(--font-13);
+  line-height: var(--line-18);
+}
+
+.brand-tags {
+  display: flex;
+  gap: var(--space-2);
+  margin: auto 0 0;
+}
+
+.brand-tag {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--wms-on-brand-line);
+  border-radius: var(--radius-sm);
+  color: var(--wms-on-brand-body);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
 }
 
 .login-form {
@@ -174,19 +221,21 @@ async function handleLogin() {
 }
 
 .form-title {
-  font-size: 18px;
-  font-weight: 600;
   margin: 0;
+  font-size: var(--font-16);
+  font-weight: 600;
+  line-height: var(--line-24);
 }
 
 .form-subtitle {
-  font-size: 12px;
+  margin: var(--space-1) 0 var(--space-6);
   color: var(--wms-text-secondary);
-  margin: 4px 0 24px;
+  font-size: var(--font-12);
+  line-height: var(--line-18);
 }
 
 .remember {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .login-btn {
@@ -195,9 +244,10 @@ async function handleLogin() {
 }
 
 .login-tip {
-  margin: 12px 0 0;
-  font-size: 12px;
+  margin: var(--space-3) 0 0;
   color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
 }
 
 @media (max-width: 900px) {
@@ -208,10 +258,14 @@ async function handleLogin() {
   }
   .login-brand {
     width: 100%;
-    padding: 24px;
+    padding: var(--space-6);
   }
-  .brand-points {
+  .brand-spec,
+  .brand-tags {
     display: none;
+  }
+  .login-form {
+    padding: var(--space-6);
   }
 }
 </style>

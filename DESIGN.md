@@ -19,6 +19,7 @@
 | --- | --- | --- |
 | `--wms-primary` | `#2563eb` | 主按钮、当前选中、链接、关键数字 |
 | `--wms-primary-light` | `#eff4ff` | 菜单选中底、图标底、轻强调 |
+| `--wms-primary-soft` | `#93c5fd` | 深底品牌图形、图表次条、暗色面板辅助图标 |
 | `--wms-success` | `#16a34a` | 完成、在线、可用 |
 | `--wms-success-strong` | `#15803d` | 小字号状态标签、成功链接文字 |
 | `--wms-warning` | `#d97706` | 待处理、低库存、P2 报警 |
@@ -29,8 +30,15 @@
 | `--wms-text-secondary` | `#6b7280` | 次要说明、表头、辅助值 |
 | `--wms-text-placeholder` | `#6b7280` | 输入与筛选占位文字 |
 | `--wms-border` | `#e5e7eb` | 面板、表格、分割线 |
+| `--wms-border-strong` | `#d1d5db` | 控件描边、滚动条、弱化分隔 |
 | `--wms-bg` | `#f6f7f9` | 页面底色 |
 | `--wms-panel` | `#ffffff` | 面板、卡片、工具栏底色 |
+| `--wms-panel-alt` | `#f9fafb` | 表头、菜单悬停、轻量分区底 |
+| `--wms-brand-dark` | `#0f172a` | 登录页品牌深底、深色主视觉 |
+| `--wms-on-brand` | `#ffffff` | 深底上的主标题与图形 |
+| `--wms-on-brand-body` | `#cbd5e1` | 深底上的正文 |
+| `--wms-on-brand-muted` | `#94a3b8` | 深底上的辅助说明 |
+| `--wms-on-brand-line` | `rgba(255, 255, 255, 0.14)` | 深底上的分隔线与标签描边 |
 
 规则：
 
@@ -49,7 +57,8 @@
 ## 4. 字体
 
 - 字体栈：`-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif`。
-- 字号：页面标题 16/24，面板标题 14/22，正文 13/20，辅助 12/18，关键数字 24/32。
+- 字号：页面标题 16/24，面板标题 14/22，正文 13/20，辅助 12/18，次强调数字 18/24，关键数字 24/32。
+- 行高使用 `--line-18`、`--line-20`、`--line-24`、`--line-32` 等 token，不在页面里重复写裸行高。
 - 字重：标题 600，表格主值 400，关键数字 600；不使用 700 以上。
 - 数字使用 `font-variant-numeric: tabular-nums`，保证列对齐。
 

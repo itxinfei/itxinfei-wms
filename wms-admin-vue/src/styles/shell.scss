@@ -2,6 +2,7 @@
   /* 品牌与状态 */
   --wms-primary: #2563eb;
   --wms-primary-light: #eff4ff;
+  --wms-primary-soft: #93c5fd;
   --wms-success: #16a34a;
   --wms-success-light: #ecfdf3;
   --wms-success-strong: #15803d;
@@ -10,6 +11,7 @@
   --wms-warning-strong: #b45309;
   --wms-danger: #dc2626;
   --wms-danger-light: #fef2f2;
+  --wms-danger-soft: #fecaca;
   --wms-danger-strong: #b91c1c;
   --wms-info: #6b7280;
   --wms-info-strong: #374151;
@@ -23,6 +25,11 @@
   --wms-bg: #f6f7f9;
   --wms-panel: #ffffff;
   --wms-panel-alt: #f9fafb;
+  --wms-brand-dark: #0f172a;
+  --wms-on-brand: #ffffff;
+  --wms-on-brand-body: #cbd5e1;
+  --wms-on-brand-muted: #94a3b8;
+  --wms-on-brand-line: rgba(255, 255, 255, 0.14);
 
   /* 间距、圆角、字号 */
   --space-1: 4px;
@@ -37,7 +44,12 @@
   --font-13: 13px;
   --font-14: 14px;
   --font-16: 16px;
+  --font-18: 18px;
   --font-24: 24px;
+  --line-18: 18px;
+  --line-20: 20px;
+  --line-24: 24px;
+  --line-32: 32px;
   --table-row: 46px;
 
   /* Element Plus 接线 */
@@ -99,8 +111,8 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--el-color-primary-light-5);
-  outline-offset: 1px;
+  outline: 2px solid var(--wms-primary);
+  outline-offset: 2px;
 }
 
 /* 滚动条属于界面的一部分 */

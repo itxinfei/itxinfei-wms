@@ -17,7 +17,7 @@
 
   <el-dialog
     v-model="authVisible"
-    :title="`货主授权 · ${authOwner?.name || ''}`"
+    :title="`货主授权：${authOwner?.name || ''}`"
     width="860px"
     destroy-on-close
   >

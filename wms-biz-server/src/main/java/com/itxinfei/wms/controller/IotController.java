@@ -19,10 +19,13 @@ import com.itxinfei.wms.service.AlarmRuleService;
 import com.itxinfei.wms.service.DeviceBizService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -200,6 +203,37 @@ public class IotController extends BaseController {
         return success(page);
     }
 
+    @Operation(summary = "导出报警记录 CSV")
+    @GetMapping("/alarm/export")
+    public void exportAlarm(@RequestParam Map<String, Object> data, HttpServletResponse response) throws IOException {
+        data.put("descs", "triggerTime");
+        List<AlarmRecordEntity> records = recordService.list(data);
+        StringBuilder csv = new StringBuilder();
+        csv.append("规则,设备,指标,级别,状态,触发值,描述,发生时间,确认人,确认时间,恢复时间,关闭人,关闭时间,关闭原因\n");
+        for (AlarmRecordEntity record : records) {
+            csv.append(csv(record.getRuleName())).append(',')
+                    .append(csv(record.getDeviceCode())).append(',')
+                    .append(csv(record.getMetric())).append(',')
+                    .append(csv(record.getLevel())).append(',')
+                    .append(csv(record.getStatus())).append(',')
+                    .append(csv(record.getTriggerValue())).append(',')
+                    .append(csv(record.getMessage())).append(',')
+                    .append(csv(dt(record.getTriggerTime()))).append(',')
+                    .append(csv(record.getAckName())).append(',')
+                    .append(csv(dt(record.getAckTime()))).append(',')
+                    .append(csv(dt(record.getRecoverTime()))).append(',')
+                    .append(csv(record.getCloseName())).append(',')
+                    .append(csv(dt(record.getCloseTime()))).append(',')
+                    .append(csv(record.getCloseReason())).append('\n');
+        }
+        byte[] payload = ("\uFEFF" + csv).getBytes(StandardCharsets.UTF_8);
+        response.setContentType("text/csv");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setHeader("Content-Disposition", "attachment; filename=iot-alarms.csv");
+        response.setContentLength(payload.length);
+        response.getOutputStream().write(payload);
+    }
+
     @Operation(summary = "确认报警")
     @RequestMapping(value = "/alarm/ack", method = {RequestMethod.POST, RequestMethod.PUT})
     public R<Void> ackAlarm(@RequestBody Map<String, Object> data) {
@@ -251,7 +285,7 @@ public class IotController extends BaseController {
         long p1Alarm = recordService.lambdaQuery()
                 .in(AlarmRecordEntity::getStatus, "TRIGGERED", "ACKED")
                 .eq(AlarmRecordEntity::getLevel, "P1").count();
-        long todayPoints = influxService.countMetric("24 hours");
+        long todayPoints = influxService.cachedMetricCount24h();
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("deviceTotal", total);
@@ -296,5 +330,23 @@ public class IotController extends BaseController {
             throw new BizException("报警记录不存在");
         }
         return record;
+    }
+
+    private String dt(LocalDateTime value) {
+        return value == null ? "" : value.toString().replace('T', ' ');
+    }
+
+    private String csv(Object value) {
+        if (value == null) {
+            return "";
+        }
+        String text = String.valueOf(value);
+        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
+        if (text.indexOf(',') >= 0 || text.indexOf('"') >= 0 || text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0) {
+            return '"' + text.replace("\"", "\"\"") + '"';
+        }
+        return text;
     }
 }

@@ -1,7 +1,6 @@
 package com.itxinfei.wms.ai;
 
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
@@ -13,15 +12,18 @@ import com.itxinfei.wms.config.AiProperties;
 import com.itxinfei.wms.dao.*;
 import com.itxinfei.wms.entity.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -37,12 +39,13 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
-public class AiService {
+public class AiService implements AiToolExecutor {
 
     private static final String SYSTEM_PROMPT = """
             你是仓储管理系统（WMS）的仓库运营助手。
             角色：帮仓管、计划、主管读数据、找异常、给建议，不替代人工操作。
             能力边界：只能读数据与给建议，不能承诺库存、不能执行改单/改库存/删除；用户要求写操作时必须拒绝并提示到对应页面人工处理。
+            取数：涉及库存、单据、任务、报警、库位、日报等业务数字，必须先调用对应工具；没有工具结果不要猜。
             输出格式：结论先行，再列依据，最后标注数据时间。涉及数字只能使用给定“工具数据”，不得编造；查不到就直说没有查到。
             """;
 
@@ -66,7 +69,8 @@ public class AiService {
     private final StringRedisTemplate redisTemplate;
     private final JdbcTemplate jdbcTemplate;
     private final Semaphore concurrency;
-    private final HttpClient httpClient;
+    private final ObjectProvider<ChatClient> chatClientProvider;
+    private final ObjectProvider<WmsAiTools> aiToolsProvider;
 
     public AiService(AiProperties properties,
                      StockMapper stockMapper,
@@ -86,7 +90,9 @@ public class AiService {
                      SysTenantMapper tenantMapper,
                      AiCallLogMapper aiCallLogMapper,
                      StringRedisTemplate redisTemplate,
-                     JdbcTemplate jdbcTemplate) {
+                     JdbcTemplate jdbcTemplate,
+                     ObjectProvider<ChatClient> chatClientProvider,
+                     ObjectProvider<WmsAiTools> aiToolsProvider) {
         this.properties = properties;
         this.stockMapper = stockMapper;
         this.goodsMapper = goodsMapper;
@@ -106,8 +112,9 @@ public class AiService {
         this.aiCallLogMapper = aiCallLogMapper;
         this.redisTemplate = redisTemplate;
         this.jdbcTemplate = jdbcTemplate;
+        this.chatClientProvider = chatClientProvider;
+        this.aiToolsProvider = aiToolsProvider;
         this.concurrency = new Semaphore(Math.max(1, properties.getMaxConcurrency()));
-        this.httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     }
 
     public Map<String, Object> status() {
@@ -305,111 +312,72 @@ public class AiService {
 
     private Map<String, Object> callModel(String scene, String question, String conversationId,
                                           List<Map<String, String>> history,
-                                          String traceId) throws Exception {
+                                          String traceId) {
         if (properties.getApiKey() == null || properties.getApiKey().isBlank()
                 || properties.getModel() == null || properties.getModel().isBlank()) {
             throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "未配置 ai.api-key / ai.model");
         }
-        List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
-        if (history != null) {
-            for (Map<String, String> item : history) {
-                Map<String, Object> message = new LinkedHashMap<>();
-                message.putAll(item);
-                messages.add(message);
-            }
-        }
-        messages.add(Map.of("role", "user", "content",
-                "问题：" + question + "\n场景：" + safeScene(scene)));
-
-        JSONArray tools = toolDefinitions();
-        List<String> sources = new ArrayList<>();
-        List<String> calledTools = new ArrayList<>();
-        Map<String, Object> toolPayload = new LinkedHashMap<>();
-        long promptTokens = 0;
-        long completionTokens = 0;
-        String answer = null;
-
-        for (int round = 0; round < 4; round++) {
-            JSONObject response = postChat(messages, tools);
-            JSONObject usage = response.getJSONObject("usage");
-            if (usage != null) {
-                promptTokens += usage.getLong("prompt_tokens", 0L);
-                completionTokens += usage.getLong("completion_tokens", 0L);
-            }
-            JSONArray choices = response.getJSONArray("choices");
-            if (choices == null || choices.isEmpty()) {
-                throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型没有返回内容");
-            }
-            JSONObject message = choices.getJSONObject(0).getJSONObject("message");
-            if (message == null) {
-                throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型没有返回内容");
-            }
-            JSONArray toolCalls = message.getJSONArray("tool_calls");
-            if (toolCalls == null || toolCalls.isEmpty()) {
-                answer = message.getStr("content");
-                break;
-            }
-            Map<String, Object> assistant = new LinkedHashMap<>();
-            assistant.put("role", "assistant");
-            assistant.put("content", message.getStr("content") == null ? "" : message.getStr("content"));
-            assistant.put("tool_calls", toolCalls);
-            messages.add(assistant);
-            for (int i = 0; i < toolCalls.size(); i++) {
-                JSONObject call = toolCalls.getJSONObject(i);
-                JSONObject function = call.getJSONObject("function");
-                String toolName = function == null ? "" : function.getStr("name");
-                String arguments = function == null ? "" : function.getStr("arguments");
-                Map<String, Object> toolResult = executeTool(toolName, arguments);
-                if (toolName != null && !toolName.isBlank()) {
-                    calledTools.add(toolName);
-                }
-                Object source = toolResult.get("source");
-                if (source != null && !sources.contains(String.valueOf(source))) {
-                    sources.add(String.valueOf(source));
-                }
-                if (toolResult.get("data") != null) {
-                    toolPayload.put(toolName, toolResult.get("data"));
-                }
-                Map<String, Object> toolMessage = new LinkedHashMap<>();
-                toolMessage.put("role", "tool");
-                toolMessage.put("tool_call_id", call.getStr("id"));
-                toolMessage.put("content", JSONUtil.toJsonStr(toolResult));
-                messages.add(toolMessage);
-            }
-        }
-        if (answer == null) {
-            answer = "工具调用轮次已用完，暂未形成结论，请换一种说法再问。";
+        ChatClient chatClient = chatClientProvider.getIfAvailable();
+        if (chatClient == null) {
+            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "AI 未启用或 ChatClient 未装配");
         }
 
-        if (toolPayload.isEmpty()) {
-            // 兜底：模型未发起工具调用时，本地取数后再让模型总结，保证数字有出处
+        List<Message> historyMessages = toMessages(history);
+        AiToolContext.Snapshot snapshot;
+        ChatResponse response;
+        AiToolContext.begin();
+        try {
+            response = chatClient.prompt()
+                    .system(SYSTEM_PROMPT)
+                    .messages(historyMessages)
+                    .user("问题：" + question + "\n场景：" + safeScene(scene))
+                    .tools(aiToolsProvider.getObject())
+                    .call()
+                    .chatResponse();
+        } finally {
+            snapshot = AiToolContext.finish();
+        }
+
+        long promptTokens = promptTokens(response);
+        long completionTokens = completionTokens(response);
+        String answer = answerOf(response);
+        List<String> sources = new ArrayList<>(snapshot.sources());
+        List<String> calledTools = new ArrayList<>(snapshot.toolCalls());
+        Map<String, Object> toolPayload = new LinkedHashMap<>(snapshot.data());
+
+        if (calledTools.isEmpty()) {
+            // 模型没有主动调用工具时，仍然由本地取数兜底，保证数字有出处。
             Map<String, Object> fallback = buildToolData(question);
-            sources.clear();
-            sources.addAll((List<String>) fallback.getOrDefault("sources", List.of()));
-            Object data = fallback.get("data");
-            if (data instanceof Map<?, ?> map) {
+            Object fallbackSources = fallback.get("sources");
+            if (fallbackSources instanceof List<?> list) {
+                sources.clear();
+                list.forEach(item -> sources.add(String.valueOf(item)));
+            }
+            Object fallbackData = fallback.get("data");
+            if (fallbackData instanceof Map<?, ?> map) {
                 map.forEach((key, value) -> toolPayload.put(String.valueOf(key), value));
             }
-            messages.add(Map.of("role", "user", "content",
-                    "工具数据（JSON，数字以此为准）：\n" + JSONUtil.toJsonStr(data)));
-            JSONObject response = postChat(messages, null);
-            JSONObject usage = response.getJSONObject("usage");
-            if (usage != null) {
-                promptTokens += usage.getLong("prompt_tokens", 0L);
-                completionTokens += usage.getLong("completion_tokens", 0L);
+            ChatResponse fallbackResponse = chatClient.prompt()
+                    .system(SYSTEM_PROMPT)
+                    .messages(historyMessages)
+                    .user("问题：" + question + "\n场景：" + safeScene(scene)
+                            + "\n工具数据（JSON，数字以此为准）：\n" + JSONUtil.toJsonStr(fallbackData))
+                    .call()
+                    .chatResponse();
+            promptTokens += promptTokens(fallbackResponse);
+            completionTokens += completionTokens(fallbackResponse);
+            String fallbackAnswer = answerOf(fallbackResponse);
+            if (fallbackAnswer != null && !fallbackAnswer.isBlank()) {
+                answer = fallbackAnswer;
             }
-            JSONArray choices = response.getJSONArray("choices");
-            if (choices != null && !choices.isEmpty()) {
-                JSONObject message = choices.getJSONObject(0).getJSONObject("message");
-                if (message != null && message.getStr("content") != null) {
-                    answer = message.getStr("content");
-                }
-            }
+        }
+
+        if (answer == null || answer.isBlank()) {
+            answer = "暂未形成结论，请换一种说法再问。";
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("answer", answer == null ? "" : answer);
+        result.put("answer", answer);
         result.put("sources", sources);
         result.put("toolData", toolPayload);
         result.put("toolCalls", calledTools);
@@ -419,83 +387,50 @@ public class AiService {
         return result;
     }
 
-    private JSONObject postChat(List<Map<String, Object>> messages, JSONArray tools) throws Exception {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("model", properties.getModel());
-        body.put("messages", messages);
-        body.put("temperature", properties.getTemperature());
-        body.put("stream", false);
-        if (tools != null && !tools.isEmpty()) {
-            body.put("tools", tools);
-            body.put("tool_choice", "auto");
+    private List<Message> toMessages(List<Map<String, String>> history) {
+        List<Message> messages = new ArrayList<>();
+        if (history == null) {
+            return messages;
         }
-        String url = trimRight(properties.getBaseUrl()) + "/chat/completions";
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(properties.getTimeoutSeconds()))
-                .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + properties.getApiKey())
-                .POST(HttpRequest.BodyPublishers.ofString(JSONUtil.toJsonStr(body)))
-                .build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-        if (response.statusCode() == 429) {
-            throw new BizException(ErrorCode.AI_RATE_LIMITED, "模型限流，请稍后再试");
+        for (Map<String, String> item : history) {
+            String role = item.get("role");
+            String content = item.get("content");
+            if (content == null || content.isBlank()) {
+                continue;
+            }
+            if ("assistant".equals(role)) {
+                messages.add(new AssistantMessage(content));
+            } else {
+                messages.add(new UserMessage(content));
+            }
         }
-        if (response.statusCode() >= 300) {
-            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "模型返回 " + response.statusCode());
-        }
-        return JSONUtil.parseObj(response.body());
+        return messages;
     }
 
-    /**
-     * 原生 Function Calling 工具声明。只读工具，全部按当前登录人的权限与租户执行。
-     */
-    private JSONArray toolDefinitions() {
-        JSONArray tools = new JSONArray();
-        tools.add(toolSpec("queryStock", "按仓库/货主/货品/批次查询库存，可只看临期批次",
-                Map.of("warehouse", "string", "owner", "string", "goods", "string",
-                        "batchNo", "string", "expiringOnly", "boolean")));
-        tools.add(toolSpec("queryGoods", "按关键词或条码查询货品档案，最多 20 条",
-                Map.of("keyword", "string")));
-        tools.add(toolSpec("queryOwner", "按关键词查询货主档案",
-                Map.of("keyword", "string")));
-        tools.add(toolSpec("queryReceipt", "查询入库单摘要，可按单号/状态/日期过滤",
-                Map.of("code", "string", "status", "integer", "date", "string")));
-        tools.add(toolSpec("queryOutbound", "查询出库单摘要，可按单号/状态/日期过滤",
-                Map.of("code", "string", "status", "integer", "date", "string")));
-        tools.add(toolSpec("queryStockRecord", "查询库存流水，时间窗最多 7 天",
-                Map.of("goods", "string", "days", "integer")));
-        tools.add(toolSpec("queryTask", "查询当前待办的收货、上架、拣货、交接、盘点任务数量",
-                Map.of("warehouse", "string")));
-        tools.add(toolSpec("queryAreaUsage", "查询库区及库位占用率",
-                Map.of("warehouse", "string")));
-        tools.add(toolSpec("queryLocation", "按库位编码查询库位状态与当前库存",
-                Map.of("code", "string")));
-        tools.add(toolSpec("queryAlarm", "查询设备报警，可按设备编码/时间窗过滤",
-                Map.of("deviceCode", "string", "days", "integer", "status", "string")));
-        tools.add(toolSpec("queryHomeSum", "查询今日入库、出库、库存与任务汇总指标",
-                Map.of("date", "string")));
-        tools.add(toolSpec("recommendLocation", "按货品与数量推荐空闲库位，只读计算不写库",
-                Map.of("goodsId", "integer", "quantity", "integer", "ownerId", "integer")));
-        return tools;
+    private String answerOf(ChatResponse response) {
+        if (response == null || response.getResult() == null || response.getResult().getOutput() == null) {
+            return null;
+        }
+        return response.getResult().getOutput().getText();
     }
 
-    private JSONObject toolSpec(String name, String description, Map<String, String> properties) {
-        JSONObject parameters = new JSONObject();
-        parameters.set("type", "object");
-        JSONObject props = new JSONObject();
-        for (Map.Entry<String, String> entry : properties.entrySet()) {
-            props.set(entry.getKey(), new JSONObject().set("type", entry.getValue()));
-        }
-        parameters.set("properties", props);
-        parameters.set("additionalProperties", false);
-        JSONObject function = new JSONObject();
-        function.set("name", name);
-        function.set("description", description);
-        function.set("parameters", parameters);
-        JSONObject tool = new JSONObject();
-        tool.set("type", "function");
-        tool.set("function", function);
-        return tool;
+    private long promptTokens(ChatResponse response) {
+        Usage usage = response == null || response.getMetadata() == null
+                ? null : response.getMetadata().getUsage();
+        return usage == null || usage.getPromptTokens() == null ? 0 : usage.getPromptTokens();
+    }
+
+    private long completionTokens(ChatResponse response) {
+        Usage usage = response == null || response.getMetadata() == null
+                ? null : response.getMetadata().getUsage();
+        return usage == null || usage.getCompletionTokens() == null ? 0 : usage.getCompletionTokens();
+    }
+
+    @Override
+    public Map<String, Object> execute(String toolName, Map<String, Object> args) {
+        Map<String, Object> result = executeTool(toolName, args == null ? Map.of() : args);
+        AiToolContext.record(toolName, result);
+        return result;
     }
 
     private Map<String, Object> executeTool(String name, String arguments) {
@@ -505,6 +440,12 @@ public class AiService {
         } catch (Exception e) {
             return Map.of("error", "工具参数不是合法 JSON", "data", List.of());
         }
+        Map<String, Object> result = executeTool(name, args);
+        AiToolContext.record(name, result);
+        return result;
+    }
+
+    private Map<String, Object> executeTool(String name, Map<String, Object> args) {
         String permission = switch (name == null ? "" : name) {
             case "queryStock" -> "stock:list";
             case "queryGoods" -> "goods:list";
@@ -850,7 +791,8 @@ public class AiService {
         }
     }
 
-    private Map<String, Object> buildToolData(String question) {
+    @Override
+    public Map<String, Object> buildToolData(String question) {
         String q = question == null ? "" : question;
         List<String> sources = new ArrayList<>();
         Map<String, Object> data = new LinkedHashMap<>();
@@ -1001,10 +943,6 @@ public class AiService {
 
     private String safeScene(String scene) {
         return scene == null || scene.isBlank() ? "chat" : scene.substring(0, Math.min(20, scene.length()));
-    }
-
-    private String trimRight(String value) {
-        return value == null ? "" : value.replaceAll("/+$", "");
     }
 
     private void recordFailure(long tenantId) {

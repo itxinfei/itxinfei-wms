@@ -328,7 +328,7 @@ function stackSubText(column: CrudColumn, row: any) {
       return field.label ? `${field.label} ${value}` : String(value)
     })
     .filter(Boolean)
-  return parts.join(column.subSeparator || ' · ')
+  return parts.join(column.subSeparator || '，')
 }
 
 function formatTime(value?: string) {

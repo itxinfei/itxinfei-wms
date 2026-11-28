@@ -18,7 +18,7 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
-              <span class="wms-cell-sub">{{ checkTypeText(row.type) }} · {{ checkDimensionText(row.dimension) }}</span>
+              <span class="wms-cell-sub">{{ checkTypeText(row.type) }}，{{ checkDimensionText(row.dimension) }}</span>
             </div>
           </template>
         </el-table-column>

@@ -27,8 +27,8 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
-              <span class="wms-cell-sub" :title="`${row.goodsCode || ''} · ${row.batchNo || ''}`">
-                {{ row.goodsCode || '—' }} · {{ row.batchNo || '无批次' }}
+              <span class="wms-cell-sub" :title="`${row.goodsCode || ''}，${row.batchNo || ''}`">
+                {{ row.goodsCode || '—' }}，{{ row.batchNo || '无批次' }}
               </span>
             </div>
           </template>

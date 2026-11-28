@@ -26,7 +26,7 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
-              <span class="wms-cell-sub" :title="`${row.areaName || '—'} · ${row.locationName || '—'}`">{{ row.areaName || '—' }} · {{ row.locationName || '—' }}</span>
+              <span class="wms-cell-sub" :title="`${row.areaName || '—'}，${row.locationName || '—'}`">{{ row.areaName || '—' }}，{{ row.locationName || '—' }}</span>
             </div>
           </template>
         </el-table-column>
