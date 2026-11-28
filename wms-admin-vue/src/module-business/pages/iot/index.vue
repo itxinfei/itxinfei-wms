@@ -657,6 +657,21 @@ const metricOptions = computed(() => {
   return Array.from(latest, ([metric, value]) => ({ metric, last: fmtNum(value) }))
 })
 
+function formatChartTime(value: any) {
+  const raw = String(value || '')
+  if (!raw) return '—'
+  const iso = /Z|[+-]\d\d:\d\d$/.test(raw) ? raw : `${raw}Z`
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) {
+    return raw.replace('T', ' ').slice(5, 16)
+  }
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hour = String(date.getHours()).padStart(2, '0')
+  const minute = String(date.getMinutes()).padStart(2, '0')
+  return `${month}-${day} ${hour}:${minute}`
+}
+
 const chart = computed(() => {
   const series = detail.metrics.filter((row: any) => row?.metric === detail.metric && Number.isFinite(Number(row.value)))
   if (!series.length) {
@@ -671,15 +686,13 @@ const chart = computed(() => {
     const y = 160 - ((Number(row.value) - minValue) / span) * 140
     return `${x.toFixed(1)},${y.toFixed(1)}`
   }).join(' ')
-  const first = String(series[0]?.time || '').replace('T', ' ').slice(5, 16)
-  const last = String(series[series.length - 1]?.time || '').replace('T', ' ').slice(5, 16)
   return {
     points,
     grid: [40, 80, 120, 160],
     min: fmtNum(minValue),
     max: fmtNum(maxValue),
-    start: first || '—',
-    end: last || '—'
+    start: formatChartTime(series[0].time),
+    end: formatChartTime(series[series.length - 1].time),
   }
 })
 
@@ -979,7 +992,7 @@ async function loadDetailAlarms() {
     const r: any = await request({
       url: '/iot/alarm/page',
       method: 'get',
-      params: { current: 1, size: 10, deviceId: detail.row.id }
+      params: { current: 1, size: 10, deviceId: detail.row.id, descs: 'triggerTime' }
     })
     detail.alarms = r.data?.records || []
   } catch {

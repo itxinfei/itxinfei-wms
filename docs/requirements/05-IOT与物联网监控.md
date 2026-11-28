@@ -5,8 +5,8 @@
 ## 一、拓扑与组件
 
 ```
-设备/PDA/传感器 ──MQTT(QoS1)──> EMQX 5.x ──订阅──> wms-biz-server(iot 模块)
-                                                      ├── 遥测 → InfluxDB 2.7（bucket: wms_iot）
+设备/PDA/传感器 ──MQTT(QoS1)──> EMQX 6.3.0 ──订阅──> wms-biz-server(iot 模块)
+                                                      ├── 遥测 → InfluxDB 3.12.1 Core（database: wms_iot）
                                                       ├── 状态 → MySQL（device 表，在线/离线）
                                                       └── 规则 → 报警引擎 → alarm_record + 通知
 管理端/大屏 ←── HTTP/SSE ── wms-biz-server
@@ -14,12 +14,12 @@
 
 | 组件 | 选型 | 部署 | 说明 |
 | --- | --- | --- | --- |
-| Broker | EMQX 5.x | Docker `emqx:5`，端口 1883 / 8083(WS) / 18083(控制台) | 开发期可用 Mosquitto 替代，Topic 不变 |
-| 客户端 | `spring-integration-mqtt`（Paho v3，MQTT 3.1.1，QoS1） | 同 biz-server 进程 | MQTT5 特性（共享订阅、消息过期）P2 再换 HiveMQ client |
-| 时序库 | InfluxDB 2.7（Flux） | Docker，8086 | 3.x 生态未稳，不上 |
-| 可视化 | 管理端自绘（ECharts）+ 预留 Grafana | — | 大屏走 `/home` 同级接口 |
+| Broker | **EMQX 6.3.0** | Docker `emqx/emqx:6.3.0`（compose profile `emqx`），1883 / 8883 / 18083 | 2026-11-28 已启动，单节点社区许可，控制台 admin/123456 |
+| 客户端 | Eclipse Paho Java 客户端（MQTT 3.1.1，QoS1） | 同 biz-server 进程，`MqttIngestClient` | 断线自动重连；MQTT5 特性 P2 再评估 |
+| 时序库 | **InfluxDB 3.12.1 Core** | Docker，HTTP 8181，无认证（开发期） | 使用 SQL 查询，line protocol 写入，不再使用 Flux |
+| 可视化 | 管理端自绘 SVG | — | 设备详情 1h/24h/7d 曲线；大屏走 `/home` 同级接口 |
 
-开发期 `mqtt.enabled=false` 时必须能正常启动，IOT 模块整体降级为「仅管理页面可用」。
+开发期 `iot.mqtt-enabled=false` 时必须能正常启动，IOT 模块整体降级为「仅管理页面可用」；本轮联调时已设 `IOT_MQTT_ENABLED=true`。
 
 ## 二、设备模型与生命周期
 
@@ -143,3 +143,18 @@ PDA 作为设备也要登记：登录时带 `deviceCode`，上线状态进设备
 - [ ] 温度越界：从上报到 `alarm_record` 落库 ≤2 秒；5 分钟内同类报警只产生 1 条。
 - [ ] 停用设备继续发消息：Broker 拒绝连接，服务端计数 +1，不落时序库。
 - [ ] `mqtt.enabled=false`：应用正常启动，设备页只读、报警页为空，不报错。
+
+## 八、2026-11-28 真实链路联调
+
+EMQX 6.3.0 已启动，`1883` 监听；后端以 `IOT_MQTT_ENABLED=true` 启动，`/actuator/health/mqtt` 返回 `UP`。临时用 `tools/iot/device-simulator.py` 模拟 ENV-0001：
+
+| 环节 | 实测 |
+| --- | --- |
+| 状态上行 | `wms/{tenantId}/{deviceCode}/status` 发 `online`，设备状态 1、最近心跳更新；退出发 `offline`，状态回 0 |
+| 遥测上行 | `wms/{tenantId}/{deviceType}/{deviceCode}/telemetry` 连发 6 条，Influx `device_metric` 写入 6 个 temp 点 |
+| 报警触发 | 临时规则“链路验证-温度超8℃”，12℃ 触发 `TRIGGERED` 并落 `wms_alarm_record` |
+| 报警恢复 | 降到 6℃ 后同一条记录转 `RECOVERED`，恢复时间有真实数据支撑 |
+| 指令下行 | 管理端下发 `restart`，模拟器收到 `cmd` 后回 `cmd/ack`，记录从 `SENT` 变 `ACKED`，回执原文落库 |
+| 页面 | 设备详情 1h 曲线显示 12℃ 峰值与恢复段；指令记录显示“已回执”；1440/390 抽屉无横向溢出，0 控制台错误 |
+
+限制：当前仍是单设备模拟，未接真实硬件、未配 EMQX ACL/一机一密；100 台压测、断网 30 分钟补传仍未做。

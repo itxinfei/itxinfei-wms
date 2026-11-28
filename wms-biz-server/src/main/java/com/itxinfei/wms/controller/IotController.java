@@ -300,6 +300,7 @@ public class IotController extends BaseController {
         if (client == null || !client.isConnected()) {
             return success(skipCommand(record, "MQTT 未连接，指令未发送"));
         }
+        markSent(record);
         try {
             String message = JSONUtil.createObj()
                     .set("cmdId", record.getId())
@@ -307,20 +308,38 @@ public class IotController extends BaseController {
                     .set("payload", payload == null ? "" : payload)
                     .toString();
             Long tenantId = device.getTenantId() != null ? device.getTenantId() : TenantContext.get();
-            if (client.publishCommand(tenantId, device.getDeviceCode(), message)) {
-                record.setStatus("SENT");
-                record.setSentTime(LocalDateTime.now());
-            } else {
-                record.setStatus("FAILED");
-                record.setErrorMessage("MQTT 发送失败");
+            if (!client.publishCommand(tenantId, device.getDeviceCode(), message)) {
+                markFailed(record, "MQTT 发送失败");
             }
         } catch (Exception e) {
-            record.setStatus("FAILED");
             String message = e.getMessage() == null ? "MQTT 发送异常" : e.getMessage();
-            record.setErrorMessage(message.length() > 255 ? message.substring(0, 255) : message);
+            markFailed(record, message.length() > 255 ? message.substring(0, 255) : message);
         }
-        commandService.updateById(record);
-        return success(record);
+        DeviceCommandEntity latest = commandService.getById(record.getId());
+        return success(latest == null ? record : latest);
+    }
+
+    private void markSent(DeviceCommandEntity record) {
+        LocalDateTime sentTime = LocalDateTime.now();
+        commandService.lambdaUpdate()
+                .eq(DeviceCommandEntity::getId, record.getId())
+                .eq(DeviceCommandEntity::getStatus, "PENDING")
+                .set(DeviceCommandEntity::getStatus, "SENT")
+                .set(DeviceCommandEntity::getSentTime, sentTime)
+                .update();
+        record.setStatus("SENT");
+        record.setSentTime(sentTime);
+    }
+
+    private void markFailed(DeviceCommandEntity record, String reason) {
+        commandService.lambdaUpdate()
+                .eq(DeviceCommandEntity::getId, record.getId())
+                .in(DeviceCommandEntity::getStatus, "PENDING", "SENT")
+                .set(DeviceCommandEntity::getStatus, "FAILED")
+                .set(DeviceCommandEntity::getErrorMessage, reason)
+                .update();
+        record.setStatus("FAILED");
+        record.setErrorMessage(reason);
     }
 
     private DeviceCommandEntity skipCommand(DeviceCommandEntity record, String reason) {
