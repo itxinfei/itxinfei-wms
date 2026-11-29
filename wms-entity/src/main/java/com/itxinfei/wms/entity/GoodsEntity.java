@@ -68,6 +68,10 @@ public class GoodsEntity extends BaseEntity {
     @TableField("shelf_life_days")
     private Integer shelfLifeDays;
 
+    @Schema(description = "安全库存，0 表示不参与低库存预警")
+    @TableField("safety_stock")
+    private BigDecimal safetyStock;
+
     @Schema(description = "存储要求 NORMAL常温 COLD冷藏 FROZEN冷冻 DRY防潮")
     @Size(max = 20, message = "存储要求长度不能超过20")
     @TableField("storage_type")

@@ -2,11 +2,11 @@
   <div class="wms-page">
     <div class="wms-panel summary">
       <div class="summary-cell">
-        <span class="summary-label">全仓批次</span>
+        <span class="summary-label">{{ scopeLabel }}批次</span>
         <b class="summary-value wms-num">{{ formatQty(summary.batchCount) }}</b>
       </div>
       <div class="summary-cell">
-        <span class="summary-label">全仓在库</span>
+        <span class="summary-label">{{ scopeLabel }}在库</span>
         <b class="summary-value wms-num">{{ formatQty(summary.totalQty) }}</b>
       </div>
       <div class="summary-cell">
@@ -18,7 +18,7 @@
         <span class="summary-label">可用</span>
         <b class="summary-value wms-num is-primary">{{ formatQty(summary.freeQty) }}</b>
       </div>
-      <p class="summary-note">统计全仓在库批次，不是当前页</p>
+      <p class="summary-note">{{ scopeLabel }}在库批次，不是当前页</p>
     </div>
 
     <div class="wms-panel health">
@@ -30,7 +30,15 @@
       <span class="health-item" :class="{ 'is-warn': Number(summary.expiringBatches) > 0 }">30 天内到期 <b class="wms-num">{{ formatQty(summary.expiringBatches) }}</b></span>
       <span class="health-item" :class="{ 'is-danger': Number(summary.expiredBatches) > 0 }">已过期 <b class="wms-num">{{ formatQty(summary.expiredBatches) }}</b></span>
       <span class="health-item" :class="{ 'is-warn': Number(summary.zeroFreeBatches) > 0 }">零可用批次 <b class="wms-num">{{ formatQty(summary.zeroFreeBatches) }}</b></span>
-      <span class="health-note">按库存行建账时间分桶</span>
+      <button
+        type="button"
+        class="health-item health-link"
+        :class="{ 'is-danger': Number(summary.belowSafetyGoods) > 0 }"
+        @click="openSafety"
+      >
+        低于安全库存 <b class="wms-num">{{ formatQty(summary.belowSafetyGoods) }}</b>
+      </button>
+      <span class="health-note">按库存行建账时间分桶；低库存按可用量汇总</span>
     </div>
 
     <div v-if="areaAlerts.length" class="wms-panel env-alert">
@@ -55,6 +63,16 @@
         <el-select v-model="query.status" placeholder="库存状态" clearable class="filter-xs" @change="search">
           <el-option label="正常" :value="1" />
           <el-option label="有人工冻结" :value="2" />
+        </el-select>
+        <el-select v-model="query.expireState" placeholder="效期状态" clearable class="filter-xs" @change="search">
+          <el-option label="30 天内到期" value="expiring" />
+          <el-option label="已过期" value="expired" />
+        </el-select>
+        <el-select v-model="query.ageRange" placeholder="库龄" clearable class="filter-xs" @change="search">
+          <el-option label="0–30 天" value="0-30" />
+          <el-option label="31–60 天" value="31-60" />
+          <el-option label="61–90 天" value="61-90" />
+          <el-option label="90 天以上" value="90+" />
         </el-select>
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
@@ -142,6 +160,39 @@
       </div>
     </div>
 
+    <el-dialog v-model="safety.visible" title="低于安全库存" width="720px" destroy-on-close>
+      <div class="safety-tip">
+        统计 {{ scopeLabel }} 可用库存，按货品汇总；安全库存为 0 的货品不参与预警。
+      </div>
+      <div v-loading="safety.loading" class="safety-list">
+        <div class="safety-head">
+          <span>货品</span>
+          <span class="is-center">单位</span>
+          <span class="is-right">安全库存</span>
+          <span class="is-right">可用</span>
+          <span class="is-right">缺口</span>
+        </div>
+        <div v-for="row in safety.rows" :key="row.goodsId" class="safety-row">
+          <div class="wms-cell-stack">
+            <span class="wms-cell-main">{{ row.goodsName || '—' }}</span>
+            <span class="wms-cell-sub">{{ row.goodsCode || '—' }}</span>
+          </div>
+          <span class="is-center">{{ row.unit || '—' }}</span>
+          <span class="is-right wms-num">{{ formatQty(row.safetyStock) }}</span>
+          <span class="is-right wms-num">{{ formatQty(row.freeQty) }}</span>
+          <span class="is-right wms-num is-danger-text">{{ formatQty(row.shortageQty) }}</span>
+        </div>
+        <el-empty
+          v-if="!safety.loading && !safety.rows.length"
+          description="当前筛选范围内没有低于安全库存的货品"
+          :image-size="64"
+        />
+      </div>
+      <template #footer>
+        <el-button type="primary" @click="safety.visible = false">知道了</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="dialog.visible" :title="dialog.mode === 'freeze' ? '人工冻结库存' : '人工解冻库存'" width="520px" destroy-on-close>
       <el-form label-width="82px">
         <el-form-item label="库存">
@@ -191,7 +242,15 @@ const total = ref(0)
 const warehouses = ref<any[]>([])
 const owners = ref<any[]>([])
 const page = reactive({ current: 1, size: 10 })
-const query = reactive<any>({ warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '', status: '' })
+const query = reactive<any>({
+  warehouseId: '',
+  ownerId: '',
+  like_goodsCode: '',
+  like_locationCode: '',
+  status: '',
+  expireState: '',
+  ageRange: ''
+})
 const summary = reactive<any>({
   batchCount: 0,
   totalQty: 0,
@@ -201,11 +260,13 @@ const summary = reactive<any>({
   zeroFreeBatches: 0,
   expiringBatches: 0,
   expiredBatches: 0,
+  belowSafetyGoods: 0,
   age0To30Qty: 0,
   age31To60Qty: 0,
   age61To90Qty: 0,
   ageOver90Qty: 0
 })
+const safety = reactive<any>({ visible: false, loading: false, rows: [] })
 const dialog = reactive<any>({ visible: false, mode: 'freeze', row: {}, max: 0, qty: 1, reason: '', saving: false })
 const areaAlertMap = computed<Record<string, any>>(() => {
   const map: Record<string, any> = {}
@@ -226,6 +287,19 @@ const areaAlertSummary = computed(() => {
   return `${names.slice(0, 3).join('、')} 等 ${names.length} 个库区`
 })
 
+const scopeLabel = computed(() => {
+  if (query.warehouseId && query.ownerId) {
+    return '筛选仓库/货主'
+  }
+  if (query.warehouseId) {
+    return '筛选仓库'
+  }
+  if (query.ownerId) {
+    return '筛选货主'
+  }
+  return '全仓'
+})
+
 function envAlert(row: any) {
   return Boolean(row?.areaId != null && areaAlertMap.value[String(row.areaId)])
 }
@@ -240,6 +314,86 @@ function formatQty(value: any) {
 
 function formatExpireDate(value: any) {
   return value ? String(value).slice(0, 10) : '—'
+}
+
+function datePart(value: Date) {
+  const year = value.getFullYear()
+  const month = String(value.getMonth() + 1).padStart(2, '0')
+  const day = String(value.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function dateTimePart(value: Date) {
+  const hour = String(value.getHours()).padStart(2, '0')
+  const minute = String(value.getMinutes()).padStart(2, '0')
+  const second = String(value.getSeconds()).padStart(2, '0')
+  return `${datePart(value)} ${hour}:${minute}:${second}`
+}
+
+function today() {
+  return datePart(new Date())
+}
+
+function daysLater(days: number) {
+  const value = new Date()
+  value.setDate(value.getDate() + days)
+  return datePart(value)
+}
+
+function daysAgo(days: number) {
+  const value = new Date()
+  value.setDate(value.getDate() - days)
+  return dateTimePart(value)
+}
+
+function buildListParams() {
+  const params: any = { current: page.current, size: page.size }
+  if (query.warehouseId) {
+    params.warehouseId = query.warehouseId
+  }
+  if (query.ownerId) {
+    params.ownerId = query.ownerId
+  }
+  if (query.like_goodsCode) {
+    params.like_goodsCode = query.like_goodsCode
+  }
+  if (query.like_locationCode) {
+    params.like_locationCode = query.like_locationCode
+  }
+  if (query.status === 2) {
+    params.gt_manualFrozen = 0
+  } else if (query.status !== '') {
+    params.status = query.status
+  }
+  if (query.expireState === 'expired') {
+    params.lt_expireDate = today()
+  } else if (query.expireState === 'expiring') {
+    params.ge_expireDate = today()
+    params.le_expireDate = daysLater(30)
+  }
+  if (query.ageRange === '0-30') {
+    params.ge_createTime = daysAgo(30)
+  } else if (query.ageRange === '31-60') {
+    params.lt_createTime = daysAgo(30)
+    params.ge_createTime = daysAgo(60)
+  } else if (query.ageRange === '61-90') {
+    params.lt_createTime = daysAgo(60)
+    params.ge_createTime = daysAgo(90)
+  } else if (query.ageRange === '90+') {
+    params.lt_createTime = daysAgo(90)
+  }
+  return params
+}
+
+function scopeParams() {
+  const params: any = {}
+  if (query.warehouseId) {
+    params.warehouseId = query.warehouseId
+  }
+  if (query.ownerId) {
+    params.ownerId = query.ownerId
+  }
+  return params
 }
 
 function expiryState(row: any) {
@@ -288,28 +442,34 @@ async function loadAreaHealth() {
 
 async function loadSummary() {
   try {
-    const res: any = await request({ url: '/stock/summary', method: 'get' })
+    const res: any = await request({ url: '/stock/summary', method: 'get', params: scopeParams() })
     Object.assign(summary, res.data || {})
   } catch {
     // 汇总失败不阻塞库存列表，顶部保留上一次数值
   }
 }
 
+async function loadSafety() {
+  safety.loading = true
+  try {
+    const res: any = await request({ url: '/stock/safety', method: 'get', params: scopeParams() })
+    safety.rows = res.data || []
+  } catch {
+    safety.rows = []
+  } finally {
+    safety.loading = false
+  }
+}
+
+function openSafety() {
+  safety.visible = true
+  loadSafety()
+}
+
 async function load() {
   loading.value = true
   try {
-    const params: any = {
-      current: page.current,
-      size: page.size,
-      ...query
-    }
-    if (query.status === 2) {
-      delete params.status
-      params.gt_manualFrozen = 0
-    } else if (query.status === '') {
-      delete params.status
-    }
-    const res: any = await request({ url: '/stock/page', method: 'get', params })
+    const res: any = await request({ url: '/stock/page', method: 'get', params: buildListParams() })
     rows.value = res.data?.records || []
     total.value = Number(res.data?.total || 0)
   } catch {
@@ -323,9 +483,18 @@ async function load() {
 const search = () => {
   page.current = 1
   load()
+  loadSummary()
 }
 const reset = () => {
-  Object.assign(query, { warehouseId: '', ownerId: '', like_goodsCode: '', like_locationCode: '', status: '' })
+  Object.assign(query, {
+    warehouseId: '',
+    ownerId: '',
+    like_goodsCode: '',
+    like_locationCode: '',
+    status: '',
+    expireState: '',
+    ageRange: ''
+  })
   search()
 }
 
@@ -466,6 +635,18 @@ onMounted(async () => {
   color: var(--wms-danger-strong);
 }
 
+.health-link {
+  border: 0;
+  background: transparent;
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  cursor: pointer;
+}
+
+.health-link:hover {
+  color: var(--wms-primary);
+}
+
 .health-note {
   margin-left: auto;
 }
@@ -526,15 +707,15 @@ onMounted(async () => {
 }
 
 .filter-md {
-  width: 150px;
+  width: 130px;
 }
 
 .filter-sm {
-  width: 140px;
+  width: 130px;
 }
 
 .filter-xs {
-  width: 110px;
+  width: 105px;
 }
 
 .is-empty {
@@ -551,6 +732,57 @@ onMounted(async () => {
 
 .dialog-qty {
   width: 180px;
+}
+
+.safety-tip {
+  margin-bottom: var(--space-3);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.safety-list {
+  min-height: var(--space-6);
+}
+
+.safety-head,
+.safety-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 96px 80px 80px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.safety-head {
+  border-bottom: 1px solid var(--wms-border);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+}
+
+.safety-row {
+  border-bottom: 1px solid var(--wms-border);
+  color: var(--wms-text);
+  font-size: var(--font-13);
+}
+
+.safety-row:last-of-type {
+  border-bottom: none;
+}
+
+.safety-row .is-center,
+.safety-head .is-center {
+  text-align: center;
+}
+
+.safety-row .is-right,
+.safety-head .is-right {
+  text-align: right;
+}
+
+.is-danger-text {
+  color: var(--wms-danger-strong);
+  font-weight: 600;
 }
 
 @media (max-width: 900px) {

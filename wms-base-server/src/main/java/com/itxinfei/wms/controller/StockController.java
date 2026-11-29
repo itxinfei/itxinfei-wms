@@ -32,10 +32,18 @@ public class StockController extends BaseController {
         this.stockSummaryService = stockSummaryService;
     }
 
-    @Operation(summary = "全仓库存健康汇总")
+    @Operation(summary = "库存健康汇总")
     @GetMapping("/summary")
-    public R<Map<String, Object>> summary() {
-        return success(stockSummaryService.summary());
+    public R<Map<String, Object>> summary(@RequestParam(required = false) Long warehouseId,
+                                          @RequestParam(required = false) Long ownerId) {
+        return success(stockSummaryService.summary(warehouseId, ownerId));
+    }
+
+    @Operation(summary = "低于安全库存的货品")
+    @GetMapping("/safety")
+    public R<List<Map<String, Object>>> safety(@RequestParam(required = false) Long warehouseId,
+                                               @RequestParam(required = false) Long ownerId) {
+        return success(stockSummaryService.safety(warehouseId, ownerId));
     }
 
     @Operation(summary = "人工冻结库存")

@@ -1,8 +1,11 @@
 {
-  "baseUrl": "http://127.0.0.1:5288",
+  "baseUrl": "http://127.0.0.1:5173",
   "routes": [
     { "name": "warehouse", "path": "/#/warehouse" },
     { "name": "goods", "path": "/#/goods" },
+    { "name": "stock", "path": "/#/stock" },
+    { "name": "receipt", "path": "/#/receipt" },
+    { "name": "outbound", "path": "/#/outbound" },
     { "name": "check-task", "path": "/#/check-task" },
     { "name": "stock-record", "path": "/#/stock-record" },
     { "name": "receiving", "path": "/#/receiving" },

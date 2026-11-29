@@ -59,19 +59,20 @@ const columns = computed(() => [
   {
     prop: 'name',
     label: '货品',
-    minWidth: 210,
+    minWidth: 195,
     type: 'stack' as const,
     subFields: [
       { prop: 'code', label: '编码' },
       { prop: 'barcode', label: '条码' }
     ]
   },
-  { prop: 'typeId', label: '类型', minWidth: 110, type: 'tag' as const, map: typeMap.value, fallback: '未分类' },
-  { prop: 'spec', label: '规格', minWidth: 100 },
-  { prop: 'unit', label: '单位', minWidth: 65 },
-  { prop: 'shelfLifeDays', label: '保质期(天)', minWidth: 95, align: 'right' as const },
-  { prop: 'status', label: '状态', minWidth: 75, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' }, fallback: '未知' },
-  { prop: 'createTime', label: '创建时间', minWidth: 145, type: 'time' as const }
+  { prop: 'typeId', label: '类型', minWidth: 100, type: 'tag' as const, map: typeMap.value, fallback: '未分类' },
+  { prop: 'spec', label: '规格', minWidth: 85 },
+  { prop: 'unit', label: '单位', minWidth: 55 },
+  { prop: 'shelfLifeDays', label: '保质期(天)', minWidth: 90, align: 'right' as const },
+  { prop: 'safetyStock', label: '安全库存', minWidth: 95, align: 'right' as const, type: 'number' as const },
+  { prop: 'status', label: '状态', minWidth: 70, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' }, fallback: '未知' },
+  { prop: 'createTime', label: '创建时间', minWidth: 130, type: 'time' as const }
 ])
 
 const fields = computed(() => [
@@ -84,6 +85,7 @@ const fields = computed(() => [
   { prop: 'volume', label: '体积(m³)', type: 'number' as const, precision: 4 },
   { prop: 'weight', label: '重量(kg)', type: 'number' as const, precision: 3 },
   { prop: 'shelfLifeDays', label: '保质期(天)', type: 'number' as const },
+  { prop: 'safetyStock', label: '安全库存', type: 'number' as const, precision: 3, defaultValue: 0 },
   { prop: 'storageType', label: '存储条件', type: 'select' as const, options: storageTypeOptions, defaultValue: 'NORMAL' },
   { prop: 'status', label: '状态', type: 'switch' as const },
   { prop: 'remark', label: '备注', type: 'textarea' as const, maxlength: 255 }

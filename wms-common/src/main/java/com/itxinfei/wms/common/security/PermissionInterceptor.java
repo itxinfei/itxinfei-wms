@@ -60,7 +60,7 @@ public class PermissionInterceptor implements HandlerInterceptor {
             if (last.matches("page|pagedetail")) {
                 return module + ":page";
             }
-            if (last.matches("list|listdetail|tree|vague|sum|stockids|goodsids|metrics|status|overview|quota|todo|sumlist|areausestatus|stockusestatus")) {
+            if (last.matches("list|listdetail|tree|vague|sum|stockids|goodsids|metrics|status|overview|quota|todo|sumlist|areausestatus|stockusestatus|safety")) {
                 return module + ":list";
             }
             return module + ":get";
