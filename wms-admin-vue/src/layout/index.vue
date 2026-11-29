@@ -190,16 +190,25 @@ function toggleSideBar() {
 let wasNarrow = false
 let autoClosed = false
 
+function onAiStatusChanged(event: Event) {
+  const detail = (event as CustomEvent<{ enabled?: boolean }>).detail
+  aiEnabled.value = Boolean(detail?.enabled)
+}
+
 onMounted(() => {
   resizeHandler()
   window.addEventListener('resize', resizeHandler)
+  window.addEventListener('wms:ai-status', onAiStatusChanged)
   nextTick(openActiveGroup)
   request({ url: '/ai/status', method: 'get' })
     .then((res: any) => { aiEnabled.value = !!res.data?.enabled })
     .catch(() => { aiEnabled.value = false })
 })
 
-onUnmounted(() => window.removeEventListener('resize', resizeHandler))
+onUnmounted(() => {
+  window.removeEventListener('resize', resizeHandler)
+  window.removeEventListener('wms:ai-status', onAiStatusChanged)
+})
 </script>
 
 <style scoped>

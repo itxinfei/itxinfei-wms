@@ -325,6 +325,18 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/ai-channel',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'AiChannelConfig',
+        component: () => import('@/module-business/pages/ai/channel.vue'),
+        meta: { title: 'AI 链路配置', icon: 'Connection', permission: 'ai:edit' }
+      }
+    ]
+  },
+  {
     path: '/ai',
     component: Layout,
     children: [

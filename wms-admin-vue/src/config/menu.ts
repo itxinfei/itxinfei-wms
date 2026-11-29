@@ -45,7 +45,7 @@ export const MENU_GROUPS: MenuGroupConfig[] = [
     key: 'group:system',
     title: '系统管理',
     icon: 'Setting',
-    routes: ['UserAdmin']
+    routes: ['UserAdmin', 'AiChannelConfig']
   }
 ]
 

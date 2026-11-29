@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.ErrorCode;
+import com.itxinfei.wms.common.base.SensitiveMask;
 import com.itxinfei.wms.common.tenant.TenantContext;
 import com.itxinfei.wms.config.AiProperties;
 import com.itxinfei.wms.dao.*;
@@ -71,6 +72,8 @@ public class AiService implements AiToolExecutor {
     private final Semaphore concurrency;
     private final ObjectProvider<ChatClient> chatClientProvider;
     private final ObjectProvider<WmsAiTools> aiToolsProvider;
+    private final AiChannelService channelService;
+    private final AiChannelClientFactory channelClientFactory;
 
     public AiService(AiProperties properties,
                      StockMapper stockMapper,
@@ -92,7 +95,9 @@ public class AiService implements AiToolExecutor {
                      StringRedisTemplate redisTemplate,
                      JdbcTemplate jdbcTemplate,
                      ObjectProvider<ChatClient> chatClientProvider,
-                     ObjectProvider<WmsAiTools> aiToolsProvider) {
+                     ObjectProvider<WmsAiTools> aiToolsProvider,
+                     AiChannelService channelService,
+                     AiChannelClientFactory channelClientFactory) {
         this.properties = properties;
         this.stockMapper = stockMapper;
         this.goodsMapper = goodsMapper;
@@ -114,19 +119,41 @@ public class AiService implements AiToolExecutor {
         this.jdbcTemplate = jdbcTemplate;
         this.chatClientProvider = chatClientProvider;
         this.aiToolsProvider = aiToolsProvider;
+        this.channelService = channelService;
+        this.channelClientFactory = channelClientFactory;
         this.concurrency = new Semaphore(Math.max(1, properties.getMaxConcurrency()));
     }
 
     public Map<String, Object> status() {
+        List<AiChannelEntity> channels = channelService.listEnabled();
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("enabled", properties.isEnabled());
-        result.put("provider", properties.getProvider());
-        result.put("model", properties.getModel());
+        result.put("enabled", !channels.isEmpty() || envReady());
+        result.put("mode", channels.isEmpty() ? "environment" : "channel");
+        if (!channels.isEmpty()) {
+            AiChannelEntity first = channels.get(0);
+            result.put("provider", first.getProvider());
+            result.put("model", first.getModel());
+            result.put("channels", channels.size());
+        } else {
+            result.put("provider", properties.getProvider());
+            result.put("model", properties.getModel());
+            result.put("channels", 0);
+        }
         return result;
     }
 
+    private boolean envReady() {
+        return properties.isEnabled()
+                && properties.getApiKey() != null && !properties.getApiKey().isBlank()
+                && properties.getModel() != null && !properties.getModel().isBlank();
+    }
+
+    private boolean enabled() {
+        return channelService.hasEnabled() || envReady();
+    }
+
     public Map<String, Object> chat(String scene, String question, String conversationId) {
-        if (!properties.isEnabled()) {
+        if (!enabled()) {
             throw new BizException(ErrorCode.AI_DISABLED);
         }
         if (question == null || question.isBlank()) {
@@ -313,15 +340,51 @@ public class AiService implements AiToolExecutor {
     private Map<String, Object> callModel(String scene, String question, String conversationId,
                                           List<Map<String, String>> history,
                                           String traceId) {
-        if (properties.getApiKey() == null || properties.getApiKey().isBlank()
-                || properties.getModel() == null || properties.getModel().isBlank()) {
-            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "未配置 ai.api-key / ai.model");
+        List<AiChannelEntity> channels = channelService.listEnabled();
+        if (!channels.isEmpty()) {
+            Exception lastError = null;
+            List<AiChannelEntity> candidates = new ArrayList<>();
+            for (AiChannelEntity channel : channels) {
+                if (!cooling(channel)) {
+                    candidates.add(channel);
+                }
+            }
+            // 全部通道都在冷却时，放开优先级最高的一条做半开探测，避免彻底不可用。
+            if (candidates.isEmpty()) {
+                candidates.add(channels.get(0));
+            }
+            for (AiChannelEntity channel : candidates) {
+                try {
+                    Map<String, Object> result = callModelWithClient(channelClientFactory.client(channel),
+                            scene, question, history, traceId);
+                    if (!"UP".equals(channel.getLastStatus()) || channel.getLastError() != null) {
+                        channelService.touch(channel.getId(), "UP", null);
+                    }
+                    clearFailure(channel);
+                    result.put("channel", channel.getName());
+                    return result;
+                } catch (Exception e) {
+                    lastError = e;
+                    String error = channelError(e);
+                    channelService.touch(channel.getId(), "DOWN", error);
+                    recordFailure(channel);
+                    log.warn("AI 通道 {} 调用失败，尝试下一条：{}", channel.getName(), error);
+                }
+            }
+            throw new BizException(ErrorCode.AI_UPSTREAM_ERROR,
+                    "所有 AI 通道均调用失败：" + (lastError == null ? "未知错误" : safeError(lastError)));
         }
+
         ChatClient chatClient = chatClientProvider.getIfAvailable();
         if (chatClient == null) {
             throw new BizException(ErrorCode.AI_UPSTREAM_ERROR, "AI 未启用或 ChatClient 未装配");
         }
+        return callModelWithClient(chatClient, scene, question, history, traceId);
+    }
 
+    private Map<String, Object> callModelWithClient(ChatClient chatClient, String scene, String question,
+                                                    List<Map<String, String>> history,
+                                                    String traceId) {
         List<Message> historyMessages = toMessages(history);
         AiToolContext.Snapshot snapshot;
         ChatResponse response;
@@ -385,6 +448,44 @@ public class AiService implements AiToolExecutor {
         result.put("promptTokens", promptTokens);
         result.put("completionTokens", completionTokens);
         return result;
+    }
+
+    private String channelError(Exception e) {
+        String value = SensitiveMask.text(safeError(e));
+        return value.length() > 480 ? value.substring(0, 480) : value;
+    }
+
+    private String channelKey(AiChannelEntity channel) {
+        return "ai:channel:" + TenantContext.require() + ":" + channel.getId();
+    }
+
+    private boolean cooling(AiChannelEntity channel) {
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey(channelKey(channel) + ":cool"));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void recordFailure(AiChannelEntity channel) {
+        try {
+            String key = channelKey(channel) + ":fail";
+            Long count = redisTemplate.opsForValue().increment(key);
+            redisTemplate.expire(key, Duration.ofSeconds(60));
+            if (count != null && count >= 3) {
+                redisTemplate.opsForValue().set(channelKey(channel) + ":cool", "1", Duration.ofSeconds(45));
+            }
+        } catch (Exception ignored) {
+            // 通道冷却不是主流程
+        }
+    }
+
+    private void clearFailure(AiChannelEntity channel) {
+        try {
+            redisTemplate.delete(List.of(channelKey(channel) + ":fail", channelKey(channel) + ":cool"));
+        } catch (Exception ignored) {
+            // 通道健康记录不是主流程
+        }
     }
 
     private List<Message> toMessages(List<Map<String, String>> history) {
