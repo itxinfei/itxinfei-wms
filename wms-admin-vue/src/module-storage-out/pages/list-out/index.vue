@@ -4,15 +4,19 @@
       <div class="wms-toolbar">
         <el-input v-model="query.like_code" placeholder="出库单号" clearable class="filter-lg" @keyup.enter="search" />
         <el-input v-model="query.like_ownerName" placeholder="货主名称" clearable class="filter-md" @keyup.enter="search" />
-        <el-select v-model="query.status" placeholder="单据状态" clearable class="filter-md">
-          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
         <div class="wms-toolbar-right">
           <el-button type="primary" @click="router.push('/outbound/create')">新增出库单</el-button>
         </div>
       </div>
+      <DocumentStageFilter
+        v-model="query.status"
+        :options="statusOptions"
+        :counts="statusCounts"
+        :total="total"
+        @change="handleStageChange"
+      />
     </div>
 
     <div class="wms-panel">
@@ -56,7 +60,9 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import DocumentStageFilter from '@/components/document-stage-filter/index.vue'
 import request from '@/utils/request_1'
+import { getOutboundStatus } from '@/module-storage-out/api/out'
 import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'OutboundList' })
@@ -64,12 +70,13 @@ const router = useRouter()
 const loading = ref(false)
 const rows = ref<any[]>([])
 const total = ref(0)
+const statusCounts = ref<Record<string, number>>({})
 const page = reactive({ current: 1, size: 10 })
 const query = reactive<any>({ like_code: '', like_ownerName: '', status: '' })
 
 const statusOptions = [
-  { label: '新建', value: 1 }, { label: '拣货中', value: 2 }, { label: '已取消', value: 3 },
-  { label: '拣货完成', value: 4 }, { label: '交接中', value: 5 }, { label: '交接完成', value: 6 }
+  { label: '新建', value: 1 }, { label: '拣货中', value: 2 }, { label: '拣货完成', value: 4 },
+  { label: '交接中', value: 5 }, { label: '交接完成', value: 6 }, { label: '已取消', value: 3 }
 ]
 const statusText = (s: number) => statusOptions.find(i => i.value === s)?.label || '-'
 const statusType = (s: number) => s === 3 ? 'info' : s === 6 ? 'success' : s === 2 || s === 5 ? 'warning' : 'primary'
@@ -84,7 +91,24 @@ async function load() {
     total.value = Number(res.data?.total || 0)
   } finally { loading.value = false }
 }
-function search() { page.current = 1; load() }
+async function loadStatusCounts() {
+  try {
+    const res: any = await getOutboundStatus({
+      code: query.like_code || undefined,
+      ownerName: query.like_ownerName || undefined
+    })
+    statusCounts.value = res.data || {}
+  } catch {
+    statusCounts.value = {}
+  }
+}
+
+async function refresh() {
+  await Promise.all([load(), loadStatusCounts()])
+}
+
+function search() { page.current = 1; refresh() }
+function handleStageChange() { page.current = 1; load() }
 function reset() { query.like_code = ''; query.like_ownerName = ''; query.status = ''; search() }
 
 async function createPicking(row: any) {
@@ -93,7 +117,7 @@ async function createPicking(row: any) {
   }
   const res: any = await request({ url: '/outbound/picking', method: 'post', data: [row.id] })
   ElMessage.success(`已生成拣货任务：${(res.data?.results || []).join(',')}`)
-  load()
+  await refresh()
 }
 async function cancel(row: any) {
   const value = await promptDialog('请填写取消原因', '取消出库单', { inputValue: '手工取消' })
@@ -102,7 +126,7 @@ async function cancel(row: any) {
   }
   await request({ url: '/outbound/cancel', method: 'put', data: { id: row.id, reason: value } })
   ElMessage.success('已取消并释放锁定库存')
-  load()
+  await refresh()
 }
 async function remove(row: any) {
   if (!(await confirmDialog(`确认删除「${row.code}」？`, '删除出库单'))) {
@@ -110,10 +134,10 @@ async function remove(row: any) {
   }
   await request({ url: '/outbound', method: 'delete', params: { id: row.id } })
   ElMessage.success('已删除')
-  load()
+  await refresh()
 }
 
-onMounted(load)
+onMounted(refresh)
 </script>
 
 <style scoped>

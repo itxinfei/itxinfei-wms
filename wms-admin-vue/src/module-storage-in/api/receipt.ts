@@ -8,6 +8,13 @@ export const getReceiptPage = (params: any) =>
 // 入库单详情
 export const getReceipt = (id: any) => request({ url: `/receipt/${id}`, method: 'get' })
 
+// 入库单详情（含明细与阶段）
+export const getReceiptDetail = (id: any) => request({ url: `/receipt/detail/${id}`, method: 'get' })
+
+// 入库单阶段数量摘要
+export const getReceiptStatus = (params: any = {}) =>
+  request({ url: '/receipt/status', method: 'get', params })
+
 // 全部入库单（用于任务页回显单号）
 export const getAllReceipts = (params: any = {}) =>
   request({ url: '/receipt/list', method: 'get', params })

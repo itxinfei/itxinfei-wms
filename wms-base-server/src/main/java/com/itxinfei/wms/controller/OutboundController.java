@@ -50,6 +50,7 @@ public class OutboundController extends BaseController {
     private final LocationLockService locationLockService;
     private final OutboundTaskMirrorService mirrorService;
     private final ShortageService shortageService;
+    private final DocumentStageService documentStageService;
 
     @Value("${outbound.allow-short:false}")
     private boolean allowShort;
@@ -60,7 +61,8 @@ public class OutboundController extends BaseController {
                               StockMapper stockMapper, WarehouseService warehouseService,
                               OwnerService ownerService, CarrierService carrierService, GoodsService goodsService,
                               CodeFactory codeFactory, LocationLockService locationLockService,
-                              OutboundTaskMirrorService mirrorService, ShortageService shortageService) {
+                              OutboundTaskMirrorService mirrorService, ShortageService shortageService,
+                              DocumentStageService documentStageService) {
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.pickingService = pickingService;
@@ -76,6 +78,14 @@ public class OutboundController extends BaseController {
         this.locationLockService = locationLockService;
         this.mirrorService = mirrorService;
         this.shortageService = shortageService;
+        this.documentStageService = documentStageService;
+    }
+
+    @Operation(summary = "出库单阶段数量摘要")
+    @GetMapping("/status")
+    public R<Map<String, Long>> status(@RequestParam(required = false) String code,
+                                       @RequestParam(required = false) String ownerName) {
+        return success(documentStageService.outboundStatus(code, ownerName));
     }
 
     @Operation(summary = "分页查询出库单")
@@ -123,6 +133,7 @@ public class OutboundController extends BaseController {
         result.put("header", header);
         result.put("idList", lists);
         result.put("lists", lists);
+        result.put("stages", buildStages(header));
         return success(result);
     }
 
@@ -436,6 +447,49 @@ public class OutboundController extends BaseController {
         record.setStatus(0);
         record.setRemark("库存分配不足，按 outbound.allow-short 部分分配");
         shortageService.save(record);
+    }
+
+    private List<Map<String, Object>> buildStages(OutboundEntity header) {
+        List<PickingEntity> pickingTasks = pickingService.lambdaQuery()
+                .eq(PickingEntity::getMasterId, header.getId())
+                .list();
+        List<HandoverEntity> handoverTasks = handoverService.lambdaQuery()
+                .eq(HandoverEntity::getMasterId, header.getId())
+                .list();
+        LocalDateTime pickingStart = null;
+        LocalDateTime pickingEnd = null;
+        for (PickingEntity task : pickingTasks) {
+            if (task.getCreateTime() != null && (pickingStart == null || task.getCreateTime().isBefore(pickingStart))) {
+                pickingStart = task.getCreateTime();
+            }
+            if (task.getCompletionTime() != null && (pickingEnd == null || task.getCompletionTime().isAfter(pickingEnd))) {
+                pickingEnd = task.getCompletionTime();
+            }
+        }
+        LocalDateTime handoverStart = null;
+        LocalDateTime handoverEnd = null;
+        for (HandoverEntity task : handoverTasks) {
+            if (task.getCreateTime() != null && (handoverStart == null || task.getCreateTime().isBefore(handoverStart))) {
+                handoverStart = task.getCreateTime();
+            }
+            if (task.getCompletionTime() != null && (handoverEnd == null || task.getCompletionTime().isAfter(handoverEnd))) {
+                handoverEnd = task.getCompletionTime();
+            }
+        }
+        return List.of(
+                stage("新建", header.getCreateTime()),
+                stage("拣货中", pickingStart),
+                stage("拣货完成", pickingEnd),
+                stage("交接中", handoverStart),
+                stage("交接完成", handoverEnd)
+        );
+    }
+
+    private Map<String, Object> stage(String label, LocalDateTime time) {
+        Map<String, Object> stage = new LinkedHashMap<>();
+        stage.put("label", label);
+        stage.put("time", time);
+        return stage;
     }
 
     private List<Long> parseIds(Object body) {

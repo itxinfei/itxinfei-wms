@@ -19,6 +19,7 @@ import com.itxinfei.wms.service.GroundingService;
 import com.itxinfei.wms.service.ReceiptListService;
 import com.itxinfei.wms.service.ReceiptService;
 import com.itxinfei.wms.service.ReceivingService;
+import com.itxinfei.wms.service.DocumentStageService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -46,19 +47,22 @@ public class ReceiptController extends BaseController {
     private final GroundingService groundingService;
     private final GoodsService goodsService;
     private final com.itxinfei.wms.factory.CodeFactory codeFactory;
+    private final DocumentStageService documentStageService;
 
     public ReceiptController(ReceiptService receiptService,
                              ReceiptListService receiptListService,
                              ReceivingService receivingService,
                              GroundingService groundingService,
                              GoodsService goodsService,
-                             com.itxinfei.wms.factory.CodeFactory codeFactory) {
+                             com.itxinfei.wms.factory.CodeFactory codeFactory,
+                             DocumentStageService documentStageService) {
         this.receiptService = receiptService;
         this.receiptListService = receiptListService;
         this.receivingService = receivingService;
         this.groundingService = groundingService;
         this.goodsService = goodsService;
         this.codeFactory = codeFactory;
+        this.documentStageService = documentStageService;
     }
 
     @Operation(summary = "分页查询入库单")
@@ -81,6 +85,15 @@ public class ReceiptController extends BaseController {
         return success(page);
     }
 
+    @Operation(summary = "入库单阶段数量摘要")
+    @GetMapping("/status")
+    public R<Map<String, Long>> status(@RequestParam(required = false) Long warehouseId,
+                                       @RequestParam(required = false) Long ownerId,
+                                       @RequestParam(required = false) String code,
+                                       @RequestParam(required = false) String type) {
+        return success(documentStageService.receiptStatus(warehouseId, ownerId, code, type));
+    }
+
     @Operation(summary = "不分页查询入库单")
     @GetMapping("/list")
     public R<List<ReceiptEntity>> list(@RequestParam Map<String, Object> data) {
@@ -100,6 +113,7 @@ public class ReceiptController extends BaseController {
         result.put("header", header);
         result.put("lists", lists);
         result.put("idList", lists);
+        result.put("stages", buildStages(header));
         return success(result);
     }
 
@@ -289,6 +303,51 @@ public class ReceiptController extends BaseController {
     @PostMapping("/receiving")
     public R<Void> receiving(@RequestBody Map<String, Object> data) {
         return submit(data);
+    }
+
+    private List<Map<String, Object>> buildStages(ReceiptEntity header) {
+        List<ReceivingEntity> receivingTasks = receivingService.lambdaQuery()
+                .eq(ReceivingEntity::getReceiptId, header.getId())
+                .list();
+        List<GroundingEntity> groundingTasks = groundingService.lambdaQuery()
+                .eq(GroundingEntity::getReceiptId, header.getId())
+                .list();
+        LocalDateTime receiveStart = null;
+        LocalDateTime receiveEnd = null;
+        for (ReceivingEntity task : receivingTasks) {
+            LocalDateTime start = task.getStartTime() == null ? task.getCreateTime() : task.getStartTime();
+            if (start != null && (receiveStart == null || start.isBefore(receiveStart))) {
+                receiveStart = start;
+            }
+            if (task.getEndTime() != null && (receiveEnd == null || task.getEndTime().isAfter(receiveEnd))) {
+                receiveEnd = task.getEndTime();
+            }
+        }
+        LocalDateTime groundStart = null;
+        LocalDateTime groundEnd = null;
+        for (GroundingEntity task : groundingTasks) {
+            LocalDateTime start = task.getStartTime() == null ? task.getCreateTime() : task.getStartTime();
+            if (start != null && (groundStart == null || start.isBefore(groundStart))) {
+                groundStart = start;
+            }
+            if (task.getEndTime() != null && (groundEnd == null || task.getEndTime().isAfter(groundEnd))) {
+                groundEnd = task.getEndTime();
+            }
+        }
+        return List.of(
+                stage("新建", header.getCreateTime()),
+                stage("收货中", receiveStart),
+                stage("收货完成", receiveEnd),
+                stage("上架中", groundStart),
+                stage("上架完成", groundEnd)
+        );
+    }
+
+    private Map<String, Object> stage(String label, LocalDateTime time) {
+        Map<String, Object> stage = new LinkedHashMap<>();
+        stage.put("label", label);
+        stage.put("time", time);
+        return stage;
     }
 
     private void saveDetails(ReceiptSaveDTO data) {

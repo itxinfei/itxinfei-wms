@@ -12,15 +12,19 @@
         <el-select v-model="query.type" placeholder="入库类型" clearable class="filter-sm">
           <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-select v-model="query.status" placeholder="状态" clearable class="filter-sm">
-          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
         <div class="wms-toolbar-right">
           <el-button type="primary" @click="openCreate">新建入库单</el-button>
         </div>
       </div>
+      <DocumentStageFilter
+        v-model="query.status"
+        :options="statusOptions"
+        :counts="statusCounts"
+        :total="total"
+        @change="handleStageChange"
+      />
     </div>
 
     <div class="wms-panel">
@@ -205,7 +209,14 @@
       <div class="drawer-actions">
         <el-button v-if="drawer.detail" type="primary" plain @click="printInbound">打印单据</el-button>
       </div>
-      <el-descriptions v-if="drawer.detail" :column="2" border size="small">
+      <DocumentStageBar
+        v-if="drawer.detail"
+        :stages="drawer.stages"
+        :active-index="inboundStageIndex"
+        :canceled="Number(drawer.detail.status) === 3"
+        :next-action="inboundNextAction"
+      />
+      <el-descriptions v-if="drawer.detail" :column="2" border size="small" class="detail-descriptions">
         <el-descriptions-item label="入库单号">{{ drawer.detail.code }}</el-descriptions-item>
         <el-descriptions-item label="状态">{{ statusMap[drawer.detail.status] || '未知' }}</el-descriptions-item>
         <el-descriptions-item label="仓库">{{ warehouseMap[drawer.detail.warehouseId] || '—' }}</el-descriptions-item>
@@ -233,13 +244,17 @@
 import { computed, h, reactive, ref } from 'vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ElMessage } from 'element-plus'
+import DocumentStageFilter from '@/components/document-stage-filter/index.vue'
+import DocumentStageBar from '@/components/document-stage-bar/index.vue'
 import {
   addReceipt,
   cancelReceipt,
   deleteReceipt,
   getReceipt,
+  getReceiptDetail,
   getReceiptList,
   getReceiptPage,
+  getReceiptStatus,
   importReceiptPreview,
   submitReceipt,
   updateReceipt
@@ -270,10 +285,10 @@ const typeMap: Record<string, string> = {
 const statusOptions = [
   { label: '新建', value: 1 },
   { label: '收货中', value: 2 },
-  { label: '已取消', value: 3 },
   { label: '收货完成', value: 4 },
   { label: '上架中', value: 5 },
-  { label: '上架完成', value: 6 }
+  { label: '上架完成', value: 6 },
+  { label: '已取消', value: 3 }
 ]
 
 const statusMap: Record<number, string> = {
@@ -317,6 +332,7 @@ const ownerMap = computed<Record<string, string>>(() => {
 const loading = ref(false)
 const rows = ref<any[]>([])
 const total = ref(0)
+const statusCounts = ref<Record<string, number>>({})
 const page = reactive({ current: 1, size: 10 })
 const query = reactive<Record<string, any>>({
   like_code: '',
@@ -332,10 +348,26 @@ const dialog = reactive<{ visible: boolean; mode: 'create' | 'edit'; saving: boo
   saving: false
 })
 
-const drawer = reactive<{ visible: boolean; detail: any; lines: any[] }>({
+const drawer = reactive<{ visible: boolean; detail: any; lines: any[]; stages: any[] }>({
   visible: false,
   detail: null,
-  lines: []
+  lines: [],
+  stages: []
+})
+
+const inboundStageIndex = computed(() => {
+  const status = Number(drawer.detail?.status)
+  return [1, 2, 4, 5, 6].indexOf(status)
+})
+
+const inboundNextAction = computed(() => {
+  const status = Number(drawer.detail?.status)
+  if (status === 1) return '提交入库单，生成收货任务'
+  if (status === 2) return '继续收货，全部完成后生成上架任务'
+  if (status === 4) return '分配库位并完成上架'
+  if (status === 5) return '继续上架，全部完成后库存转为可用'
+  if (status === 3) return '单据已取消，不可继续作业'
+  return ''
 })
 
 const formRef = ref<FormInstance>()
@@ -363,6 +395,24 @@ function buildParams() {
   return params
 }
 
+function buildCountParams() {
+  return {
+    code: query.like_code || undefined,
+    warehouseId: query.warehouseId || undefined,
+    ownerId: query.ownerId || undefined,
+    type: query.type || undefined
+  }
+}
+
+async function loadStatusCounts() {
+  try {
+    const res: any = await getReceiptStatus(buildCountParams())
+    statusCounts.value = res.data || {}
+  } catch {
+    statusCounts.value = {}
+  }
+}
+
 async function loadData() {
   loading.value = true
   try {
@@ -374,7 +424,16 @@ async function loadData() {
   }
 }
 
+async function refresh() {
+  await Promise.all([loadData(), loadStatusCounts()])
+}
+
 function handleSearch() {
+  page.current = 1
+  refresh()
+}
+
+function handleStageChange() {
   page.current = 1
   loadData()
 }
@@ -526,7 +585,7 @@ async function submitForm() {
       ElMessage.success('入库单已修改')
     }
     dialog.visible = false
-    loadData()
+    await refresh()
   } finally {
     dialog.saving = false
   }
@@ -538,7 +597,7 @@ async function handleSubmit(row: any) {
   }
   await submitReceipt(row.id)
   ElMessage.success('已提交')
-  loadData()
+  await refresh()
 }
 
 async function handleCancel(row: any) {
@@ -551,7 +610,7 @@ async function handleCancel(row: any) {
   }
   await cancelReceipt(row.id, value)
   ElMessage.success('已取消')
-  loadData()
+  await refresh()
 }
 
 async function handleDelete(row: any) {
@@ -560,12 +619,14 @@ async function handleDelete(row: any) {
   }
   await deleteReceipt({ id: row.id })
   ElMessage.success('已删除')
-  loadData()
+  await refresh()
 }
 
 async function openDetail(row: any) {
-  drawer.detail = (await getReceipt(row.id)).data
-  drawer.lines = (await getReceiptList(row.id)).data || []
+  const detail: any = (await getReceiptDetail(row.id)).data || {}
+  drawer.detail = detail.header || detail
+  drawer.lines = detail.lists || detail.idList || []
+  drawer.stages = detail.stages || []
   drawer.visible = true
 }
 
@@ -621,7 +682,7 @@ Promise.all([
 })
 
 resetForm()
-loadData()
+refresh()
 </script>
 
 <style scoped>
@@ -659,6 +720,10 @@ loadData()
 
 .detail-table {
   margin-top: var(--space-4);
+}
+
+.detail-descriptions {
+  margin-top: var(--space-3);
 }
 </style>
 

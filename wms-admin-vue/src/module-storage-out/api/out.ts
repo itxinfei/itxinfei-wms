@@ -8,6 +8,14 @@ export const getOutboundList = (params: any) =>
     params
   })
 
+// 出库阶段数量摘要
+export const getOutboundStatus = (params: any) =>
+  request({
+    url: '/outbound/status',
+    method: 'get',
+    params
+  })
+
 // 货主详情
 export const getListDetails = (id: any) =>
   request({
