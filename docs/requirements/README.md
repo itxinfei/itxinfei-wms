@@ -20,7 +20,7 @@
 
 | 文档 | 内容 | 主要读者 |
 | --- | --- | --- |
-| [01-技术架构基线.md](01-技术架构基线.md) | Spring Boot 4.1.3 / JDK 25 改造、pd-tools 逐项替代方案、模块与包结构、统一响应与分页约定、本地配置方案 | 后端 |
+| [01-技术架构基线.md](01-技术架构基线.md) | Spring Boot 4.0.10 / JDK 25 改造、pd-tools 逐项替代方案、模块与包结构、统一响应与分页约定、本地配置方案 | 后端 |
 | [02-认证授权与多租户.md](02-认证授权与多租户.md) | sa-token 落地参数、登录契约、RBAC 模型、tenant_id 行级隔离、前端登录改造要求 | 后端 / 前端 |
 | [03-仓储业务需求.md](03-仓储业务需求.md) | 基础数据、入库、出库、盘点损益、实时库存、看板；状态机、业务规则、接口契约总表 | 全员 |
 | [04-AI智能体需求.md](04-AI智能体需求.md) | Spring AI 接入、5 个场景、工具（Function Calling）清单、租户隔离与成本控制、验收指标 | 后端 |
@@ -43,7 +43,7 @@
 | --- | --- | --- | --- |
 | ADR-01 | 认证授权用 **sa-token 1.46.0**，pd-tools 只替代「认证 + 用户 + JWT」这部分，其余（`R` 统一响应、`BaseController`、`Entity` 基类、分页、XSS、异常、Dozer）改为自研精简 common 模块，不再引任何 `com.itxinfei` 包 | pd-tools 私服已 502，本地无缓存；其 `javax.servlet` + JWT 体系与 Boot3 不兼容；sa-token 的注解鉴权、Redis 持久化、多端登录正好覆盖需求 | 要自己写约 300 行基础层，接口语义需与前端现有约定（`current/size/ascs/descs`、`like_` 前缀查询）保持一致 |
 | ADR-02 | **Nacos 延后**。一期每个服务一份 `application.yml` + 环境变量本地配置，配置项收敛到 `@ConfigurationProperties`；部署阶段再挂配置中心 | 本机没装 Nacos，装 Nacos + 导配置的成本大于收益；配置集中化后迁 Nacos 只是换数据源 | 多环境靠文件管理，上线前必须补配置中心或 K8s ConfigMap，否则改配置要重启 |
-| ADR-03 | 运行 **JDK 25 + Spring Boot 4.1.3**（Spring Framework 7.0 / Security 7 / Tomcat 11 / Jackson 3），`maven.compiler.release=25` 编译 | 本机就是 JDK 25；Boot 4 线可用且 sa-token／springdoc／MyBatis-Plus 都有对应 boot4 适配包；4.2.0 依赖本机仓库不可用，统一到 4.1.3 | Boot 4 去掉了 `spring-boot-starter-aop`、默认不再自动装配 `CacheManager`、HTTP 层从 Jackson 2 切到 Jackson 3；sa-token 内部仍用 Jackson 2（不冲突），升级时要逐项回归 |
+| ADR-03 | 运行 **JDK 25 + Spring Boot 4.0.10**（Spring Framework 7.0 / Security 7 / Tomcat 11 / Jackson 3），`maven.compiler.release=25` 编译 | 本机就是 JDK 25；Boot 4 线可用且 sa-token／springdoc／MyBatis-Plus 都有对应 boot4 适配包；4.2.0 依赖本机仓库不可用，统一到 4.0.10 | Boot 4 去掉了 `spring-boot-starter-aop`、默认不再自动装配 `CacheManager`、HTTP 层从 Jackson 2 切到 Jackson 3；sa-token 内部仍用 Jackson 2（不冲突），升级时要逐项回归 |
 | ADR-04 | 多租户用 **共享库 + `tenant_id` 行级隔离**（MyBatis-Plus `TenantLineInnerInterceptor`），租户上下文用自研 `TenantContext`，不用 sa-token 的「多账号体系」冒充租户 | 单库便于报表与运维；插件可覆盖绝大多数 CRUD SQL | 所有业务表要加 `tenant_id` 并前置索引；原生 SQL／手写 XML 必须显式带租户条件 |
 | ADR-05 | 一期保留 **base-server:8773 / biz-server:8774 双进程**，内部走 HTTP，不上 Feign／Hystrix | 前端 `VUE_APP_BASE_API` 已指向 8773，业务接口也落在同一地址；Hystrix 在 Boot3 下已不可用 | 跨服务调用要自己封装 `RestClient`，超时/重试自己控制；二期若拆服务需重做路由 |
 | ADR-06 | 支付与结算**分两层**：结算层为主链，收银台为补充，收银台不写入出入库单据（详见 16） | 出入库是作业流、结算是账务流，合并会导致账单与支付单多对多混乱 | 两套表、两套权限，报表需跨层汇总 |
