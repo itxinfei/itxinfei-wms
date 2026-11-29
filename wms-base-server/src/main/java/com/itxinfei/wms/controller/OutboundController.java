@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +47,7 @@ public class OutboundController extends BaseController {
     private final OwnerService ownerService;
     private final CarrierService carrierService;
     private final GoodsService goodsService;
+    private final GoodsTypeService goodsTypeService;
     private final CodeFactory codeFactory;
     private final LocationLockService locationLockService;
     private final OutboundTaskMirrorService mirrorService;
@@ -60,6 +62,7 @@ public class OutboundController extends BaseController {
                               StockService stockService, StockRecordService stockRecordService,
                               StockMapper stockMapper, WarehouseService warehouseService,
                               OwnerService ownerService, CarrierService carrierService, GoodsService goodsService,
+                              GoodsTypeService goodsTypeService,
                               CodeFactory codeFactory, LocationLockService locationLockService,
                               OutboundTaskMirrorService mirrorService, ShortageService shortageService,
                               DocumentStageService documentStageService) {
@@ -74,6 +77,7 @@ public class OutboundController extends BaseController {
         this.ownerService = ownerService;
         this.carrierService = carrierService;
         this.goodsService = goodsService;
+        this.goodsTypeService = goodsTypeService;
         this.codeFactory = codeFactory;
         this.locationLockService = locationLockService;
         this.mirrorService = mirrorService;
@@ -306,13 +310,14 @@ public class OutboundController extends BaseController {
         BigDecimal total = BigDecimal.ZERO;
         List<OutboundTaskMirrorService.Allocation> allocations = new ArrayList<>();
         OwnerEntity owner = outbound.getOwnerId() == null ? null : ownerService.getById(outbound.getOwnerId());
-        boolean fifo = owner != null && "FIFO".equalsIgnoreCase(owner.getAllocationStrategy());
+        Map<Long, Boolean> fifoByGoods = new HashMap<>();
         for (OutboundListEntity item : lists) {
             BigDecimal need = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
             if (need.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            // 货主级策略：FIFO 按入库时间，FEFO 按效期升序（空效期最后）；同规则再按入库时间兜底
+            boolean fifo = fifoByGoods.computeIfAbsent(item.getGoodsId(), goodsId -> resolveFifo(goodsId, owner));
+            // 策略优先级：货品类别 > 货主 > 默认 FEFO；FIFO 按入库时间，FEFO 按效期升序（空效期最后）
             List<StockEntity> stocks = stockService.lambdaQuery()
                     .eq(StockEntity::getWarehouseId, outbound.getWarehouseId())
                     .eq(StockEntity::getOwnerId, outbound.getOwnerId())
@@ -490,6 +495,18 @@ public class OutboundController extends BaseController {
         stage.put("label", label);
         stage.put("time", time);
         return stage;
+    }
+
+    private boolean resolveFifo(Long goodsId, OwnerEntity owner) {
+        GoodsEntity goods = goodsId == null ? null : goodsService.getById(goodsId);
+        if (goods != null && goods.getTypeId() != null) {
+            GoodsTypeEntity goodsType = goodsTypeService.getById(goods.getTypeId());
+            if (goodsType != null && goodsType.getAllocationStrategy() != null
+                    && !goodsType.getAllocationStrategy().isBlank()) {
+                return "FIFO".equalsIgnoreCase(goodsType.getAllocationStrategy());
+            }
+        }
+        return owner != null && "FIFO".equalsIgnoreCase(owner.getAllocationStrategy());
     }
 
     private List<Long> parseIds(Object body) {

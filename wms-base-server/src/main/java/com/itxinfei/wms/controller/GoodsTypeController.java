@@ -59,6 +59,7 @@ public class GoodsTypeController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
+        normalizeStrategy(data);
         goodsTypeService.save(data);
         return success(data);
     }
@@ -66,6 +67,7 @@ public class GoodsTypeController extends BaseController {
     @Operation(summary = "修改货品类型")
     @PutMapping
     public R<Void> update(@RequestBody @Validated(Update.class) GoodsTypeEntity data) {
+        normalizeStrategy(data);
         goodsTypeService.updateById(data);
         return success();
     }
@@ -90,6 +92,24 @@ public class GoodsTypeController extends BaseController {
                 .eq(GoodsTypeEntity::getStatus, 1)
                 .last("limit 20")
                 .list());
+    }
+
+    private void normalizeStrategy(GoodsTypeEntity data) {
+        String strategy = data.getAllocationStrategy();
+        if (strategy == null) {
+            // 更新时未传该字段：保持原值，不把已有策略清空
+            return;
+        }
+        if (strategy.isBlank()) {
+            // 显式传空串表示跟随货主；不用 null，否则 updateById 会忽略该字段，无法清空已有策略
+            data.setAllocationStrategy("");
+            return;
+        }
+        String normalized = strategy.trim().toUpperCase();
+        if (!"FIFO".equals(normalized) && !"FEFO".equals(normalized)) {
+            throw new BizException("出库分配策略只能是 FIFO 或 FEFO");
+        }
+        data.setAllocationStrategy(normalized);
     }
 
     private String str(Object... values) {

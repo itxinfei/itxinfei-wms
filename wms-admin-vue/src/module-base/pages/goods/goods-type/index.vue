@@ -17,8 +17,16 @@ import { addGoodsType, deleteGoodsType, getGoodsType, updateGoodsType } from '@/
 defineOptions({ name: 'GoodsType' })
 
 const columns = [
-  { prop: 'code', label: '类型编码', width: 220 },
-  { prop: 'name', label: '类型名称', minWidth: 260 },
+  { prop: 'code', label: '类型编码', width: 200 },
+  { prop: 'name', label: '类型名称', minWidth: 220 },
+  {
+    prop: 'allocationStrategy',
+    label: '出库分配',
+    width: 130,
+    type: 'tag' as const,
+    map: { FIFO: '先进先出', FEFO: '效期优先' },
+    fallback: '跟随货主'
+  },
   { prop: 'status', label: '状态', width: 90, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
   { prop: 'createTime', label: '创建时间', width: 160, type: 'time' as const }
 ]
@@ -26,6 +34,17 @@ const columns = [
 const fields = [
   { prop: 'code', label: '类型编码', required: true, maxlength: 50 },
   { prop: 'name', label: '类型名称', required: true, maxlength: 50 },
+  {
+    prop: 'allocationStrategy',
+    label: '出库分配',
+    type: 'select' as const,
+    placeholder: '跟随货主',
+    options: [
+      { label: '跟随货主', value: '' },
+      { label: '效期优先（FEFO）', value: 'FEFO' },
+      { label: '先进先出（FIFO）', value: 'FIFO' }
+    ]
+  },
   { prop: 'status', label: '状态', type: 'switch' as const },
   { prop: 'remark', label: '备注', type: 'textarea' as const, maxlength: 255 }
 ]

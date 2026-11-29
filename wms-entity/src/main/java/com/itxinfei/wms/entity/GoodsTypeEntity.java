@@ -35,6 +35,11 @@ public class GoodsTypeEntity extends BaseEntity {
     @TableField("name")
     private String name;
 
+    @Schema(description = "出库分配策略 FIFO/FEFO，空表示跟随货主")
+    @Size(max = 16, message = "分配策略长度不能超过16")
+    @TableField("allocation_strategy")
+    private String allocationStrategy;
+
     @Schema(description = "状态 0停用 1启用")
     @TableField("status")
     private Integer status;
