@@ -47,15 +47,16 @@ public interface StockMapper extends BaseMapper<StockEntity> {
      */
     @Insert("insert into wms_stock (id, tenant_id, warehouse_id, warehouse_name, area_id, area_name, " +
             "location_id, location_code, location_name, owner_id, owner_code, owner_name, goods_id, goods_code, " +
-            "goods_name, goods_type_id, batch_no, total, frozen, manual_frozen, free, status, remark, " +
+            "goods_name, goods_type_id, batch_no, produce_date, expire_date, total, frozen, manual_frozen, free, status, remark, " +
             "create_time, update_time, logic_del, version) values (" +
             "#{stock.id}, #{stock.tenantId}, #{stock.warehouseId}, #{stock.warehouseName}, #{stock.areaId}, " +
             "#{stock.areaName}, #{stock.locationId}, #{stock.locationCode}, #{stock.locationName}, " +
             "#{stock.ownerId}, #{stock.ownerCode}, #{stock.ownerName}, #{stock.goodsId}, #{stock.goodsCode}, " +
-            "#{stock.goodsName}, #{stock.goodsTypeId}, #{stock.batchNo}, #{totalQty}, #{frozenQty}, 0, " +
+            "#{stock.goodsName}, #{stock.goodsTypeId}, #{stock.batchNo}, #{stock.produceDate}, #{stock.expireDate}, #{totalQty}, #{frozenQty}, 0, " +
             "#{freeQty}, #{stock.status}, #{stock.remark}, now(), now(), 1, 0) " +
             "on duplicate key update total = total + #{totalQty}, frozen = frozen + #{frozenQty}, " +
-            "free = free + #{freeQty}, update_time = now(), version = version + 1")
+            "free = free + #{freeQty}, produce_date = coalesce(VALUES(produce_date), produce_date), " +
+            "expire_date = coalesce(VALUES(expire_date), expire_date), update_time = now(), version = version + 1")
     int upsertInboundStock(@Param("stock") StockEntity stock,
                            @Param("totalQty") BigDecimal totalQty,
                            @Param("frozenQty") BigDecimal frozenQty,

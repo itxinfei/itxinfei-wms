@@ -27,6 +27,8 @@
       <span class="health-item">31–60 天 <b class="wms-num">{{ formatQty(summary.age31To60Qty) }}</b></span>
       <span class="health-item">61–90 天 <b class="wms-num">{{ formatQty(summary.age61To90Qty) }}</b></span>
       <span class="health-item" :class="{ 'is-warn': Number(summary.ageOver90Qty) > 0 }">90 天以上 <b class="wms-num">{{ formatQty(summary.ageOver90Qty) }}</b></span>
+      <span class="health-item" :class="{ 'is-warn': Number(summary.expiringBatches) > 0 }">30 天内到期 <b class="wms-num">{{ formatQty(summary.expiringBatches) }}</b></span>
+      <span class="health-item" :class="{ 'is-danger': Number(summary.expiredBatches) > 0 }">已过期 <b class="wms-num">{{ formatQty(summary.expiredBatches) }}</b></span>
       <span class="health-item" :class="{ 'is-warn': Number(summary.zeroFreeBatches) > 0 }">零可用批次 <b class="wms-num">{{ formatQty(summary.zeroFreeBatches) }}</b></span>
       <span class="health-note">按库存行建账时间分桶</span>
     </div>
@@ -62,7 +64,7 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
         <el-table-column type="index" label="#" width="36" />
-        <el-table-column label="仓库 / 库区库位" min-width="225">
+        <el-table-column label="仓库 / 库区库位" min-width="210">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
@@ -73,8 +75,8 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="ownerName" label="货主" min-width="125" show-overflow-tooltip />
-        <el-table-column label="货品 / 编码" min-width="190">
+        <el-table-column prop="ownerName" label="货主" min-width="120" show-overflow-tooltip />
+        <el-table-column label="货品 / 编码" min-width="175">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.goodsName">{{ row.goodsName || '—' }}</span>
@@ -82,15 +84,21 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="批次 / 状态" min-width="135">
+        <el-table-column label="批次 / 效期 / 状态" min-width="165">
           <template #default="{ row }">
             <div class="wms-cell-stack">
-              <span class="wms-cell-main" :title="row.batchNo">{{ row.batchNo || '—' }}</span>
-              <span class="wms-cell-sub">
+              <span class="wms-cell-main batch-line">
+                <span class="batch-no" :title="row.batchNo">{{ row.batchNo || '—' }}</span>
                 <el-tag v-if="stockState(row).type" size="small" effect="plain" :type="stockState(row).type">
                   {{ stockState(row).text }}
                 </el-tag>
-                <span v-else>{{ stockState(row).text }}</span>
+                <span v-else class="batch-state">{{ stockState(row).text }}</span>
+              </span>
+              <span class="wms-cell-sub expiry-line">
+                <span>效期 {{ formatExpireDate(row.expireDate) }}</span>
+                <el-tag v-if="expiryState(row).text" size="small" effect="plain" :type="expiryState(row).type">
+                  {{ expiryState(row).text }}
+                </el-tag>
               </span>
             </div>
           </template>
@@ -191,6 +199,8 @@ const summary = reactive<any>({
   manualFrozenQty: 0,
   freeQty: 0,
   zeroFreeBatches: 0,
+  expiringBatches: 0,
+  expiredBatches: 0,
   age0To30Qty: 0,
   age31To60Qty: 0,
   age61To90Qty: 0,
@@ -226,6 +236,32 @@ function goIotAlarm() {
 
 function formatQty(value: any) {
   return Number(value || 0).toLocaleString('zh-CN', { maximumFractionDigits: 3 })
+}
+
+function formatExpireDate(value: any) {
+  return value ? String(value).slice(0, 10) : '—'
+}
+
+function expiryState(row: any) {
+  const value = formatExpireDate(row?.expireDate)
+  if (value === '—') {
+    return { text: '', type: '' as '' | 'warning' | 'danger' }
+  }
+  const parts = value.split('-').map(Number)
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return { text: '', type: '' as '' | 'warning' | 'danger' }
+  }
+  const today = new Date()
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  const expireUtc = Date.UTC(parts[0], parts[1] - 1, parts[2])
+  const days = Math.round((expireUtc - todayUtc) / 86400000)
+  if (days < 0) {
+    return { text: '已过期', type: 'danger' as const }
+  }
+  if (days <= 30) {
+    return { text: '临期', type: 'warning' as const }
+  }
+  return { text: '', type: '' as const }
 }
 
 function stockState(row: any) {
@@ -426,6 +462,10 @@ onMounted(async () => {
   color: var(--wms-warning-strong);
 }
 
+.health-item.is-danger b {
+  color: var(--wms-danger-strong);
+}
+
 .health-note {
   margin-left: auto;
 }
@@ -464,6 +504,25 @@ onMounted(async () => {
 
 .wms-cell-sub.is-danger {
   color: var(--wms-danger-strong);
+}
+
+.batch-line,
+.expiry-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.batch-no {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-state {
+  flex: none;
+  color: var(--wms-text-secondary);
 }
 
 .filter-md {

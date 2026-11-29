@@ -379,8 +379,8 @@ public class GroundingController extends BaseController {
         locationUpdate.setId(location.getId());
         locationUpdate.setStatus(2);
         locationService.updateById(locationUpdate);
-        consumePending(task, location, num, receipt);
-        increaseStock(task, location, num, receipt);
+        StockEntity pending = consumePending(task, location, num, receipt);
+        increaseStock(task, location, num, receipt, pending);
         mirrorService.groundingList(task, receipt, location, num, finished ? 1 : 0);
 
         if (finished) {
@@ -394,7 +394,7 @@ public class GroundingController extends BaseController {
     /**
      * 上架时从“收货待上架库存”转入可用库存，避免待上架与可用重复计数。
      */
-    private void consumePending(GroundingEntity task, LocationEntity location, int num, ReceiptEntity receipt) {
+    private StockEntity consumePending(GroundingEntity task, LocationEntity location, int num, ReceiptEntity receipt) {
         String batchNo = task.getBatchNo() == null ? "" : task.getBatchNo();
         StockEntity pending = stockService.lambdaQuery()
                 .eq(StockEntity::getWarehouseId, receipt.getWarehouseId())
@@ -435,9 +435,11 @@ public class GroundingController extends BaseController {
         record.setStatus(1);
         record.setRemark("待上架库存转可用");
         stockRecordService.save(record);
+        return pending;
     }
 
-    private void increaseStock(GroundingEntity task, LocationEntity location, int num, ReceiptEntity receipt) {
+    private void increaseStock(GroundingEntity task, LocationEntity location, int num, ReceiptEntity receipt,
+                               StockEntity pending) {
         String batchNo = task.getBatchNo() == null ? "" : task.getBatchNo();
         java.math.BigDecimal qty = java.math.BigDecimal.valueOf(num);
         WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
@@ -460,6 +462,8 @@ public class GroundingController extends BaseController {
         stock.setGoodsCode(task.getGoodsCode());
         stock.setGoodsName(task.getGoodsName());
         stock.setBatchNo(batchNo);
+        stock.setProduceDate(pending == null ? null : pending.getProduceDate());
+        stock.setExpireDate(pending == null ? null : pending.getExpireDate());
         stock.setTotal(qty);
         stock.setFrozen(java.math.BigDecimal.ZERO);
         stock.setFree(qty);

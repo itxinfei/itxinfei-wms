@@ -339,6 +339,8 @@ public class ReceivingController extends BaseController {
         stock.setGoodsCode(detail.getGoodsCode());
         stock.setGoodsName(detail.getGoodsName());
         stock.setBatchNo(batchNo);
+        stock.setProduceDate(detail.getProduceDate());
+        stock.setExpireDate(detail.getExpireDate());
         stock.setTotal(qty);
         stock.setFrozen(qty);
         stock.setFree(BigDecimal.ZERO);

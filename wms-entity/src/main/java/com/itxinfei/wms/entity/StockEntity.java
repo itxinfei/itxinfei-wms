@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 @Data
 @ToString(callSuper = true)
@@ -32,6 +33,8 @@ public class StockEntity extends BaseEntity {
     @TableField("goods_name") private String goodsName;
     @TableField("goods_type_id") private Long goodsTypeId;
     @TableField("batch_no") private String batchNo;
+    @TableField("produce_date") private LocalDate produceDate;
+    @TableField("expire_date") private LocalDate expireDate;
     @TableField("total") private BigDecimal total;
     @TableField("frozen") private BigDecimal frozen;
     @TableField("manual_frozen") private BigDecimal manualFrozen;

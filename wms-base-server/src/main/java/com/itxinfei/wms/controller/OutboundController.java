@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -298,7 +299,7 @@ public class OutboundController extends BaseController {
             if (need.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            // 按创建时间（近似先进先出）逐行取库存，单条明细可拆到多个库位/批次
+            // 效期升序（空效期最后），再按入库时间；同效期先入库先出，避免临期批次被压在后面
             List<StockEntity> stocks = stockService.lambdaQuery()
                     .eq(StockEntity::getWarehouseId, outbound.getWarehouseId())
                     .eq(StockEntity::getOwnerId, outbound.getOwnerId())
@@ -308,9 +309,13 @@ public class OutboundController extends BaseController {
                             item.getBatchNo() == null ? null : item.getBatchNo().trim())
                     .eq(StockEntity::getStatus, 1)
                     .gt(StockEntity::getFree, BigDecimal.ZERO)
-                    .orderByAsc(StockEntity::getAreaId)
-                    .orderByAsc(StockEntity::getCreateTime)
                     .list();
+            stocks.sort(Comparator
+                    .comparing(StockEntity::getExpireDate,
+                            Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(StockEntity::getCreateTime,
+                            Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(StockEntity::getId));
             if (stocks.isEmpty()) {
                 if (!allowShort) {
                     throw new BizException(5002, "库存不足：" + item.getGoodsName() + " 需要 " + need.stripTrailingZeros().toPlainString());

@@ -30,6 +30,11 @@ public class StockSummaryService {
                         "COALESCE(SUM(free), 0) AS freeQty, " +
                         "COUNT(DISTINCT CASE WHEN location_id > 0 THEN location_id END) AS locationCount, " +
                         "COUNT(DISTINCT CASE WHEN free <= 0 THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS zeroFreeBatches, " +
+                        "COUNT(DISTINCT CASE WHEN expire_date IS NOT NULL AND expire_date < CURRENT_DATE " +
+                        "THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS expiredBatches, " +
+                        "COUNT(DISTINCT CASE WHEN expire_date IS NOT NULL AND expire_date >= CURRENT_DATE " +
+                        "AND expire_date <= DATE_ADD(CURRENT_DATE, INTERVAL 30 DAY) " +
+                        "THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS expiringBatches, " +
                         "COALESCE(SUM(CASE WHEN create_time >= DATE_SUB(NOW(), INTERVAL 30 DAY) " +
                         "THEN total ELSE 0 END), 0) AS age0To30Qty, " +
                         "COALESCE(SUM(CASE WHEN create_time < DATE_SUB(NOW(), INTERVAL 30 DAY) " +
@@ -52,6 +57,8 @@ public class StockSummaryService {
         result.put("freeQty", decimalValue(row.get("freeQty")));
         result.put("locationCount", longValue(row.get("locationCount")));
         result.put("zeroFreeBatches", longValue(row.get("zeroFreeBatches")));
+        result.put("expiredBatches", longValue(row.get("expiredBatches")));
+        result.put("expiringBatches", longValue(row.get("expiringBatches")));
         result.put("age0To30Qty", decimalValue(row.get("age0To30Qty")));
         result.put("age31To60Qty", decimalValue(row.get("age31To60Qty")));
         result.put("age61To90Qty", decimalValue(row.get("age61To90Qty")));
