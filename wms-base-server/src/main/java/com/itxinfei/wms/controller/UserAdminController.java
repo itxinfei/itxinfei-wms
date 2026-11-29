@@ -9,6 +9,7 @@ import com.itxinfei.wms.common.base.R;
 import com.itxinfei.wms.entity.SysUserEntity;
 import com.itxinfei.wms.dao.SysRoleMapper;
 import com.itxinfei.wms.dao.SysUserMapper;
+import com.itxinfei.wms.service.TenantQuotaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,11 +30,14 @@ public class UserAdminController extends BaseController {
     private final SysUserMapper userMapper;
     private final SysRoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
+    private final TenantQuotaService tenantQuotaService;
 
-    public UserAdminController(SysUserMapper userMapper, SysRoleMapper roleMapper, PasswordEncoder passwordEncoder) {
+    public UserAdminController(SysUserMapper userMapper, SysRoleMapper roleMapper, PasswordEncoder passwordEncoder,
+                               TenantQuotaService tenantQuotaService) {
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.passwordEncoder = passwordEncoder;
+        this.tenantQuotaService = tenantQuotaService;
     }
 
     @Operation(summary = "可选角色")
@@ -73,17 +77,19 @@ public class UserAdminController extends BaseController {
         if (findByUsername(data.getUsername().trim()) != null) {
             throw new BizException("登录名已存在");
         }
-        SysUserEntity user = new SysUserEntity();
-        user.setUsername(data.getUsername().trim());
-        user.setPassword(passwordEncoder.encode(data.getPassword()));
-        user.setName(hasText(data.getName()) ? data.getName().trim() : data.getUsername().trim());
-        user.setAvatar(data.getAvatar());
-        user.setIntroduction(data.getIntroduction());
-        user.setEmail(data.getEmail());
-        user.setRoleCode(hasText(data.getRoleCode()) ? data.getRoleCode().trim() : "warehouse");
-        user.setStatus(data.getStatus() == null ? 1 : data.getStatus());
-        userMapper.insert(user);
-        return success(hidePassword(user));
+        return success(tenantQuotaService.withUserQuota(() -> {
+            SysUserEntity user = new SysUserEntity();
+            user.setUsername(data.getUsername().trim());
+            user.setPassword(passwordEncoder.encode(data.getPassword()));
+            user.setName(hasText(data.getName()) ? data.getName().trim() : data.getUsername().trim());
+            user.setAvatar(data.getAvatar());
+            user.setIntroduction(data.getIntroduction());
+            user.setEmail(data.getEmail());
+            user.setRoleCode(hasText(data.getRoleCode()) ? data.getRoleCode().trim() : "warehouse");
+            user.setStatus(data.getStatus() == null ? 1 : data.getStatus());
+            userMapper.insert(user);
+            return hidePassword(user);
+        }));
     }
 
     @Operation(summary = "修改用户")

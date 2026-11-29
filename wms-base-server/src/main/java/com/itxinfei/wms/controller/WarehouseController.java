@@ -13,6 +13,7 @@ import com.itxinfei.wms.entity.StockEntity;
 import com.itxinfei.wms.entity.WarehouseEntity;
 import com.itxinfei.wms.service.AreaService;
 import com.itxinfei.wms.service.StockService;
+import com.itxinfei.wms.service.TenantQuotaService;
 import com.itxinfei.wms.service.WarehouseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -44,12 +45,14 @@ public class WarehouseController extends BaseController {
     private final WarehouseService warehouseService;
     private final AreaService areaService;
     private final StockService stockService;
+    private final TenantQuotaService tenantQuotaService;
 
     public WarehouseController(WarehouseService warehouseService, AreaService areaService,
-                               StockService stockService) {
+                               StockService stockService, TenantQuotaService tenantQuotaService) {
         this.warehouseService = warehouseService;
         this.areaService = areaService;
         this.stockService = stockService;
+        this.tenantQuotaService = tenantQuotaService;
     }
 
     @Operation(summary = "分页查询仓库")
@@ -80,10 +83,12 @@ public class WarehouseController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
-        // 库区数量只由库区增删回写，新增仓库时忽略前端传值
-        data.setIncludedNum(0);
-        warehouseService.save(data);
-        return success(data);
+        return success(tenantQuotaService.withWarehouseQuota(() -> {
+            // 库区数量只由库区增删回写，新增仓库时忽略前端传值
+            data.setIncludedNum(0);
+            warehouseService.save(data);
+            return data;
+        }));
     }
 
     @Operation(summary = "修改仓库")

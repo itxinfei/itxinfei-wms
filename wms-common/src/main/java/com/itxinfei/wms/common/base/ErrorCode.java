@@ -26,6 +26,7 @@ public enum ErrorCode {
     NO_PERMISSION(6004, "无权访问该功能"),
     TENANT_DISABLED(6005, "租户已停用"),
     DEVICE_NOT_AUTH(6006, "设备未授权"),
+    TENANT_QUOTA_EXCEEDED(6007, "租户配额已用完"),
 
     AI_DISABLED(7001, "AI 未启用"),
     AI_QUOTA_EXCEEDED(7002, "AI 配额已用完"),
