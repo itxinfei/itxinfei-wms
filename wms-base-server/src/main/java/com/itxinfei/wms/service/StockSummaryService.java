@@ -17,6 +17,10 @@ import java.util.Map;
 @Service
 public class StockSummaryService {
 
+    /** 批次口径：仓库 + 货主 + 货品 + 批次，跨仓或跨货主同批次分开计数。 */
+    private static final String BATCH_KEY =
+            "CONCAT(warehouse_id, '|', COALESCE(owner_id, 0), '|', goods_id, '|', COALESCE(batch_no, ''))";
+
     private final JdbcTemplate jdbcTemplate;
 
     public StockSummaryService(JdbcTemplate jdbcTemplate) {
@@ -36,18 +40,18 @@ public class StockSummaryService {
             where.append(" AND owner_id = ?");
             args.add(ownerId);
         }
-        String sql = "SELECT COUNT(DISTINCT CONCAT(goods_id, '|', COALESCE(batch_no, ''))) AS batchCount, " +
+        String sql = "SELECT COUNT(DISTINCT " + BATCH_KEY + ") AS batchCount, " +
                 "COALESCE(SUM(total), 0) AS totalQty, " +
                 "COALESCE(SUM(frozen), 0) AS frozenQty, " +
                 "COALESCE(SUM(manual_frozen), 0) AS manualFrozenQty, " +
                 "COALESCE(SUM(free), 0) AS freeQty, " +
                 "COUNT(DISTINCT CASE WHEN location_id > 0 THEN location_id END) AS locationCount, " +
-                "COUNT(DISTINCT CASE WHEN free <= 0 THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS zeroFreeBatches, " +
+                "COUNT(DISTINCT CASE WHEN free <= 0 THEN " + BATCH_KEY + " END) AS zeroFreeBatches, " +
                 "COUNT(DISTINCT CASE WHEN expire_date IS NOT NULL AND expire_date < CURRENT_DATE " +
-                "THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS expiredBatches, " +
+                "THEN " + BATCH_KEY + " END) AS expiredBatches, " +
                 "COUNT(DISTINCT CASE WHEN expire_date IS NOT NULL AND expire_date >= CURRENT_DATE " +
                 "AND expire_date <= DATE_ADD(CURRENT_DATE, INTERVAL 30 DAY) " +
-                "THEN CONCAT(goods_id, '|', COALESCE(batch_no, '')) END) AS expiringBatches, " +
+                "THEN " + BATCH_KEY + " END) AS expiringBatches, " +
                 "COALESCE(SUM(CASE WHEN create_time >= DATE_SUB(NOW(), INTERVAL 30 DAY) " +
                 "THEN total ELSE 0 END), 0) AS age0To30Qty, " +
                 "COALESCE(SUM(CASE WHEN create_time < DATE_SUB(NOW(), INTERVAL 30 DAY) " +

@@ -115,65 +115,67 @@
       :close-on-click-modal="false"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="96px">
-        <el-form-item v-for="field in fields" :key="field.prop" :label="field.label" :prop="field.prop">
-          <el-input
-            v-if="!field.type || field.type === 'input'"
-            v-model="form[field.prop]"
-            :maxlength="field.maxlength"
-            :placeholder="field.placeholder || ''"
-          />
-          <el-input-number
-            v-else-if="field.type === 'number'"
-            v-model="form[field.prop]"
-            :min="0"
-            :precision="field.precision ?? 0"
-            :controls="false"
-            class="w-full"
-          />
-          <el-input
-            v-else-if="field.type === 'textarea'"
-            v-model="form[field.prop]"
-            type="textarea"
-            :rows="2"
-            :maxlength="field.maxlength"
-            show-word-limit
-          />
-          <el-select
-            v-else-if="field.type === 'select'"
-            v-model="form[field.prop]"
-            :placeholder="field.placeholder || '请选择'"
-            :disabled="isFieldDisabled(field)"
-            :filterable="field.filterable"
-            :allow-create="field.allowCreate"
-            :default-first-option="field.allowCreate"
-            class="w-full"
-            @change="value => field.onChange?.(value, form)"
-          >
-            <el-option
-              v-for="option in fieldOptions(field)"
-              :key="String(option.value)"
-              :label="option.label"
-              :value="option.value"
-              :disabled="option.disabled"
+      <div class="crud-dialog-body">
+        <el-form ref="formRef" :model="form" :rules="rules" label-width="96px">
+          <el-form-item v-for="field in fields" :key="field.prop" :label="field.label" :prop="field.prop">
+            <el-input
+              v-if="!field.type || field.type === 'input'"
+              v-model="form[field.prop]"
+              :maxlength="field.maxlength"
+              :placeholder="field.placeholder || ''"
             />
-          </el-select>
-          <el-switch
-            v-else-if="field.type === 'switch'"
-            v-model="form[field.prop]"
-            :active-value="1"
-            :inactive-value="0"
-            active-text="启用"
-            inactive-text="停用"
-          />
-          <slot
-            v-else-if="field.type === 'slot'"
-            :name="`field-${field.prop}`"
-            :form="form"
-            :field="field"
-          />
-        </el-form-item>
-      </el-form>
+            <el-input-number
+              v-else-if="field.type === 'number'"
+              v-model="form[field.prop]"
+              :min="0"
+              :precision="field.precision ?? 0"
+              :controls="false"
+              class="w-full"
+            />
+            <el-input
+              v-else-if="field.type === 'textarea'"
+              v-model="form[field.prop]"
+              type="textarea"
+              :rows="2"
+              :maxlength="field.maxlength"
+              show-word-limit
+            />
+            <el-select
+              v-else-if="field.type === 'select'"
+              v-model="form[field.prop]"
+              :placeholder="field.placeholder || '请选择'"
+              :disabled="isFieldDisabled(field)"
+              :filterable="field.filterable"
+              :allow-create="field.allowCreate"
+              :default-first-option="field.allowCreate"
+              class="w-full"
+              @change="value => field.onChange?.(value, form)"
+            >
+              <el-option
+                v-for="option in fieldOptions(field)"
+                :key="String(option.value)"
+                :label="option.label"
+                :value="option.value"
+                :disabled="option.disabled"
+              />
+            </el-select>
+            <el-switch
+              v-else-if="field.type === 'switch'"
+              v-model="form[field.prop]"
+              :active-value="1"
+              :inactive-value="0"
+              active-text="启用"
+              inactive-text="停用"
+            />
+            <slot
+              v-else-if="field.type === 'slot'"
+              :name="`field-${field.prop}`"
+              :form="form"
+              :field="field"
+            />
+          </el-form-item>
+        </el-form>
+      </div>
       <template #footer>
         <el-button @click="dialog.visible = false">取消</el-button>
         <el-button type="primary" :loading="dialog.saving" @click="submitForm">保存</el-button>
@@ -493,6 +495,13 @@ defineExpose({ reload: loadData })
 </script>
 
 <style scoped>
+.crud-dialog-body {
+  max-height: 60vh;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
 .status-toggle {
   display: flex;
   align-items: center;
