@@ -1022,7 +1022,7 @@ public class AiService implements AiToolExecutor {
     }
 
     private String extractKeyword(String question) {
-        String cleaned = question.replaceAll("还有多少|有多少|库存|查询|查一下|哪些|多少|的|吗|？|?", "");
+        String cleaned = question.replaceAll("还有多少|有多少|库存|查询|查一下|哪些|多少|的|吗|[？?]", "");
         cleaned = cleaned.replaceAll("[\\s,，。]", "");
         if (cleaned.length() < 2 || cleaned.length() > 20) {
             return null;
