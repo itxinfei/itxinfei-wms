@@ -18,16 +18,29 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "iot.mqtt-enabled", havingValue = "true")
 public class MqttIngestClient {
 
+    private static final long RECONNECT_DELAY_SECONDS = 10;
+
     private final IotProperties properties;
     private final IotIngestService ingestService;
     private final DeviceCommandService commandService;
-    private MqttClient client;
+    private final ScheduledExecutorService reconnectScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "wms-mqtt-reconnect");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final AtomicBoolean reconnectPending = new AtomicBoolean(false);
+    private volatile boolean closing;
+    private volatile MqttClient client;
 
     public MqttIngestClient(IotProperties properties, IotIngestService ingestService, DeviceCommandService commandService) {
         this.properties = properties;
@@ -37,8 +50,30 @@ public class MqttIngestClient {
 
     @EventListener(ApplicationReadyEvent.class)
     public void start() {
+        closing = false;
+        if (connectOnce()) {
+            log.info("MQTT 已连接 {}，订阅 wms/+/+/+/telemetry、wms/+/+/status", properties.getBrokerUrl());
+            return;
+        }
+        log.error("MQTT 连接失败，IOT 采集降级为 HTTP 模拟入口，{} 秒后重试", RECONNECT_DELAY_SECONDS);
+        scheduleReconnect();
+    }
+
+    private synchronized boolean connectOnce() {
+        if (closing || isConnected()) {
+            return true;
+        }
+        MqttClient previous = client;
+        if (previous != null) {
+            try {
+                previous.close();
+            } catch (Exception ignored) {
+            }
+            client = null;
+        }
+        MqttClient mqttClient = null;
         try {
-            client = new MqttClient(properties.getBrokerUrl(),
+            mqttClient = new MqttClient(properties.getBrokerUrl(),
                     properties.getClientId() + "-" + UUID.randomUUID().toString().substring(0, 8));
             MqttConnectOptions options = new MqttConnectOptions();
             options.setAutomaticReconnect(true);
@@ -49,10 +84,12 @@ public class MqttIngestClient {
                 options.setUserName(properties.getUsername());
                 options.setPassword(properties.getPassword() == null ? new char[0] : properties.getPassword().toCharArray());
             }
-            client.setCallback(new MqttCallbackExtended() {
+            MqttClient connectedClient = mqttClient;
+            connectedClient.setCallback(new MqttCallbackExtended() {
                 @Override
                 public void connectComplete(boolean reconnect, String serverURI) {
-                    subscribe();
+                    reconnectPending.set(false);
+                    subscribe(connectedClient);
                 }
 
                 @Override
@@ -69,19 +106,51 @@ public class MqttIngestClient {
                 public void deliveryComplete(IMqttDeliveryToken token) {
                 }
             });
-            client.connect(options);
-            log.info("MQTT 已连接 {}，订阅 wms/+/+/+/telemetry、wms/+/+/status", properties.getBrokerUrl());
+            connectedClient.connect(options);
+            client = connectedClient;
+            return true;
         } catch (Exception e) {
-            log.error("MQTT 连接失败，IOT 采集降级为 HTTP 模拟入口: {}", e.getMessage());
+            log.warn("MQTT 连接失败: {}", e.getMessage());
+            if (mqttClient != null) {
+                try {
+                    mqttClient.close();
+                } catch (Exception ignored) {
+                }
+            }
+            return false;
         }
     }
 
-    private void subscribe() {
+    private void scheduleReconnect() {
+        if (closing || !reconnectPending.compareAndSet(false, true)) {
+            return;
+        }
+        reconnectScheduler.schedule(() -> {
+            if (closing) {
+                reconnectPending.set(false);
+                return;
+            }
+            if (isConnected()) {
+                reconnectPending.set(false);
+                return;
+            }
+            boolean connected = connectOnce();
+            reconnectPending.set(false);
+            if (connected) {
+                log.info("MQTT 重连成功 {}", properties.getBrokerUrl());
+            } else {
+                log.warn("MQTT 重连仍失败，{} 秒后再次尝试", RECONNECT_DELAY_SECONDS);
+                scheduleReconnect();
+            }
+        }, RECONNECT_DELAY_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private void subscribe(MqttClient mqttClient) {
         try {
-            client.subscribe("wms/+/+/+/telemetry", 1);
-            client.subscribe("wms/+/+/status", 1);
-            client.subscribe("wms/+/+/event", 1);
-            client.subscribe("wms/+/+/cmd/ack", 1);
+            mqttClient.subscribe("wms/+/+/+/telemetry", 1);
+            mqttClient.subscribe("wms/+/+/status", 1);
+            mqttClient.subscribe("wms/+/+/event", 1);
+            mqttClient.subscribe("wms/+/+/cmd/ack", 1);
         } catch (Exception e) {
             log.warn("MQTT 订阅失败: {}", e.getMessage());
         }
@@ -177,14 +246,19 @@ public class MqttIngestClient {
 
     @PreDestroy
     public void stop() {
+        closing = true;
+        reconnectScheduler.shutdownNow();
+        MqttClient current = client;
         try {
-            if (client != null && client.isConnected()) {
-                client.disconnect();
+            if (current != null && current.isConnected()) {
+                current.disconnect();
             }
-            if (client != null) {
-                client.close();
+            if (current != null) {
+                current.close();
             }
         } catch (Exception ignored) {
+        } finally {
+            client = null;
         }
     }
 }
