@@ -3,7 +3,9 @@ package com.itxinfei.wms.controller;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.ai.AiChannelClientFactory;
+import com.itxinfei.wms.ai.AiChannelModelService;
 import com.itxinfei.wms.ai.AiChannelService;
+import com.itxinfei.wms.ai.AiProviderCatalog;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.ErrorCode;
@@ -21,18 +23,50 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/ai/channel")
 @Tag(name = "AI 链路配置")
 public class AiChannelController extends BaseController {
 
+    private static final Set<String> PROTOCOLS = Set.of("openai", "anthropic", "azure");
+
     private final AiChannelService channelService;
     private final AiChannelClientFactory clientFactory;
+    private final AiChannelModelService modelService;
 
-    public AiChannelController(AiChannelService channelService, AiChannelClientFactory clientFactory) {
+    public AiChannelController(AiChannelService channelService,
+                               AiChannelClientFactory clientFactory,
+                               AiChannelModelService modelService) {
         this.channelService = channelService;
         this.clientFactory = clientFactory;
+        this.modelService = modelService;
+    }
+
+    @Operation(summary = "AI 厂商预设")
+    @GetMapping("/providers")
+    public R<List<Map<String, Object>>> providers() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        AiProviderCatalog.all().forEach(item -> {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("id", item.id());
+            map.put("name", item.name());
+            map.put("group", item.group());
+            map.put("protocol", item.protocol());
+            map.put("protocolLabel", AiProviderCatalog.protocolLabel(item.protocol()));
+            map.put("baseUrl", item.baseUrl());
+            map.put("defaultModel", item.defaultModel());
+            map.put("modelHint", item.modelHint());
+            map.put("keyHint", item.keyHint());
+            map.put("docUrl", item.docUrl());
+            map.put("note", item.note());
+            map.put("modelFetch", item.modelFetch());
+            map.put("local", item.local());
+            list.add(map);
+        });
+        return success(list);
     }
 
     @Operation(summary = "AI 链路分页")
@@ -116,16 +150,41 @@ public class AiChannelController extends BaseController {
         return success(result);
     }
 
+    @Operation(summary = "拉取上游模型列表")
+    @PostMapping("/models")
+    public R<Map<String, Object>> models(@RequestBody AiChannelEntity body) {
+        AiChannelEntity probe = new AiChannelEntity();
+        AiChannelEntity stored = body.getId() == null ? null : channelService.get(body.getId());
+        probe.setProvider(firstText(body.getProvider(), stored == null ? null : stored.getProvider()));
+        probe.setProtocol(firstText(body.getProtocol(), stored == null ? null : stored.getProtocol()));
+        probe.setBaseUrl(firstText(body.getBaseUrl(), stored == null ? null : stored.getBaseUrl()));
+        probe.setApiKey(firstText(body.getApiKey(), stored == null ? null : stored.getApiKey()));
+        probe.setModel(firstText(body.getModel(), stored == null ? null : stored.getModel()));
+        return success(modelService.fetch(probe));
+    }
+
     private void apply(AiChannelEntity target, AiChannelEntity input, boolean creating) {
         if (input.getName() != null) {
             target.setName(input.getName().trim());
         } else if (creating) {
             throw new BizException(ErrorCode.PARAM_INVALID, "通道名称不能为空");
         }
+        String oldProvider = target.getProvider();
         if (input.getProvider() != null && StringUtils.hasText(input.getProvider())) {
             target.setProvider(input.getProvider().trim());
         } else if (creating) {
-            target.setProvider("openai");
+            target.setProvider("custom");
+        }
+        if (input.getProtocol() != null && StringUtils.hasText(input.getProtocol())) {
+            target.setProtocol(input.getProtocol().trim().toLowerCase());
+        } else if (creating) {
+            target.setProtocol(AiProviderCatalog.protocolOf(target.getProvider(), null));
+        } else if (StringUtils.hasText(target.getProvider()) && !Objects.equals(target.getProvider(), oldProvider)) {
+            // 更新时只换厂商、没显式传协议，按新厂商预设推导，避免 anthropic 仍走 OpenAI
+            target.setProtocol(AiProviderCatalog.protocolOf(target.getProvider(), null));
+        }
+        if (target.getProtocol() == null) {
+            target.setProtocol(AiProviderCatalog.protocolOf(target.getProvider(), null));
         }
         if (input.getBaseUrl() != null) {
             target.setBaseUrl(input.getBaseUrl().trim());
@@ -139,7 +198,8 @@ public class AiChannelController extends BaseController {
         }
         if (input.getApiKey() != null && StringUtils.hasText(input.getApiKey())) {
             target.setApiKey(input.getApiKey().trim());
-        } else if (creating && !StringUtils.hasText(target.getApiKey())) {
+        } else if (creating && !StringUtils.hasText(target.getApiKey())
+                && !AiProviderCatalog.isLocal(target.getProvider(), target.getBaseUrl())) {
             throw new BizException(ErrorCode.PARAM_INVALID, "API Key 不能为空");
         }
         if (input.getPriority() != null) {
@@ -184,7 +244,14 @@ public class AiChannelController extends BaseController {
         if (!StringUtils.hasText(target.getModel())) {
             throw new BizException(ErrorCode.PARAM_INVALID, "模型 ID 不能为空");
         }
-        if (!StringUtils.hasText(target.getApiKey())) {
+        if (target.getModel().length() > 128) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "模型 ID 不能超过 128 个字符");
+        }
+        if (!PROTOCOLS.contains(target.getProtocol())) {
+            throw new BizException(ErrorCode.PARAM_INVALID, "不支持的协议：" + target.getProtocol());
+        }
+        if (!StringUtils.hasText(target.getApiKey())
+                && !AiProviderCatalog.isLocal(target.getProvider(), target.getBaseUrl())) {
             throw new BizException(ErrorCode.PARAM_INVALID, "API Key 不能为空");
         }
         if (target.getPriority() == null || target.getPriority() < 1 || target.getPriority() > 99) {
@@ -200,11 +267,19 @@ public class AiChannelController extends BaseController {
         }
     }
 
+    private String firstText(String preferred, String fallback) {
+        return StringUtils.hasText(preferred) ? preferred.trim() : fallback;
+    }
+
     private Map<String, Object> view(AiChannelEntity entity) {
+        String protocol = AiProviderCatalog.protocolOf(entity.getProvider(), entity.getProtocol());
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", entity.getId() == null ? null : String.valueOf(entity.getId()));
         map.put("name", entity.getName());
         map.put("provider", entity.getProvider());
+        map.put("providerName", AiProviderCatalog.providerName(entity.getProvider()));
+        map.put("protocol", protocol);
+        map.put("protocolName", AiProviderCatalog.protocolLabel(protocol));
         map.put("baseUrl", entity.getBaseUrl());
         map.put("model", entity.getModel());
         map.put("priority", entity.getPriority());
@@ -212,16 +287,17 @@ public class AiChannelController extends BaseController {
         map.put("timeoutSeconds", entity.getTimeoutSeconds());
         map.put("temperature", entity.getTemperature());
         map.put("remark", entity.getRemark());
-        map.put("apiKeyMasked", mask(entity.getApiKey()));
+        map.put("apiKeyMasked", mask(entity));
         map.put("lastStatus", entity.getLastStatus() == null ? "UNKNOWN" : entity.getLastStatus());
         map.put("lastError", entity.getLastError());
         map.put("lastCheckedTime", entity.getLastCheckedTime() == null ? null : entity.getLastCheckedTime().toString());
         return map;
     }
 
-    private String mask(String apiKey) {
+    private String mask(AiChannelEntity entity) {
+        String apiKey = entity.getApiKey();
         if (!StringUtils.hasText(apiKey)) {
-            return "未配置";
+            return AiProviderCatalog.isLocal(entity.getProvider(), entity.getBaseUrl()) ? "本地无需密钥" : "未配置";
         }
         if (apiKey.length() <= 8) {
             return "****";

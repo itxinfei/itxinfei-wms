@@ -11,7 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * AI 模型通道。一条记录是一个 OpenAI 兼容服务；priority 越小越先调用。
+ * AI 模型通道。provider 是厂商预设 id，protocol 是实际接口协议；priority 越小越先调用。
  */
 @Data
 @ToString(callSuper = true)
@@ -22,6 +22,7 @@ public class AiChannelEntity extends BaseEntity {
 
     @TableField("name") private String name;
     @TableField("provider") private String provider;
+    @TableField("protocol") private String protocol;
     @TableField("base_url") private String baseUrl;
     @TableField("api_key") private String apiKey;
     @TableField("model") private String model;

@@ -144,10 +144,14 @@
             v-model="form[field.prop]"
             :placeholder="field.placeholder || '请选择'"
             :disabled="isFieldDisabled(field)"
+            :filterable="field.filterable"
+            :allow-create="field.allowCreate"
+            :default-first-option="field.allowCreate"
             class="w-full"
+            @change="value => field.onChange?.(value, form)"
           >
             <el-option
-              v-for="option in field.options || []"
+              v-for="option in fieldOptions(field)"
               :key="String(option.value)"
               :label="option.label"
               :value="option.value"
@@ -161,6 +165,12 @@
             :inactive-value="0"
             active-text="启用"
             inactive-text="停用"
+          />
+          <slot
+            v-else-if="field.type === 'slot'"
+            :name="`field-${field.prop}`"
+            :form="form"
+            :field="field"
           />
         </el-form-item>
       </el-form>
@@ -214,14 +224,18 @@ export interface CrudFilter {
 export interface CrudField {
   prop: string
   label: string
-  type?: 'input' | 'number' | 'select' | 'switch' | 'textarea'
-  options?: CrudOption[]
+  type?: 'input' | 'number' | 'select' | 'switch' | 'textarea' | 'slot'
+  /** 静态选项，或按当前表单动态计算（用于厂商切换后的模型列表） */
+  options?: CrudOption[] | ((form: Record<string, any>) => CrudOption[])
   placeholder?: string
   maxlength?: number
   precision?: number
   required?: boolean
   defaultValue?: any
   disabled?: boolean | ((form: Record<string, any>) => boolean)
+  filterable?: boolean
+  allowCreate?: boolean
+  onChange?: (value: any, form: Record<string, any>) => void
 }
 
 const props = withDefaults(
@@ -295,6 +309,13 @@ const rules = computed<FormRules>(() => {
 
 function isFieldDisabled(field: CrudField) {
   return typeof field.disabled === 'function' ? field.disabled(form) : Boolean(field.disabled)
+}
+
+function fieldOptions(field: CrudField) {
+  if (typeof field.options === 'function') {
+    return field.options(form)
+  }
+  return field.options || []
 }
 
 function tagText(column: CrudColumn, value: any) {

@@ -3,7 +3,7 @@
     ref="crudRef"
     title="链路"
     add-text="新增链路"
-    dialog-width="640px"
+    dialog-width="760px"
     :page-api="pageApi"
     :add-api="addApi"
     :update-api="updateApi"
@@ -14,7 +14,23 @@
     :actions-width="200"
   >
     <template #toolbar>
-      <span class="channel-hint">Key 只写不读，留空保持原值；保存后下一个对话生效</span>
+      <span class="channel-hint">选厂商预设自动填协议和地址；Key 只写不读；模型可手填或从上游拉取</span>
+    </template>
+    <template #field-model="{ form }">
+      <div class="model-field">
+        <el-select
+          v-model="form.model"
+          filterable
+          allow-create
+          default-first-option
+          placeholder="选择或直接输入模型 ID"
+          class="model-select"
+        >
+          <el-option v-for="item in modelOptions(form)" :key="item" :label="item" :value="item" />
+        </el-select>
+        <el-button :loading="fetchingModel" @click="fetchModels(form)">拉取模型</el-button>
+      </div>
+      <div v-if="modelHintOf(form)" class="field-hint">{{ modelHintOf(form) }}</div>
     </template>
     <template #row-actions="{ row }">
       <el-button link type="primary" :loading="row.__testing" @click="testRow(row)">测试</el-button>
@@ -26,12 +42,38 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import SimpleCrud from '@/components/simple-crud/index.vue'
 import request from '@/utils/request_1'
 
 const crudRef = ref<{ reload: () => void }>()
+const providers = ref<any[]>([])
+const fetchedModels = ref<string[]>([])
+const fetchedProvider = ref('')
+const fetchingModel = ref(false)
+
+const providerMap = computed<Record<string, any>>(() => {
+  const map: Record<string, any> = {}
+  providers.value.forEach(item => {
+    map[item.id] = item
+  })
+  return map
+})
+
+const providerOptions = computed(() => {
+  if (providers.value.length) {
+    return providers.value.map(item => ({
+      label: item.name,
+      value: item.id
+    }))
+  }
+  return [
+    { label: 'OpenAI 兼容', value: 'custom' },
+    { label: 'Anthropic Claude', value: 'anthropic' },
+    { label: 'hcnsec 中转站', value: 'hcnsec' }
+  ]
+})
 
 const pageApi = (params: any) => request.get('/ai/channel/page', { params })
 const addApi = async (data: any) => {
@@ -66,11 +108,12 @@ const columns = [
     prop: 'name',
     label: '通道',
     type: 'stack' as const,
-    minWidth: 190,
-    subFields: [{ prop: 'baseUrl' }]
+    minWidth: 210,
+    subFields: [{ prop: 'providerName' }, { prop: 'baseUrl' }],
+    subSeparator: ' · '
   },
   { prop: 'model', label: '模型', minWidth: 150 },
-  { prop: 'apiKeyMasked', label: '密钥', minWidth: 110 },
+  { prop: 'apiKeyMasked', label: '密钥', minWidth: 100 },
   { prop: 'priority', label: '优先级', minWidth: 70, align: 'center' as const },
   {
     prop: 'enabled',
@@ -95,33 +138,43 @@ const columns = [
   { prop: 'lastCheckedTime', label: '最近检查', type: 'time' as const, minWidth: 120 }
 ]
 
-const fields = [
-  { prop: 'name', label: '通道名称', required: true, maxlength: 64 },
+const fields = computed(() => [
+  { prop: 'name', label: '通道名称', required: true, maxlength: 64, placeholder: '例如 OpenRouter 免费 / hcnsec 备用' },
   {
     prop: 'provider',
+    label: '厂商',
+    type: 'select' as const,
+    required: true,
+    filterable: true,
+    options: providerOptions.value,
+    placeholder: '选择厂商预设',
+    onChange: (value: any, form: Record<string, any>) => applyProvider(form, value)
+  },
+  {
+    prop: 'protocol',
     label: '协议',
     type: 'select' as const,
-    defaultValue: 'openai',
+    required: true,
     options: [
-      { label: 'OpenAI 兼容', value: 'openai' },
-      { label: '火山方舟', value: 'ark' },
-      { label: 'Ollama', value: 'ollama' },
-      { label: '自定义', value: 'custom' }
-    ]
+      { label: 'OpenAI Chat Completions', value: 'openai' },
+      { label: 'Anthropic Messages', value: 'anthropic' },
+      { label: 'Azure OpenAI', value: 'azure' }
+    ],
+    defaultValue: 'openai'
   },
   {
     prop: 'baseUrl',
     label: '地址',
     required: true,
     maxlength: 255,
-    placeholder: '如 https://api.hcnsec.cn/v1'
+    placeholder: '选厂商后自动填，也可手动改成中转站 /v1 根地址'
   },
-  { prop: 'model', label: '模型 ID', required: true, maxlength: 128 },
+  { prop: 'model', label: '模型', type: 'slot' as const, required: true },
   {
     prop: 'apiKey',
     label: 'API Key',
     maxlength: 1024,
-    placeholder: '留空保持原密钥'
+    placeholder: '留空保持原密钥；本地 Ollama / vLLM 可留空'
   },
   { prop: 'priority', label: '优先级', type: 'number' as const, required: true, defaultValue: 10 },
   { prop: 'timeoutSeconds', label: '超时秒', type: 'number' as const, defaultValue: 60 },
@@ -143,7 +196,63 @@ const fields = [
     ]
   },
   { prop: 'remark', label: '备注', type: 'textarea' as const, maxlength: 255 }
-]
+])
+
+function applyProvider(form: Record<string, any>, providerId: string) {
+  const preset = providerMap.value[providerId]
+  if (!preset) {
+    return
+  }
+  form.protocol = preset.protocol || 'openai'
+  form.baseUrl = preset.baseUrl || ''
+  form.model = preset.defaultModel || ''
+  fetchedProvider.value = ''
+  fetchedModels.value = []
+}
+
+function modelOptions(form: Record<string, any>) {
+  const preset = providerMap.value[form.provider]
+  const presetModels = preset?.defaultModel ? [preset.defaultModel] : []
+  const fetched = fetchedProvider.value === form.provider ? fetchedModels.value : []
+  return [...new Set([...presetModels, ...fetched])]
+}
+
+function modelHintOf(form: Record<string, any>) {
+  return providerMap.value[form.provider]?.modelHint || ''
+}
+
+async function fetchModels(form: Record<string, any>) {
+  if (!form.baseUrl) {
+    ElMessage.warning('先填通道地址')
+    return
+  }
+  fetchingModel.value = true
+  try {
+    const res: any = await request.post('/ai/channel/models', {
+      id: form.id,
+      provider: form.provider,
+      protocol: form.protocol,
+      baseUrl: form.baseUrl,
+      apiKey: form.apiKey,
+      model: form.model
+    })
+    const data = res.data || {}
+    if (data.ok) {
+      fetchedProvider.value = form.provider
+      fetchedModels.value = data.models || []
+      if (!form.model && fetchedModels.value.length) {
+        form.model = fetchedModels.value[0]
+      }
+      ElMessage.success(data.message || '已拉取模型列表')
+    } else {
+      ElMessage.warning(data.message || '拉取失败，请手填模型 ID')
+    }
+  } catch {
+    // 请求层已提示
+  } finally {
+    fetchingModel.value = false
+  }
+}
 
 async function testRow(row: any) {
   row.__testing = true
@@ -177,6 +286,15 @@ async function toggleRow(row: any) {
     row.__toggling = false
   }
 }
+
+onMounted(async () => {
+  try {
+    const res: any = await request.get('/ai/channel/providers')
+    providers.value = res.data || []
+  } catch {
+    // 预设加载失败时仍可用兜底选项
+  }
+})
 </script>
 
 <style scoped>
@@ -184,5 +302,25 @@ async function toggleRow(row: any) {
   font-size: var(--font-12);
   color: var(--wms-text-secondary);
   margin-right: var(--space-2);
+}
+
+.model-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.model-select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.field-hint {
+  margin-top: var(--space-1);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+  color: var(--wms-text-secondary);
 }
 </style>
