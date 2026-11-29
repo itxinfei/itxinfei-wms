@@ -181,7 +181,7 @@ PDA uni-app ──┴─ /api ─┬─ base 8773   登录 / 租户 / 权限 / �
 
 ## 启动
 
-环境要求：JDK 25、Maven、Node.js、MySQL 8.4、Redis 8。
+环境要求：JDK 25、Maven、Node.js 26.13.1、MySQL 8.4.13、Redis 8.10.3。
 
 ```bash
 # 1. 初始化数据库：按文件名顺序执行 docs/sql/V*.sql
