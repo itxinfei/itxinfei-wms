@@ -52,6 +52,10 @@ import java.util.Map;
 @Tag(name = "上架任务")
 public class GroundingController extends BaseController {
 
+    private static final String PUTAWAY_MERGE = "MERGE";
+    private static final String PUTAWAY_EMPTY = "EMPTY";
+    private static final String PUTAWAY_CAPACITY = "CAPACITY";
+
     private final GroundingService groundingService;
     private final GroundingMapper groundingMapper;
     private final ReceiptService receiptService;
@@ -188,6 +192,8 @@ public class GroundingController extends BaseController {
         if (authorized.isEmpty()) {
             return success(List.of());
         }
+        WarehouseEntity warehouse = warehouseService.getById(receipt.getWarehouseId());
+        String putawayStrategy = normalizePutawayStrategy(warehouse == null ? null : warehouse.getPutawayStrategy());
         List<Map<String, Object>> result = new ArrayList<>();
         for (LocationEntity location : locations) {
             if (!authorized.contains(location.getId())) {
@@ -228,18 +234,50 @@ public class GroundingController extends BaseController {
             item.put("areaName", area == null ? null : area.getName());
             item.put("freeCapacity", freeCapacity == Integer.MAX_VALUE ? -1 : freeCapacity);
             item.put("sameGoodsQty", sameGoods);
-            item.put("reason", sameGoods.signum() > 0 ? "同货品合并，减少搬运" : "空闲库位，容量满足");
+            item.put("reason", putawayReason(putawayStrategy, sameGoods, freeCapacity));
             result.add(item);
         }
-        result.sort((a, b) -> {
-            int same = ((java.math.BigDecimal) b.get("sameGoodsQty"))
-                    .compareTo((java.math.BigDecimal) a.get("sameGoodsQty"));
-            if (same != 0) {
-                return same;
-            }
-            return Integer.compare((Integer) a.get("freeCapacity"), (Integer) b.get("freeCapacity"));
-        });
+        result.sort((a, b) -> comparePutaway(a, b, putawayStrategy));
         return success(result.stream().limit(10).toList());
+    }
+
+    private static String normalizePutawayStrategy(String value) {
+        if (value == null || value.isBlank()) {
+            return PUTAWAY_MERGE;
+        }
+        String strategy = value.trim().toUpperCase(java.util.Locale.ROOT);
+        return PUTAWAY_EMPTY.equals(strategy) || PUTAWAY_CAPACITY.equals(strategy) ? strategy : PUTAWAY_MERGE;
+    }
+
+    private static String putawayReason(String strategy, java.math.BigDecimal sameGoods, int freeCapacity) {
+        if (PUTAWAY_CAPACITY.equals(strategy)) {
+            return freeCapacity == Integer.MAX_VALUE ? "容量优先，库位不限量" : "容量优先，剩余 " + freeCapacity;
+        }
+        if (PUTAWAY_EMPTY.equals(strategy)) {
+            return sameGoods.signum() > 0 ? "已有库存，补位存放" : "空库位优先，避免混放";
+        }
+        return sameGoods.signum() > 0 ? "同货品合并，减少搬运" : "空闲库位，容量满足";
+    }
+
+    private static int comparePutaway(Map<String, Object> a, Map<String, Object> b, String strategy) {
+        int aSame = ((java.math.BigDecimal) a.get("sameGoodsQty")).signum() > 0 ? 1 : 0;
+        int bSame = ((java.math.BigDecimal) b.get("sameGoodsQty")).signum() > 0 ? 1 : 0;
+        int aFree = capacityRank((Integer) a.get("freeCapacity"));
+        int bFree = capacityRank((Integer) b.get("freeCapacity"));
+        if (PUTAWAY_CAPACITY.equals(strategy)) {
+            int byCapacity = Integer.compare(bFree, aFree);
+            return byCapacity != 0 ? byCapacity : Integer.compare(bSame, aSame);
+        }
+        if (PUTAWAY_EMPTY.equals(strategy)) {
+            int byEmpty = Integer.compare(aSame, bSame);
+            return byEmpty != 0 ? byEmpty : Integer.compare(aFree, bFree);
+        }
+        int byMerge = Integer.compare(bSame, aSame);
+        return byMerge != 0 ? byMerge : Integer.compare(aFree, bFree);
+    }
+
+    private static int capacityRank(Integer freeCapacity) {
+        return freeCapacity == null || freeCapacity < 0 ? Integer.MAX_VALUE : freeCapacity;
     }
 
     @Operation(summary = "分配库位并开始上架")

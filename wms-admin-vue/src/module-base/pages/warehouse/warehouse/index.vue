@@ -79,9 +79,9 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" min-width="140">
+        <el-table-column label="上架规则" min-width="112">
           <template #default="{ row }">
-            <span class="wms-cell-main">{{ fmtTime(row.createTime) }}</span>
+            <el-tag size="small" effect="plain">{{ putawayLabel(row.putawayStrategy) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" min-width="100">
@@ -126,6 +126,11 @@
         <el-form-item label="仓库类型" prop="type">
           <el-select v-model="form.type" placeholder="请选择">
             <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="上架规则" prop="putawayStrategy">
+          <el-select v-model="form.putawayStrategy" placeholder="请选择">
+            <el-option v-for="item in putawayOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="省 / 市 / 区" required>
@@ -190,6 +195,7 @@ interface WarehouseRow {
   personName: string
   phone?: string
   includedNum?: number
+  putawayStrategy?: string
   status: number
   remark?: string
   createTime?: string
@@ -201,6 +207,12 @@ const typeOptions = [
   { value: 'JG', label: '加工仓' },
   { value: 'CB', label: '储备仓' },
   { value: 'LC', label: '冷藏仓' }
+]
+
+const putawayOptions = [
+  { value: 'MERGE', label: '同货品合并优先' },
+  { value: 'EMPTY', label: '空库位优先' },
+  { value: 'CAPACITY', label: '容量优先' }
 ]
 
 const loading = ref(false)
@@ -245,6 +257,7 @@ function emptyForm(): WarehouseRow {
     surface: undefined,
     personName: '',
     phone: '',
+    putawayStrategy: 'MERGE',
     status: 1,
     remark: ''
   }
@@ -254,8 +267,8 @@ function typeLabel(type: string) {
   return typeOptions.find(t => t.value === type)?.label || type
 }
 
-function fmtTime(value?: string) {
-  return value ? value.replace('T', ' ').slice(0, 16) : '—'
+function putawayLabel(strategy?: string) {
+  return putawayOptions.find(item => item.value === strategy)?.label || '同货品合并优先'
 }
 
 function regionText(row: WarehouseRow) {
@@ -318,6 +331,7 @@ function openEdit(row: WarehouseRow) {
     surface: row.surface,
     personName: row.personName,
     phone: row.phone || '',
+    putawayStrategy: row.putawayStrategy || 'MERGE',
     status: row.status,
     remark: row.remark || ''
   })

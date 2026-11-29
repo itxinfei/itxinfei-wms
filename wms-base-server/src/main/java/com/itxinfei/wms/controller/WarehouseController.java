@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -41,6 +42,10 @@ import java.util.Map;
 @RequestMapping("/warehouse")
 @Tag(name = "仓库")
 public class WarehouseController extends BaseController {
+
+    private static final String PUTAWAY_MERGE = "MERGE";
+    private static final String PUTAWAY_EMPTY = "EMPTY";
+    private static final String PUTAWAY_CAPACITY = "CAPACITY";
 
     private final WarehouseService warehouseService;
     private final AreaService areaService;
@@ -83,6 +88,7 @@ public class WarehouseController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
+        data.setPutawayStrategy(normalizePutawayStrategy(data.getPutawayStrategy(), true));
         return success(tenantQuotaService.withWarehouseQuota(() -> {
             // 库区数量只由库区增删回写，新增仓库时忽略前端传值
             data.setIncludedNum(0);
@@ -94,6 +100,7 @@ public class WarehouseController extends BaseController {
     @Operation(summary = "修改仓库")
     @PutMapping
     public R<Void> update(@RequestBody @Validated(Update.class) WarehouseDTO data) {
+        data.setPutawayStrategy(normalizePutawayStrategy(data.getPutawayStrategy(), false));
         if (data.getStatus() != null && data.getStatus() == 0) {
             long activeAreas = areaService.lambdaQuery()
                     .eq(AreaEntity::getWarehouseId, data.getId())
@@ -131,5 +138,24 @@ public class WarehouseController extends BaseController {
         }
         warehouseService.removeById(id);
         return success();
+    }
+
+    /**
+     * 归一化上架规则。新增时缺省为 MERGE；修改时 null 表示未传、保持原值，空串显式重置为 MERGE。
+     */
+    private static String normalizePutawayStrategy(String value, boolean create) {
+        if (value == null) {
+            return create ? PUTAWAY_MERGE : null;
+        }
+        String strategy = value.trim().toUpperCase(Locale.ROOT);
+        if (strategy.isEmpty()) {
+            return PUTAWAY_MERGE;
+        }
+        if (!PUTAWAY_MERGE.equals(strategy)
+                && !PUTAWAY_EMPTY.equals(strategy)
+                && !PUTAWAY_CAPACITY.equals(strategy)) {
+            throw new BizException(1002, "上架规则只能是 MERGE、EMPTY 或 CAPACITY");
+        }
+        return strategy;
     }
 }

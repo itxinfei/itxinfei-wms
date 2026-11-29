@@ -91,6 +91,10 @@ public class WarehouseEntity extends BaseEntity {
     @TableField("included_num")
     private Integer includedNum;
 
+    @Schema(description = "上架规则 MERGE 同货品合并优先、EMPTY 空库位优先、CAPACITY 容量优先")
+    @TableField("putaway_strategy")
+    private String putawayStrategy;
+
     @Schema(description = "状态 0 停用 1 启用")
     @TableField("status")
     private Integer status;
