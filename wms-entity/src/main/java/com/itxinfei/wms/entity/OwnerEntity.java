@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.itxinfei.wms.common.base.BaseEntity;
 import com.itxinfei.wms.common.base.Save;
+import com.itxinfei.wms.common.base.Update;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -54,6 +56,11 @@ public class OwnerEntity extends BaseEntity {
     @Size(max = 20, message = "结算方式长度不能超过20")
     @TableField("settle_type")
     private String settleType;
+
+    @Schema(description = "出库分配策略 FIFO/FEFO")
+    @Pattern(regexp = "FIFO|FEFO", message = "出库分配策略仅支持 FIFO 或 FEFO", groups = {Save.class, Update.class})
+    @TableField("allocation_strategy")
+    private String allocationStrategy;
 
     @Schema(description = "状态 0停用 1启用")
     @TableField("status")

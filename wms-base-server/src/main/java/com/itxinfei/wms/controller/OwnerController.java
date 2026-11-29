@@ -72,6 +72,9 @@ public class OwnerController extends BaseController {
         if (data.getStatus() == null) {
             data.setStatus(1);
         }
+        if (data.getAllocationStrategy() == null || data.getAllocationStrategy().isBlank()) {
+            data.setAllocationStrategy("FEFO");
+        }
         ownerService.save(data);
         return success(data);
     }

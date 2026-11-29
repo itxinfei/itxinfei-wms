@@ -109,8 +109,8 @@ const columns = [
   { prop: 'phone', label: '联系电话', width: 110 },
   { prop: 'address', label: '地址', minWidth: 120 },
   { prop: 'settleType', label: '结算方式', width: 80 },
-  { prop: 'status', label: '状态', width: 80, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } },
-  { prop: 'createTime', label: '创建时间', width: 140, type: 'time' as const }
+  { prop: 'allocationStrategy', label: '出库分配', width: 100, type: 'tag' as const, map: { FEFO: '效期优先', FIFO: '先进先出' } },
+  { prop: 'status', label: '状态', width: 80, align: 'center' as const, type: 'tag' as const, map: { 1: '启用', 0: '停用' } }
 ]
 
 const fields = [
@@ -120,6 +120,17 @@ const fields = [
   { prop: 'phone', label: '联系电话', maxlength: 20 },
   { prop: 'address', label: '地址', maxlength: 255 },
   { prop: 'settleType', label: '结算方式', maxlength: 50 },
+  {
+    prop: 'allocationStrategy',
+    label: '出库分配',
+    type: 'select' as const,
+    required: true,
+    defaultValue: 'FEFO',
+    options: [
+      { label: '效期优先 FEFO', value: 'FEFO' },
+      { label: '先进先出 FIFO', value: 'FIFO' }
+    ]
+  },
   { prop: 'status', label: '状态', type: 'switch' as const },
   { prop: 'remark', label: '备注', type: 'textarea' as const, maxlength: 255 }
 ]

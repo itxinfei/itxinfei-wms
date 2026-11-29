@@ -294,12 +294,14 @@ public class OutboundController extends BaseController {
         }
         BigDecimal total = BigDecimal.ZERO;
         List<OutboundTaskMirrorService.Allocation> allocations = new ArrayList<>();
+        OwnerEntity owner = outbound.getOwnerId() == null ? null : ownerService.getById(outbound.getOwnerId());
+        boolean fifo = owner != null && "FIFO".equalsIgnoreCase(owner.getAllocationStrategy());
         for (OutboundListEntity item : lists) {
             BigDecimal need = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
             if (need.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            // 效期升序（空效期最后），再按入库时间；同效期先入库先出，避免临期批次被压在后面
+            // 货主级策略：FIFO 按入库时间，FEFO 按效期升序（空效期最后）；同规则再按入库时间兜底
             List<StockEntity> stocks = stockService.lambdaQuery()
                     .eq(StockEntity::getWarehouseId, outbound.getWarehouseId())
                     .eq(StockEntity::getOwnerId, outbound.getOwnerId())
@@ -310,12 +312,19 @@ public class OutboundController extends BaseController {
                     .eq(StockEntity::getStatus, 1)
                     .gt(StockEntity::getFree, BigDecimal.ZERO)
                     .list();
-            stocks.sort(Comparator
-                    .comparing(StockEntity::getExpireDate,
+            Comparator<StockEntity> comparator = Comparator
+                    .comparing(StockEntity::getCreateTime,
                             Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(StockEntity::getCreateTime,
-                            Comparator.nullsLast(Comparator.naturalOrder()))
-                    .thenComparing(StockEntity::getId));
+                    .thenComparing(StockEntity::getId);
+            if (!fifo) {
+                comparator = Comparator
+                        .comparing(StockEntity::getExpireDate,
+                                Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(StockEntity::getCreateTime,
+                                Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(StockEntity::getId);
+            }
+            stocks.sort(comparator);
             if (stocks.isEmpty()) {
                 if (!allowShort) {
                     throw new BizException(5002, "库存不足：" + item.getGoodsName() + " 需要 " + need.stripTrailingZeros().toPlainString());
