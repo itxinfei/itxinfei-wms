@@ -219,11 +219,12 @@ public class PdaController extends BaseController {
                             .eq(OutboundListEntity::getMasterId, outboundId).list());
                 }
                 fillStockLocation(rows);
-                int expected = rows.stream().mapToInt(row -> {
+                BigDecimal expected = rows.stream().map(row -> {
                     BigDecimal planned = row.getOutboundNum() == null ? BigDecimal.ZERO : row.getOutboundNum();
                     BigDecimal diff = row.getDifferenceNum() == null ? BigDecimal.ZERO : row.getDifferenceNum();
-                    return Math.max(0, planned.subtract(diff).intValue());
-                }).sum();
+                    BigDecimal actual = planned.subtract(diff);
+                    return actual.compareTo(BigDecimal.ZERO) > 0 ? actual : BigDecimal.ZERO;
+                }).reduce(BigDecimal.ZERO, BigDecimal::add);
                 detail.put("expectedNum", expected);
                 detail.put("rows", rows);
             }
@@ -282,7 +283,9 @@ public class PdaController extends BaseController {
             List<OutboundListEntity> rows = outboundListService.lambdaQuery()
                     .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
             fillStockLocation(rows);
-            int pickedNum = rows.stream().mapToInt(row -> row.getPickingNum() == null ? 0 : row.getPickingNum().intValue()).sum();
+            BigDecimal pickedNum = rows.stream()
+                    .map(row -> row.getPickingNum() == null ? BigDecimal.ZERO : row.getPickingNum())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             doc.put("actualNum", pickedNum);
             doc.put("rows", rows);
             return success(doc);

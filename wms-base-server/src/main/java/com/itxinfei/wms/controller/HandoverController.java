@@ -258,38 +258,38 @@ public class HandoverController extends BaseController {
             }
             outbounds.add(outbound);
         }
-        int expectedNum = 0;
+        BigDecimal expectedNum = BigDecimal.ZERO;
         for (OutboundEntity outbound : outbounds) {
             List<OutboundListEntity> lists = outboundListService.lambdaQuery()
                     .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
-            expectedNum += expectedNum(lists);
+            expectedNum = expectedNum.add(expectedNum(lists));
         }
-        int actualNum;
+        BigDecimal actualNum;
         if (data.get("actualNum") != null) {
-            actualNum = Integer.parseInt(String.valueOf(data.get("actualNum")));
+            actualNum = parseQty(data.get("actualNum"), "实交数量");
         } else if (task.getActualNum() != null) {
             actualNum = task.getActualNum();
         } else {
             actualNum = expectedNum;
         }
-        if (actualNum < 0) {
-            throw new BizException("实交件数不能小于 0");
+        if (actualNum.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BizException("实交数量不能小于 0");
         }
         String mismatchReason = data.get("mismatchReason") != null
                 ? String.valueOf(data.get("mismatchReason")).trim()
                 : task.getMismatchReason();
         boolean audited = task.getAuditApprover() != null && !task.getAuditApprover().isBlank()
                 && task.getAuditTime() != null;
-        if (audited && (task.getActualNum() == null || task.getActualNum() != actualNum)) {
-            throw new BizException("实交件数与复核件数不一致：复核 " + task.getActualNum()
-                    + "，实交 " + actualNum + "，请重新复核");
+        if (audited && (task.getActualNum() == null || task.getActualNum().compareTo(actualNum) != 0)) {
+            throw new BizException("实交数量与复核数量不一致：复核 " + qtyText(task.getActualNum())
+                    + "，实交 " + qtyText(actualNum) + "，请重新复核");
         }
-        if (!audited && actualNum != expectedNum) {
-            throw new BizException("件数不符，需先由具备 handover:audit 权限的人员复核确认：应交 "
-                    + expectedNum + "，实交 " + actualNum);
+        if (!audited && actualNum.compareTo(expectedNum) != 0) {
+            throw new BizException("数量不符，需先由具备 handover:audit 权限的人员复核确认：应交 "
+                    + qtyText(expectedNum) + "，实交 " + qtyText(actualNum));
         }
-        if (actualNum != expectedNum && (mismatchReason == null || mismatchReason.isBlank())) {
-            throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
+        if (actualNum.compareTo(expectedNum) != 0 && (mismatchReason == null || mismatchReason.isBlank())) {
+            throw new BizException("数量不符必须填写原因：应交 " + qtyText(expectedNum) + "，实交 " + qtyText(actualNum));
         }
         if (handoverMapper.completeIfRunning(id, LocalDateTime.now()) == 0) {
             HandoverEntity latest = handoverService.getById(id);
@@ -353,7 +353,7 @@ public class HandoverController extends BaseController {
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
         update.setActualNum(actualNum);
-        update.setMismatchReason(actualNum == expectedNum ? "" : mismatchReason);
+        update.setMismatchReason(actualNum.compareTo(expectedNum) == 0 ? "" : mismatchReason);
         if (data.get("vehicleNo") != null) {
             update.setVehicleNo(String.valueOf(data.get("vehicleNo")));
         }
@@ -393,31 +393,31 @@ public class HandoverController extends BaseController {
         if (task.getStatus() != 1) {
             throw new BizException("仅进行中的交接任务可复核");
         }
-        Integer actualNum = data.get("actualNum") == null
+        BigDecimal actualNum = data.get("actualNum") == null
                 ? task.getActualNum()
-                : Integer.valueOf(String.valueOf(data.get("actualNum")));
-        if (actualNum == null || actualNum < 0) {
-            throw new BizException("请填写复核件数");
+                : parseQty(data.get("actualNum"), "复核数量");
+        if (actualNum == null || actualNum.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BizException("请填写复核数量");
         }
         String reason = data.get("mismatchReason") == null
                 ? task.getMismatchReason()
                 : String.valueOf(data.get("mismatchReason")).trim();
-        int expectedNum = expectedNumFor(task);
-        if (actualNum != expectedNum && (reason == null || reason.isBlank())) {
-            throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
+        BigDecimal expectedNum = expectedNumFor(task);
+        if (actualNum.compareTo(expectedNum) != 0 && (reason == null || reason.isBlank())) {
+            throw new BizException("数量不符必须填写原因：应交 " + qtyText(expectedNum) + "，实交 " + qtyText(actualNum));
         }
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
         update.setActualNum(actualNum);
-        update.setMismatchReason(actualNum == expectedNum ? "" : (reason == null ? "" : reason));
+        update.setMismatchReason(actualNum.compareTo(expectedNum) == 0 ? "" : (reason == null ? "" : reason));
         update.setAuditApprover(currentAuditor());
         update.setAuditTime(LocalDateTime.now());
         handoverService.updateById(update);
         return success();
     }
 
-    private int expectedNumFor(HandoverEntity task) {
-        int total = 0;
+    private BigDecimal expectedNumFor(HandoverEntity task) {
+        BigDecimal total = BigDecimal.ZERO;
         for (Long outboundId : handoverGroupService.outboundIds(task)) {
             OutboundEntity outbound = outboundService.getById(outboundId);
             if (outbound == null) {
@@ -425,23 +425,44 @@ public class HandoverController extends BaseController {
             }
             List<OutboundListEntity> lists = outboundListService.lambdaQuery()
                     .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
-            total += expectedNum(lists);
+            total = total.add(expectedNum(lists));
         }
         return total;
     }
 
-    private int expectedNum(List<OutboundListEntity> lists) {
+    private BigDecimal expectedNum(List<OutboundListEntity> lists) {
         if (lists == null || lists.isEmpty()) {
             throw new BizException("出库单没有明细");
         }
-        int expectedNum = 0;
+        BigDecimal expectedNum = BigDecimal.ZERO;
         for (OutboundListEntity item : lists) {
             BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
             BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
             BigDecimal actual = planned.subtract(diff);
-            expectedNum += Math.max(0, actual.intValue());
+            if (actual.compareTo(BigDecimal.ZERO) > 0) {
+                expectedNum = expectedNum.add(actual);
+            }
         }
         return expectedNum;
+    }
+
+    private BigDecimal parseQty(Object value, String label) {
+        try {
+            BigDecimal qty = new BigDecimal(String.valueOf(value).trim());
+            if (qty.scale() > 3) {
+                throw new BizException(label + "最多保留 3 位小数");
+            }
+            return qty;
+        } catch (NumberFormatException e) {
+            throw new BizException(label + "格式不正确：" + value);
+        }
+    }
+
+    private String qtyText(BigDecimal qty) {
+        if (qty == null) {
+            return "0";
+        }
+        return qty.stripTrailingZeros().toPlainString();
     }
 
     private String currentAuditor() {

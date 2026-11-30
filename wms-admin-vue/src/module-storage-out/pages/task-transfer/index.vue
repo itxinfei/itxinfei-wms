@@ -99,13 +99,13 @@ async function distribute(row: any) {
   load()
 }
 async function audit(row: any) {
-  const num = await promptDialog('复核实交件数（重称/重数结果）', '交接前复核', {
-    inputPattern: /^\d+$/, inputErrorMessage: '请输入非负整数', inputValue: String(row.actualNum ?? '')
+  const num = await promptDialog('复核实交数量（重称/重数结果）', '交接前复核', {
+    inputPattern: /^\d+(\.\d{1,3})?$/, inputErrorMessage: '请输入非负数量，最多 3 位小数', inputValue: String(row.actualNum ?? '')
   })
   if (num === null) {
     return
   }
-  const reason = await promptDialog('差异原因（件数与应交不符时必填，无差异可留空）', '复核差异', {
+  const reason = await promptDialog('差异原因（数量与应交不符时必填，无差异可留空）', '复核差异', {
     inputValue: row.mismatchReason || ''
   })
   if (reason === null) {

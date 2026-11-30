@@ -72,7 +72,7 @@
     </view>
 
     <view v-if="type === 'handover'" class="card">
-      <view class="kv"><text>应交件数</text><b>{{ expectedNum }} 件</b></view>
+      <view class="kv"><text>应交数量</text><b>{{ expectedNum }}</b></view>
       <view v-for="(row, index) in rows" :key="row.id || index" class="line">
         <view class="lineTop">
           <view class="goods">{{ row.goodsName || row.goodsCode || ('明细 ' + (index + 1)) }}</view>
@@ -85,13 +85,13 @@
         <input class="input" v-model="vehicleNo" placeholder="如 鄂A12345" />
       </view>
       <view class="field">
-        <view class="label">实交件数</view>
-        <input class="input" type="number" v-model="actualNum" :disabled="Boolean(task.auditApprover)" placeholder="默认等于应交件数" />
+        <view class="label">实交数量</view>
+        <input class="input" type="digit" v-model="actualNum" :disabled="Boolean(task.auditApprover)" placeholder="默认等于应交数量" />
       </view>
 
       <view v-if="task.auditApprover" class="auditBox">
-        <view class="auditLine"><text>已复核</text><b>{{ task.actualNum ?? '—' }} 件</b></view>
-        <view class="muted">复核人 {{ task.auditApprover }} · {{ auditTime }}；实交件数按复核结果锁定。</view>
+        <view class="auditLine"><text>已复核</text><b>{{ task.actualNum ?? '—' }}</b></view>
+        <view class="muted">复核人 {{ task.auditApprover }} · {{ auditTime }}；实交数量按复核结果锁定。</view>
       </view>
       <view v-else class="verifyBox">
         <view class="blindRow">
@@ -103,7 +103,7 @@
             <input class="input mini" v-model="verifyScan" placeholder="扫一件计一件" @confirm="verifyPiece" />
             <button class="scan" @tap="scanVerifyPiece">扫码</button>
           </view>
-          <view class="muted">已复核 {{ verifiedCount }} 件 / 应交 {{ expectedNum }} 件；可直接跳过，按实交件数交接。</view>
+          <view class="muted">已扫码点数 {{ verifiedCount }} / 应交 {{ expectedNum }}；重量或散件请直接填写实交数量。</view>
         </template>
       </view>
       <view class="field">
@@ -111,8 +111,8 @@
         <input class="input" v-model="handoverName" placeholder="交接人姓名" />
       </view>
       <view v-if="numMismatch" class="field">
-        <view class="label danger">件数不符原因（必填）</view>
-        <input class="input" v-model="mismatchReason" :disabled="Boolean(task.auditApprover)" placeholder="说明少件/多件原因" />
+        <view class="label danger">数量不符原因（必填）</view>
+        <input class="input" v-model="mismatchReason" :disabled="Boolean(task.auditApprover)" placeholder="说明少货/多货原因" />
       </view>
       <button v-if="canAudit && !task.auditApprover && task.status === 1" class="auditBtn" :disabled="submitting" @tap="auditHandover">
         登记复核（主管）
@@ -189,7 +189,7 @@ const result = ref<any>(null)
 const error = ref('')
 const typeLabel = computed(() => ({ receiving: '收货作业', grounding: '上架作业', picking: '拣货作业', handover: '交接作业', check: '盘点作业' } as any)[type.value] || '作业')
 const statusText = computed(() => ({ 0: '待作业', 1: '进行中', 2: '已完成' } as any)[task.value.status] ?? '-')
-const numMismatch = computed(() => actualNum.value !== '' && Number(actualNum.value) !== Number(expectedNum.value))
+const numMismatch = computed(() => actualNum.value !== '' && Math.abs(Number(actualNum.value) - Number(expectedNum.value)) > 0.0005)
 const pdaUser = uni.getStorageSync('pda.user') || {}
 const canAudit = computed(() => {
   const permissions = pdaUser.permissions || []
@@ -488,12 +488,12 @@ function confirmLocationChange(): Promise<boolean> {
 async function auditHandover() {
   const expected = Number(expectedNum.value)
   const actual = actualNum.value === '' ? expected : Number(actualNum.value)
-  if (!Number.isInteger(actual) || actual < 0) {
-    uni.showToast({ title: '复核件数必须是非负整数', icon: 'none' })
+  if (!Number.isFinite(actual) || actual < 0 || !/^\d+(\.\d{1,3})?$/.test(String(actual))) {
+    uni.showToast({ title: '复核数量必须是非负数字，最多 3 位小数', icon: 'none' })
     return
   }
-  if (actual !== expected && !mismatchReason.value.trim()) {
-    uni.showToast({ title: '件数不符必须填写原因', icon: 'none' })
+  if (Math.abs(actual - expected) > 0.0005 && !mismatchReason.value.trim()) {
+    uni.showToast({ title: '数量不符必须填写原因', icon: 'none' })
     return
   }
   submitting.value = true
@@ -566,8 +566,8 @@ async function submit() {
     } else if (type.value === 'handover') {
       const expected = Number(expectedNum.value)
       const actual = actualNum.value === '' ? expected : Number(actualNum.value)
-      if (actual < 0) throw new Error('实交件数不能小于 0')
-      if (actual !== expected && !mismatchReason.value.trim()) throw new Error('件数不符必须填写原因')
+      if (!Number.isFinite(actual) || actual < 0 || !/^\d+(\.\d{1,3})?$/.test(String(actual))) throw new Error('实交数量必须是非负数字，最多 3 位小数')
+      if (Math.abs(actual - expected) > 0.0005 && !mismatchReason.value.trim()) throw new Error('数量不符必须填写原因')
       extra.handoverName = handoverName.value || 'PDA交接'
       extra.vehicleNo = vehicleNo.value.trim()
       extra.actualNum = actual
