@@ -30,6 +30,8 @@ public class HandoverEntity extends BaseEntity {
     @TableField("vehicle_no") private String vehicleNo;
     @TableField("actual_num") private Integer actualNum;
     @TableField("mismatch_reason") private String mismatchReason;
+    @TableField("audit_approver") private String auditApprover;
+    @TableField("audit_time") private LocalDateTime auditTime;
     @TableField("status") private Integer status;
     @TableField("completion_time") private LocalDateTime completionTime;
     @TableField("remark") private String remark;

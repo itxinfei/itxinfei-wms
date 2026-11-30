@@ -35,13 +35,19 @@
           <template #default="{ row }">{{ row.driverPhone || '—' }}</template>
         </el-table-column>
         <el-table-column prop="handoverName" label="交接人" min-width="110" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" width="90" align="center">
-          <template #default="{ row }"><el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待分配','进行中','已完成'][row.status] }}</el-tag></template>
+        <el-table-column prop="status" label="状态 / 复核" width="120" align="center">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <el-tag size="small" effect="plain" :type="['info','warning','success'][row.status]">{{ ['待分配','进行中','已完成'][row.status] }}</el-tag>
+              <span v-if="row.auditApprover" class="wms-cell-sub" :title="auditTitle(row)">复核 {{ row.actualNum ?? '—' }} · {{ row.auditApprover }}</span>
+              <span v-else-if="row.mismatchReason" class="wms-cell-sub" :title="row.mismatchReason">差异待复核</span>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column label="操作" min-width="150">
           <template #default="{ row }">
             <el-button v-if="row.status === 0" link type="primary" @click="distribute(row)">分派</el-button>
-            <el-button v-if="row.status === 1" link type="warning" @click="audit(row)">复核</el-button>
+            <el-button v-if="row.status === 1 && canAudit" link type="warning" @click="audit(row)">复核</el-button>
             <el-button v-if="row.status === 1" link type="success" @click="complete(row)">完成交接</el-button>
             <span v-if="row.status === 2" class="action-empty">—</span>
           </template>
@@ -54,10 +60,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
 import { confirmDialog, promptDialog } from '@/utils/dialog'
+import { UserModule } from '@/store/modules/user'
 
 defineOptions({ name: 'HandoverTask' })
 const loading = ref(false)
@@ -65,6 +72,11 @@ const rows = ref<any[]>([])
 const total = ref(0)
 const page = reactive({ current: 1, size: 10 })
 const query = reactive<any>({ like_code: '', like_outboundCode: '', status: '' })
+const canAudit = computed(() => {
+  const permissions = UserModule.permissions || []
+  return permissions.includes('*') || permissions.includes('handover:audit')
+})
+const auditTitle = (row: any) => `复核人：${row.auditApprover || '—'}，复核时间：${String(row.auditTime || '').replace('T', ' ').slice(0, 16)}`
 
 async function load() {
   loading.value = true

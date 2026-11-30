@@ -196,13 +196,7 @@ public class HandoverController extends BaseController {
         if (lists.isEmpty()) {
             throw new BizException("出库单没有明细");
         }
-        int expectedNum = 0;
-        for (OutboundListEntity item : lists) {
-            BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
-            BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
-            BigDecimal actual = planned.subtract(diff);
-            expectedNum += Math.max(0, actual.intValue());
-        }
+        int expectedNum = expectedNum(lists);
         int actualNum;
         if (data.get("actualNum") != null) {
             actualNum = Integer.parseInt(String.valueOf(data.get("actualNum")));
@@ -217,8 +211,19 @@ public class HandoverController extends BaseController {
         String mismatchReason = data.get("mismatchReason") != null
                 ? String.valueOf(data.get("mismatchReason")).trim()
                 : task.getMismatchReason();
-        if (actualNum != expectedNum && (mismatchReason == null || mismatchReason.isBlank())) {
-            throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
+        if (actualNum != expectedNum) {
+            if (task.getAuditApprover() == null || task.getAuditApprover().isBlank()
+                    || task.getAuditTime() == null) {
+                throw new BizException("件数不符，需先由具备 handover:audit 权限的人员复核确认：应交 "
+                        + expectedNum + "，实交 " + actualNum);
+            }
+            if (task.getActualNum() == null || task.getActualNum() != actualNum) {
+                throw new BizException("复核件数与实交件数不一致：复核 " + task.getActualNum()
+                        + "，实交 " + actualNum + "，请重新复核");
+            }
+            if (mismatchReason == null || mismatchReason.isBlank()) {
+                throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
+            }
         }
         if (handoverMapper.completeIfRunning(id, LocalDateTime.now()) == 0) {
             HandoverEntity latest = handoverService.getById(id);
@@ -301,6 +306,7 @@ public class HandoverController extends BaseController {
     @Operation(summary = "交接前复核：重称重数并登记差异")
     @PutMapping("/audit")
     public R<Void> audit(@RequestBody Map<String, Object> data) {
+        StpUtil.checkPermission("handover:audit");
         Long id = Long.valueOf(String.valueOf(data.get("id")));
         HandoverEntity task = handoverService.getById(id);
         if (task == null) {
@@ -308,6 +314,9 @@ public class HandoverController extends BaseController {
         }
         if (task.getStatus() == 2) {
             throw new BizException("交接已完成，不能再复核");
+        }
+        if (task.getStatus() == 3) {
+            throw new BizException("交接任务已取消");
         }
         Integer actualNum = data.get("actualNum") == null
                 ? task.getActualNum()
@@ -318,18 +327,50 @@ public class HandoverController extends BaseController {
         String reason = data.get("mismatchReason") == null
                 ? task.getMismatchReason()
                 : String.valueOf(data.get("mismatchReason")).trim();
-        String approver = "system";
-        try {
-            approver = StpUtil.getSession().getString("username");
-        } catch (Exception ignored) {
+        OutboundEntity outbound = outboundService.getById(task.getMasterId());
+        if (outbound == null) {
+            throw new BizException("出库单不存在");
+        }
+        List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+        int expectedNum = expectedNum(lists);
+        if (actualNum != expectedNum && (reason == null || reason.isBlank())) {
+            throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
         }
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
         update.setActualNum(actualNum);
         update.setMismatchReason(reason);
-        update.setRemark("复核人：" + approver + (reason == null || reason.isBlank() ? "" : "；差异：" + reason));
+        update.setAuditApprover(currentAuditor());
+        update.setAuditTime(LocalDateTime.now());
         handoverService.updateById(update);
         return success();
+    }
+
+    private int expectedNum(List<OutboundListEntity> lists) {
+        if (lists == null || lists.isEmpty()) {
+            throw new BizException("出库单没有明细");
+        }
+        int expectedNum = 0;
+        for (OutboundListEntity item : lists) {
+            BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+            BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
+            BigDecimal actual = planned.subtract(diff);
+            expectedNum += Math.max(0, actual.intValue());
+        }
+        return expectedNum;
+    }
+
+    private String currentAuditor() {
+        try {
+            String username = StpUtil.getSession().getString("username");
+            if (username != null && !username.isBlank()) {
+                return username;
+            }
+            return "user-" + StpUtil.getLoginIdAsLong();
+        } catch (Exception e) {
+            throw new BizException("无法识别复核人，请重新登录");
+        }
     }
 
     private void markOutbound(Long masterId, int status) {
