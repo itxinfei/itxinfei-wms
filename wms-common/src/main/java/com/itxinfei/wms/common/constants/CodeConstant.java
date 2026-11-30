@@ -32,6 +32,8 @@ public interface CodeConstant {
     String HANDOVER = "HJ";
     // 库内加工/拆合单
     String PROCESS = "JG";
+    // 跨仓调拨单
+    String TRANSFER = "DB";
     // 货主
     String OWNER = "HZ";
 }

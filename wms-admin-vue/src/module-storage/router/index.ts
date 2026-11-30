@@ -94,6 +94,17 @@ export default [
         }
       },
       {
+        path: 'transfer',
+        component: () =>
+          import(
+            /* webpackChunkName: "transfer" */ '@/module-storage/pages/transfer/index.vue'
+          ),
+        name: 'Transfer',
+        meta: {
+          title: '跨仓调拨'
+        }
+      },
+      {
         path: 'latest-storage',
         component: () =>
           import(

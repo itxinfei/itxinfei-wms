@@ -229,6 +229,18 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/transfer',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'TransferList',
+        component: () => import('@/module-storage/pages/transfer/index.vue'),
+        meta: { title: '跨仓调拨', icon: 'Switch' }
+      }
+    ]
+  },
+  {
     path: '/picking',
     component: Layout,
     children: [

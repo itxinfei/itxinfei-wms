@@ -8,6 +8,7 @@
     { "name": "outbound", "path": "/#/outbound" },
     { "name": "wave", "path": "/#/wave" },
     { "name": "inner-process", "path": "/#/inner-process" },
+    { "name": "transfer", "path": "/#/transfer" },
     { "name": "check-task", "path": "/#/check-task" },
     { "name": "stock-record", "path": "/#/stock-record" },
     { "name": "receiving", "path": "/#/receiving" },

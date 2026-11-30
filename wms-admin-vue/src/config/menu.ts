@@ -33,7 +33,7 @@ export const MENU_GROUPS: MenuGroupConfig[] = [
     key: 'group:stock',
     title: '库存与盘点',
     icon: 'Coin',
-    routes: ['CheckList', 'CheckTask', 'StorageLossProfit', 'InnerProcessList', 'StockList', 'StockRecord']
+    routes: ['CheckList', 'CheckTask', 'StorageLossProfit', 'InnerProcessList', 'TransferList', 'StockList', 'StockRecord']
   },
   {
     key: 'group:device',
