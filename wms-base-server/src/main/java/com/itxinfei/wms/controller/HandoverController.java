@@ -6,11 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
-import com.itxinfei.wms.common.constants.CodeConstant;
 import com.itxinfei.wms.dao.HandoverMapper;
 import com.itxinfei.wms.dao.StockMapper;
 import com.itxinfei.wms.entity.*;
-import com.itxinfei.wms.factory.CodeFactory;
 import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,7 +37,6 @@ public class HandoverController extends BaseController {
     private final StockService stockService;
     private final StockRecordService stockRecordService;
     private final StockMapper stockMapper;
-    private final CodeFactory codeFactory;
     private final OutboundTaskMirrorService mirrorService;
 
     public HandoverController(HandoverService handoverService, HandoverGroupService handoverGroupService,
@@ -47,7 +44,7 @@ public class HandoverController extends BaseController {
                               OutboundService outboundService,
                               OutboundListService outboundListService, StockService stockService,
                               StockRecordService stockRecordService, StockMapper stockMapper,
-                              CodeFactory codeFactory, OutboundTaskMirrorService mirrorService) {
+                              OutboundTaskMirrorService mirrorService) {
         this.handoverService = handoverService;
         this.handoverGroupService = handoverGroupService;
         this.handoverMapper = handoverMapper;
@@ -56,7 +53,6 @@ public class HandoverController extends BaseController {
         this.stockService = stockService;
         this.stockRecordService = stockRecordService;
         this.stockMapper = stockMapper;
-        this.codeFactory = codeFactory;
         this.mirrorService = mirrorService;
     }
 
@@ -108,6 +104,10 @@ public class HandoverController extends BaseController {
         if (outbound.getStatus() >= 6) {
             throw new BizException("出库单已交接完成，不能重复建交接任务：" + outbound.getCode());
         }
+        HandoverEntity active = handoverGroupService.activeTaskOf(outbound.getId());
+        if (active != null) {
+            throw new BizException("该出库单已在交接任务中，不能重复创建：" + active.getCode());
+        }
         long exists = handoverService.lambdaQuery()
                 .eq(HandoverEntity::getMasterId, data.getMasterId())
                 .ne(HandoverEntity::getStatus, 3)
@@ -115,24 +115,15 @@ public class HandoverController extends BaseController {
         if (exists > 0) {
             throw new BizException("该出库单已有交接任务，不能重复创建：" + outbound.getCode());
         }
-        if (data.getCode() == null || data.getCode().isBlank()) {
-            data.setCode(codeFactory.nextCode(CodeConstant.HANDOVER));
-        }
-        data.setStatus(0);
-        data.setActualNum(null);
-        data.setMismatchReason(null);
-        data.setAuditApprover(null);
-        data.setAuditTime(null);
-        data.setCompletionTime(null);
-        data.setOutboundCode(outbound.getCode());
-        data.setWarehouseId(outbound.getWarehouseId());
-        data.setWarehouseName(outbound.getWarehouseName());
-        data.setCarrierId(outbound.getCarrierId());
-        data.setCarrierName(outbound.getCarrierName());
-        handoverService.save(data);
-        handoverGroupService.link(data, outbound);
-        markOutbound(data.getMasterId(), 5);
-        return success(data);
+        HandoverEntity draft = new HandoverEntity();
+        draft.setHandoverName(data.getHandoverName());
+        draft.setDriverName(data.getDriverName());
+        draft.setDriverPhone(data.getDriverPhone());
+        draft.setVehicleNo(data.getVehicleNo());
+        draft.setRemark(data.getRemark());
+        HandoverEntity task = handoverGroupService.attach(outbound, draft);
+        markOutbound(outbound.getId(), 5);
+        return success(task);
     }
 
     @Operation(summary = "修改交接任务")
@@ -177,11 +168,14 @@ public class HandoverController extends BaseController {
                 throw new BizException(5001, "出库单已交接，不能删除交接任务");
             }
             if (outbound.getStatus() != null && outbound.getStatus() == 5) {
-                outboundService.lambdaUpdate()
+                boolean reverted = outboundService.lambdaUpdate()
                         .eq(OutboundEntity::getId, outboundId)
                         .eq(OutboundEntity::getStatus, 5)
                         .set(OutboundEntity::getStatus, 4)
                         .update();
+                if (!reverted) {
+                    throw new BizException(5001, "出库单状态已变化，请刷新后重试：" + outbound.getCode());
+                }
             }
         }
         handoverGroupService.unlinkAll(id);
@@ -211,8 +205,9 @@ public class HandoverController extends BaseController {
         if (data.get("handoverName") != null) {
             update.set(HandoverEntity::getHandoverName, String.valueOf(data.get("handoverName")));
         }
-        if (data.get("license") != null) {
-            update.set(HandoverEntity::getRemark, String.valueOf(data.get("license")));
+        if (data.get("vehicleNo") != null || data.get("license") != null) {
+            Object vehicle = data.get("vehicleNo") != null ? data.get("vehicleNo") : data.get("license");
+            update.set(HandoverEntity::getVehicleNo, String.valueOf(vehicle).trim());
         }
         if (!update.update()) {
             HandoverEntity latest = handoverService.getById(id);

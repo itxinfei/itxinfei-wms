@@ -7,6 +7,7 @@ import com.itxinfei.wms.entity.OutboundEntity;
 import com.itxinfei.wms.factory.CodeFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,14 @@ public class HandoverGroupService {
      */
     @Transactional(rollbackFor = Exception.class)
     public HandoverEntity attach(OutboundEntity outbound) {
+        return attach(outbound, null);
+    }
+
+    /**
+     * 挂接交接任务。手工新建时传入 draft，仅用于补全新任务或已有任务中为空的交接信息。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public HandoverEntity attach(OutboundEntity outbound, HandoverEntity draft) {
         HandoverEntity target = findGroup(outbound);
         if (target == null) {
             target = new HandoverEntity();
@@ -42,10 +51,40 @@ public class HandoverGroupService {
             target.setCarrierId(outbound.getCarrierId());
             target.setCarrierName(outbound.getCarrierName());
             target.setStatus(0);
+            if (draft != null) {
+                fillIfBlank(target, draft);
+            }
             handoverService.save(target);
+        } else if (draft != null && fillIfBlank(target, draft)) {
+            handoverService.updateById(target);
         }
         link(target, outbound);
         return target;
+    }
+
+    private boolean fillIfBlank(HandoverEntity target, HandoverEntity draft) {
+        boolean changed = false;
+        if (!StringUtils.hasText(target.getHandoverName()) && StringUtils.hasText(draft.getHandoverName())) {
+            target.setHandoverName(draft.getHandoverName());
+            changed = true;
+        }
+        if (!StringUtils.hasText(target.getDriverName()) && StringUtils.hasText(draft.getDriverName())) {
+            target.setDriverName(draft.getDriverName());
+            changed = true;
+        }
+        if (!StringUtils.hasText(target.getDriverPhone()) && StringUtils.hasText(draft.getDriverPhone())) {
+            target.setDriverPhone(draft.getDriverPhone());
+            changed = true;
+        }
+        if (!StringUtils.hasText(target.getVehicleNo()) && StringUtils.hasText(draft.getVehicleNo())) {
+            target.setVehicleNo(draft.getVehicleNo());
+            changed = true;
+        }
+        if (!StringUtils.hasText(target.getRemark()) && StringUtils.hasText(draft.getRemark())) {
+            target.setRemark(draft.getRemark());
+            changed = true;
+        }
+        return changed;
     }
 
     private HandoverEntity findGroup(OutboundEntity outbound) {
@@ -85,7 +124,7 @@ public class HandoverGroupService {
         link.setOutboundId(outbound.getId());
         link.setOutboundCode(outbound.getCode());
         linkService.save(link);
-        rebuildOutboundCode(handover.getId(), outbound.getCode());
+        handover.setOutboundCode(rebuildOutboundCode(handover.getId(), outbound.getCode()));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -100,6 +139,22 @@ public class HandoverGroupService {
                 .eq(HandoverOutboundEntity::getHandoverId, handoverId)
                 .orderByAsc(HandoverOutboundEntity::getId)
                 .list();
+    }
+
+    public HandoverEntity activeTaskOf(Long outboundId) {
+        if (outboundId == null) {
+            return null;
+        }
+        List<HandoverOutboundEntity> links = linkService.lambdaQuery()
+                .eq(HandoverOutboundEntity::getOutboundId, outboundId)
+                .list();
+        for (HandoverOutboundEntity link : links) {
+            HandoverEntity task = handoverService.getById(link.getHandoverId());
+            if (task != null && task.getStatus() != null && task.getStatus() != 3) {
+                return task;
+            }
+        }
+        return null;
     }
 
     public List<Long> outboundIds(HandoverEntity handover) {
@@ -122,7 +177,7 @@ public class HandoverGroupService {
                 .collect(Collectors.toList());
     }
 
-    private void rebuildOutboundCode(Long handoverId, String fallbackCode) {
+    private String rebuildOutboundCode(Long handoverId, String fallbackCode) {
         List<String> codes = outboundCodes(handoverId);
         if (codes.isEmpty() && fallbackCode != null) {
             codes = List.of(fallbackCode);
@@ -134,5 +189,6 @@ public class HandoverGroupService {
                     .set(HandoverEntity::getOutboundCode, value)
                     .update();
         }
+        return value;
     }
 }
