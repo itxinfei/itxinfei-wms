@@ -6,6 +6,7 @@
     { "name": "stock", "path": "/#/stock" },
     { "name": "receipt", "path": "/#/receipt" },
     { "name": "outbound", "path": "/#/outbound" },
+    { "name": "handover", "path": "/#/handover" },
     { "name": "wave", "path": "/#/wave" },
     { "name": "inner-process", "path": "/#/inner-process" },
     { "name": "transfer", "path": "/#/transfer" },
