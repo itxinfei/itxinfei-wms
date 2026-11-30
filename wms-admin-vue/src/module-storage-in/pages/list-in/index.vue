@@ -207,7 +207,15 @@
 
     <el-drawer v-model="drawer.visible" title="入库单明细" size="920px">
       <div class="drawer-actions">
-        <el-button v-if="drawer.detail" type="primary" plain @click="printInbound">打印单据</el-button>
+        <el-dropdown v-if="drawer.detail" trigger="click" @command="printInbound">
+          <el-button type="primary" plain>打印单据</el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="A4">A4 打印</el-dropdown-item>
+              <el-dropdown-item command="A5">A5 打印</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
       </div>
       <DocumentStageBar
         v-if="drawer.detail"
@@ -630,7 +638,7 @@ async function openDetail(row: any) {
   drawer.visible = true
 }
 
-function printInbound() {
+function printInbound(paper: 'A4' | 'A5' = 'A4') {
   try {
     const detail = drawer.detail || {}
     const planTotal = drawer.lines.reduce((sum: number, row: any) => sum + Number(row.planNum || 0), 0)
@@ -638,6 +646,7 @@ function printInbound() {
     printDocument({
       title: '入库单',
       code: detail.code,
+      paper,
       meta: [
         { label: '仓库', value: warehouseMap.value[detail.warehouseId] || '—' },
         { label: '货主', value: ownerMap.value[detail.ownerId] || '—' },
@@ -647,15 +656,15 @@ function printInbound() {
         { label: '创建时间', value: fmtTime(detail.createTime) }
       ],
       columns: [
-        { key: 'index', label: '#', align: 'center', width: '5%' },
-        { key: 'goodsCode', label: '货品编码', width: '15%' },
-        { key: 'goodsName', label: '货品名称', width: '22%' },
+        { key: 'index', label: '#', align: 'center', width: '4%' },
+        { key: 'goodsCode', label: '货品编码', width: '18%' },
+        { key: 'goodsName', label: '货品名称', width: '13%' },
         { key: 'planNum', label: '计划数量', align: 'right', width: '10%' },
         { key: 'receivedNum', label: '实收数量', align: 'right', width: '10%' },
-        { key: 'batchNo', label: '批次', width: '13%' },
-        { key: 'produceDate', label: '生产日期', align: 'center', width: '11%' },
-        { key: 'expireDate', label: '过期日期', align: 'center', width: '11%' },
-        { key: 'remark', label: '备注', width: '13%' }
+        { key: 'batchNo', label: '批次', width: '11%' },
+        { key: 'produceDate', label: '生产日期', align: 'center', width: '12%' },
+        { key: 'expireDate', label: '过期日期', align: 'center', width: '12%' },
+        { key: 'remark', label: '备注', width: '10%' }
       ],
       rows: drawer.lines.map((row: any, index: number) => ({ ...row, index: index + 1 })),
       totals: [

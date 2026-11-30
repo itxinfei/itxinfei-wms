@@ -1,4 +1,5 @@
 export type PrintAlign = 'left' | 'right' | 'center'
+export type PrintPaper = 'A4' | 'A5'
 
 export interface PrintColumn {
   key: string
@@ -20,6 +21,7 @@ export interface PrintTotal {
 export interface PrintOptions {
   title: string
   code: string
+  paper?: PrintPaper
   meta: PrintMeta[]
   columns: PrintColumn[]
   rows: Record<string, any>[]
@@ -59,6 +61,10 @@ function tableRow(cells: string[], tag: 'td' | 'th', columns: PrintColumn[]): st
 }
 
 export function buildPrintHtml(options: PrintOptions): string {
+  const paper = options.paper === 'A5' ? 'A5' : 'A4'
+  const pageSize = paper === 'A5' ? 'A5 portrait' : 'A4 portrait'
+  const pageMargin = paper === 'A5' ? '8mm' : '12mm'
+  const bodyClass = paper === 'A5' ? ' class="paper-a5"' : ''
   const columns = options.columns
   const head = tableRow(columns.map(column => escapeHtml(column.label)), 'th', columns)
   const body = options.rows.length
@@ -82,7 +88,7 @@ export function buildPrintHtml(options: PrintOptions): string {
 <meta charset="utf-8" />
 <title>${escapeHtml(options.title)} ${escapeHtml(options.code)}</title>
 <style>
-  @page { size: A4 portrait; margin: 12mm; }
+  @page { size: ${pageSize}; margin: ${pageMargin}; }
   * { box-sizing: border-box; }
   body { margin: 0; color: #111827; font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; font-size: 12px; line-height: 1.5; }
   .doc { width: 100%; }
@@ -116,9 +122,25 @@ export function buildPrintHtml(options: PrintOptions): string {
   .sign-item { display: flex; align-items: flex-end; gap: 6px; }
   .sign-item i { flex: 1; border-bottom: 1px solid #111827; height: 18px; }
   .foot { margin-top: 20px; color: #9ca3af; font-size: 10px; text-align: right; }
+  body.paper-a5 { font-size: 10px; }
+  body.paper-a5 .head { padding-bottom: 8px; }
+  body.paper-a5 .brand-mark { font-size: 16px; }
+  body.paper-a5 .brand-name { font-size: 10px; }
+  body.paper-a5 .title h1 { font-size: 18px; letter-spacing: 3px; }
+  body.paper-a5 .title p { font-size: 10px; }
+  body.paper-a5 .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 8px 0; }
+  body.paper-a5 table { margin-top: 8px; }
+  body.paper-a5 th, body.paper-a5 td { padding: 3px 3px; }
+  body.paper-a5 th, body.paper-a5 td { font-size: 9px; }
+  body.paper-a5 th { font-size: 10px; }
+  body.paper-a5 .totals { gap: 12px; padding: 7px 0; }
+  body.paper-a5 .totals b { font-size: 12px; }
+  body.paper-a5 .remark { margin-top: 6px; min-height: 26px; }
+  body.paper-a5 .sign { margin-top: 18px; gap: 10px; }
+  body.paper-a5 .foot { margin-top: 10px; }
 </style>
 </head>
-<body>
+<body${bodyClass}>
 <div class="doc">
   <div class="head">
     <div class="brand"><span class="brand-mark">心飞 WMS</span><span class="brand-name">仓储作业单据</span></div>

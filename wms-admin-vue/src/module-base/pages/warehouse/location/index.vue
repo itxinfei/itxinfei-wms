@@ -12,12 +12,17 @@
     :fields="fields"
     :filters="filters"
     dialog-width="620px"
-    :actions-width="130"
+    :actions-width="160"
   >
     <template #toolbar>
       <el-button @click="importVisible = true">导入库位</el-button>
     </template>
+    <template #row-actions="{ row }">
+      <el-button link type="primary" @click="openBarcode(row)">条码</el-button>
+    </template>
   </SimpleCrud>
+
+  <BarcodeLabelDialog ref="barcodeDialog" />
 
   <el-dialog v-model="importVisible" title="导入库位" width="540px">
     <el-form label-width="80px">
@@ -68,6 +73,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import SimpleCrud from '@/components/simple-crud/index.vue'
+import BarcodeLabelDialog from '@/components/barcode-label/index.vue'
 import { changeLocationStatus, deleteLocation, getLocationPaging } from '@/module-base/api/location'
 import { getAllAreaList } from '@/module-base/api/area'
 import request, { createFormAPI } from '@/utils/request'
@@ -75,6 +81,7 @@ import request, { createFormAPI } from '@/utils/request'
 defineOptions({ name: 'Location' })
 
 const crudRef = ref<any>()
+const barcodeDialog = ref<any>()
 const importVisible = ref(false)
 const importAreaId = ref<any>('')
 const importFile = ref<File | null>(null)
@@ -230,6 +237,20 @@ async function submitImport() {
   } finally {
     importing.value = false
   }
+}
+
+function openBarcode(row: any) {
+  const areaName = areaMap.value[String(row.areaId)] || ''
+  barcodeDialog.value?.open({
+    title: row.name || row.code,
+    subtitle: areaName ? `${row.code} · ${areaName}` : row.code,
+    code: row.code,
+    barcode: row.code,
+    meta: [
+      typeMap[row.type] ? `类型：${typeMap[row.type]}` : '',
+      `坐标：${row.rowNo ?? '-'}-${row.colNo ?? '-'}-${row.layerNo ?? '-'}`
+    ].filter(Boolean)
+  })
 }
 
 onMounted(async () => {

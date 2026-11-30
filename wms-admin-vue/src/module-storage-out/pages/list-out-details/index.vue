@@ -13,7 +13,15 @@
           {{ statusText(header.status) }}
         </el-tag>
         <div class="wms-toolbar-right">
-          <el-button v-if="header.code" type="primary" plain @click="printOutbound">打印单据</el-button>
+          <el-dropdown v-if="header.code" trigger="click" @command="printOutbound">
+            <el-button type="primary" plain>打印单据</el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="A4">A4 打印</el-dropdown-item>
+                <el-dropdown-item command="A5">A5 打印</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <el-button @click="router.push('/outbound')">返回列表</el-button>
           <el-button v-if="header.status === 1" type="primary" @click="createPicking">生成拣货</el-button>
           <el-button v-if="header.status === 1 || header.status === 2" type="danger" plain @click="cancel">取消</el-button>
@@ -166,13 +174,14 @@ async function cancel() {
   load()
 }
 
-function printOutbound() {
+function printOutbound(paper: 'A4' | 'A5' = 'A4') {
   try {
     const planTotal = lists.value.reduce((sum, row) => sum + Number(row.outboundNum || 0), 0)
     const pickedTotal = lists.value.reduce((sum, row) => sum + Number(row.pickingNum || 0), 0)
     printDocument({
       title: '出库单',
       code: header.value.code,
+      paper,
       meta: [
         { label: '仓库', value: header.value.warehouseName },
         { label: '货主', value: header.value.ownerName },

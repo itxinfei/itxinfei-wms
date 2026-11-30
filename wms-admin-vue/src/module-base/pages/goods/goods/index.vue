@@ -11,15 +11,23 @@
     :fields="fields"
     :filters="filters"
     dialog-width="640px"
-  />
+  >
+    <template #row-actions="{ row }">
+      <el-button link type="primary" @click="openBarcode(row)">条码</el-button>
+    </template>
+  </SimpleCrud>
+  <BarcodeLabelDialog ref="barcodeDialog" />
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import SimpleCrud from '@/components/simple-crud/index.vue'
+import BarcodeLabelDialog from '@/components/barcode-label/index.vue'
 import { addGoods, deleteGoods, getGoodsList, getGoodsTypeList, updateGoods } from '@/module-base/api/goods'
 
 defineOptions({ name: 'Goods' })
+
+const barcodeDialog = ref<any>()
 
 const types = ref<any[]>([])
 const ready = ref(false)
@@ -90,6 +98,25 @@ const fields = computed(() => [
   { prop: 'status', label: '状态', type: 'switch' as const },
   { prop: 'remark', label: '备注', type: 'textarea' as const, maxlength: 255 }
 ])
+
+function openBarcode(row: any) {
+  const barcodes = String(row.barcode || '')
+    .split(/[,，]/)
+    .map(value => value.trim())
+    .filter(Boolean)
+  const meta = [
+    typeMap.value[row.typeId] ? `类型：${typeMap.value[row.typeId]}` : '',
+    row.spec ? `规格：${row.spec}` : '',
+    row.unit ? `单位：${row.unit}` : ''
+  ].filter(Boolean)
+  barcodeDialog.value?.open({
+    title: row.name || row.code,
+    subtitle: row.code,
+    code: row.code,
+    barcode: barcodes[0] || row.code,
+    meta
+  })
+}
 
 onMounted(async () => {
   try {
