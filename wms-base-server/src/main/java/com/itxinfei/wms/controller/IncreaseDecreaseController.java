@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,9 +78,12 @@ public class IncreaseDecreaseController extends BaseController {
     @Operation(summary = "新增损益单")
     @PostMapping
     public R<IncreaseDecreaseEntity> save(@RequestBody IncreaseDecreaseEntity data) {
-        if (data.getStatus() == null) {
-            data.setStatus(1);
+        if (data.getStatus() != null && data.getStatus() != 1) {
+            throw new BizException("新建损益单状态只能为待审核");
         }
+        data.setStatus(1);
+        data.setApprover(null);
+        data.setApproveTime(null);
         increaseDecreaseService.save(data);
         return success(data);
     }
@@ -87,6 +91,19 @@ public class IncreaseDecreaseController extends BaseController {
     @Operation(summary = "修改损益单")
     @PutMapping
     public R<Void> update(@RequestBody IncreaseDecreaseEntity data) {
+        IncreaseDecreaseEntity existing = increaseDecreaseService.getById(data.getId());
+        if (existing == null) {
+            throw new BizException("损益单不存在");
+        }
+        if (existing.getStatus() == null || existing.getStatus() != 1) {
+            throw new BizException("仅待审核损益单可修改");
+        }
+        if (data.getStatus() != null && data.getStatus() != 1) {
+            throw new BizException("不能通过修改接口变更状态，请使用审核或取消");
+        }
+        data.setStatus(1);
+        data.setApprover(null);
+        data.setApproveTime(null);
         increaseDecreaseService.updateById(data);
         return success();
     }
@@ -94,6 +111,13 @@ public class IncreaseDecreaseController extends BaseController {
     @Operation(summary = "删除损益单")
     @DeleteMapping
     public R<Void> delete(@RequestParam Long id) {
+        IncreaseDecreaseEntity existing = increaseDecreaseService.getById(id);
+        if (existing == null) {
+            throw new BizException("损益单不存在");
+        }
+        if (existing.getStatus() == null || existing.getStatus() != 1) {
+            throw new BizException("仅待审核损益单可删除");
+        }
         increaseDecreaseService.removeById(id);
         return success();
     }
@@ -144,7 +168,9 @@ public class IncreaseDecreaseController extends BaseController {
         BigDecimal qty = loss.getIdNum() == null ? BigDecimal.ZERO : loss.getIdNum();
         BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
         BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
-        if (increaseDecreaseMapper.approveIfPending(id) == 0) {
+        String approver = currentApprover();
+        LocalDateTime approveTime = LocalDateTime.now();
+        if (increaseDecreaseMapper.approveIfPending(id, approver, approveTime) == 0) {
             IncreaseDecreaseEntity latest = increaseDecreaseService.getById(id);
             if (latest != null && latest.getStatus() == 2) {
                 return success();
@@ -179,17 +205,19 @@ public class IncreaseDecreaseController extends BaseController {
         record.setResultFree(afterFree);
         record.setStatus(1);
         stockRecordService.save(record);
-
-        String approver = "system";
-        try {
-            approver = StpUtil.getSession().getString("username");
-        } catch (Exception ignored) {
-        }
-        IncreaseDecreaseEntity update = new IncreaseDecreaseEntity();
-        update.setId(id);
-        update.setRemark("审核人：" + approver);
-        increaseDecreaseService.updateById(update);
         return success();
+    }
+
+    private String currentApprover() {
+        try {
+            String username = StpUtil.getSession().getString("username");
+            if (username != null && !username.isBlank()) {
+                return username;
+            }
+            return "user-" + StpUtil.getLoginIdAsLong();
+        } catch (Exception e) {
+            throw new BizException("无法识别审核人，请重新登录");
+        }
     }
 
     @Operation(summary = "损益汇总")

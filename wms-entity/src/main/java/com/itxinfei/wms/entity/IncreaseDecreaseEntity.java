@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import lombok.ToString;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Data
 @ToString(callSuper = true)
@@ -25,6 +26,8 @@ public class IncreaseDecreaseEntity extends BaseEntity {
     @TableField("id_num") private BigDecimal idNum;
     @TableField("id_money") private BigDecimal idMoney;
     @TableField("status") private Integer status;
+    @TableField("approver") private String approver;
+    @TableField("approve_time") private LocalDateTime approveTime;
     @TableField("warehouse_name") private String warehouseName;
     @TableField("area_name") private String areaName;
     @TableField("location_name") private String locationName;

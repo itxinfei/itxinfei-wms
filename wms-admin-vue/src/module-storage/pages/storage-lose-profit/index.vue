@@ -14,7 +14,7 @@
     <div class="wms-panel">
       <el-table v-loading="loading" :data="rows" border size="small">
         <el-table-column type="index" label="#" width="40" />
-        <el-table-column label="损益单号 / 盘点任务" width="178">
+        <el-table-column label="损益单号 / 盘点任务" width="170">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
@@ -22,7 +22,7 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="仓库 / 库区库位" width="230">
+        <el-table-column label="仓库 / 库区库位" width="215">
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.warehouseName">{{ row.warehouseName || '—' }}</span>
@@ -30,16 +30,21 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="goodsName" label="货品" min-width="138" show-overflow-tooltip />
+        <el-table-column prop="goodsName" label="货品" min-width="132" show-overflow-tooltip />
         <el-table-column label="损益类型" width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain" :type="Number(row.idNum || 0) >= 0 ? 'success' : 'danger'">{{ lossType(row) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="idNum" label="损益数量" width="80" align="right" />
-        <el-table-column prop="idMoney" label="损益金额" width="82" align="right" />
-        <el-table-column prop="status" label="状态" width="85" align="center">
-          <template #default="{ row }"><el-tag size="small" effect="plain" :type="['warning','success','info'][row.status - 1]">{{ ['待审核','已审核','已取消'][row.status - 1] }}</el-tag></template>
+        <el-table-column prop="idNum" label="损益数量" width="78" align="right" />
+        <el-table-column prop="idMoney" label="损益金额" width="80" align="right" />
+        <el-table-column prop="status" label="状态 / 审核人" width="120" align="center">
+          <template #default="{ row }">
+            <div class="wms-cell-stack">
+              <el-tag size="small" effect="plain" :type="['warning','success','info'][row.status - 1]">{{ ['待审核','已审核','已取消'][row.status - 1] }}</el-tag>
+              <span v-if="row.status === 2" class="wms-cell-sub" :title="`${row.approver || '—'} ${formatTime(row.approveTime)}`">{{ row.approver || '—' }} {{ formatTime(row.approveTime) }}</span>
+            </div>
+          </template>
         </el-table-column>
         <el-table-column label="操作" width="110">
           <template #default="{ row }">
@@ -87,6 +92,10 @@ const lossType = (row: any) => {
   const num = Number(row.idNum || 0)
   if (!num) return '—'
   return num > 0 ? '盘盈' : '盘亏'
+}
+const formatTime = (value: any) => {
+  if (!value) return ''
+  return String(value).replace('T', ' ').slice(5, 16)
 }
 async function audit(row: any) {
   if (!(await confirmDialog(`审核「${row.code}」将按损益数量调整库存，确认？`, '审核损益单'))) {
