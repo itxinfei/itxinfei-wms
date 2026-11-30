@@ -1,4 +1,6 @@
-![心飞 WMS](docs/brand/png/readme-banner-1600x600.png)
+<p align="center">
+  <img src="docs/brand/banner.png" alt="心飞仓储 · XINFEI WMS" width="100%">
+</p>
 
 <div align="center">
 
