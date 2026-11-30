@@ -217,6 +217,18 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/inner-process',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'InnerProcessList',
+        component: () => import('@/module-storage/pages/inner-process/index.vue'),
+        meta: { title: '库内加工 / 拆合', icon: 'Operation' }
+      }
+    ]
+  },
+  {
     path: '/picking',
     component: Layout,
     children: [

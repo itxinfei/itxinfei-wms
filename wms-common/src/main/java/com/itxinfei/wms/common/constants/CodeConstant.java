@@ -30,6 +30,8 @@ public interface CodeConstant {
     String PICKING = "PJ";
     // 交接任务
     String HANDOVER = "HJ";
+    // 库内加工/拆合单
+    String PROCESS = "JG";
     // 货主
     String OWNER = "HZ";
 }

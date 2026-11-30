@@ -70,6 +70,15 @@ public interface StockMapper extends BaseMapper<StockEntity> {
     int deductPending(@Param("id") Long id, @Param("qty") BigDecimal qty);
 
     /**
+     * 库内加工/拆合投料：从可用库存直接扣减总量与可用量，不经过冻结。
+     */
+    @Update("update wms_stock set total = total - #{qty}, free = free - #{qty}, version = version + 1 " +
+            "where id = #{id} and status = 1 and total >= #{qty} and free >= #{qty} and logic_del = 1 " +
+            "and not exists (select 1 from wms_location_lock l where l.location_id = #{locationId} " +
+            "and l.status = 1 and l.logic_del = 1)")
+    int consumeFree(@Param("id") Long id, @Param("locationId") Long locationId, @Param("qty") BigDecimal qty);
+
+    /**
      * 损益调整：只改总量与可用量，库存恒等式 total = frozen + free 保持成立。
      */
     @Update("update wms_stock set total = total + #{delta}, free = free + #{delta}, " +

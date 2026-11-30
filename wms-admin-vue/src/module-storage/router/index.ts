@@ -83,6 +83,17 @@ export default [
         }
       },
       {
+        path: 'inner-process',
+        component: () =>
+          import(
+            /* webpackChunkName: "inner-process" */ '@/module-storage/pages/inner-process/index.vue'
+          ),
+        name: 'InnerProcess',
+        meta: {
+          title: '库内加工 / 拆合'
+        }
+      },
+      {
         path: 'latest-storage',
         component: () =>
           import(
