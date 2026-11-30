@@ -241,7 +241,7 @@ function kindOf(code: string): { kind: string; label: string } | null {
   if (upper.startsWith('AR-')) return { kind: 'area', label: '库区码' }
   if (/^(RK|RCPT-|RCV-|GRD-)/.test(upper)) return { kind: 'task', label: '入库/上架任务码' }
   if (/^(CK|OUT-|PCK-|PJ)/.test(upper)) return { kind: 'task', label: '出库/拣货任务码' }
-  if (/^(HJ|PD|CHK-)/.test(upper)) return { kind: 'task', label: '交接/盘点任务码' }
+  if (/^(HJ|PDRW|PD-|CHK-)/.test(upper)) return { kind: 'task', label: '交接/盘点任务码' }
   return null
 }
 function barcodeList(row: any): string[] {
@@ -309,7 +309,7 @@ function handleScan(raw: string) {
   if (!code) return
   const scanned = kindOf(code)
   if (type.value === 'grounding') {
-    if (scanned && scanned.kind !== 'location') {
+    if (scanned?.kind === 'goods') {
       uni.showToast({ title: `这是${scanned.label}，当前需要库位码`, icon: 'none', duration: 3000 })
       return
     }
@@ -332,29 +332,31 @@ function handleScan(raw: string) {
     return
   }
   if (type.value === 'picking') {
-    const isLocation = code.startsWith('LOC-')
-    const row = rows.value.find((r: any) => isLocation ? matchLocationRow(r, code) : matchGoodsRow(r, code))
-    if (!row) {
-      uni.showToast({ title: isLocation ? '该库位不在本任务' : '货品不在本任务', icon: 'none', duration: 3000 })
+    const locationRow = rows.value.find((r: any) => matchLocationRow(r, code))
+    if (locationRow) {
+      locationRow._locationScan = code
+      checkRowLocation(locationRow)
       return
     }
-    if (isLocation) {
-      row._locationScan = code
-      checkRowLocation(row)
-    } else {
-      row._goodsScan = code
-      checkRowGoods(row)
+    const goodsRow = rows.value.find((r: any) => matchGoodsRow(r, code))
+    if (goodsRow) {
+      goodsRow._goodsScan = code
+      checkRowGoods(goodsRow)
+      return
     }
+    uni.showToast({
+      title: scanned?.kind === 'location' ? '该库位不在本任务' : '货品不在本任务',
+      icon: 'none'
+    })
     return
   }
   if (type.value === 'check') {
-    if (scanned && scanned.kind !== 'location') {
-      uni.showToast({ title: `这是${scanned.label}，当前需要库位码`, icon: 'none', duration: 3000 })
-      return
-    }
     const row = rows.value.find((r: any) => matchLocationRow(r, code))
     if (!row) {
-      uni.showToast({ title: '该库位不在本盘点任务', icon: 'none', duration: 3000 })
+      uni.showToast({
+        title: scanned && scanned.kind !== 'location' ? `这是${scanned.label}，当前需要库位码` : '该库位不在本盘点任务',
+        icon: 'none', duration: 3000
+      })
       return
     }
     row._locationScan = code
