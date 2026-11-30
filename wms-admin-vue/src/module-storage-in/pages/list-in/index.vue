@@ -82,7 +82,7 @@
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.mode === 'create' ? '新建入库单' : '编辑入库单'"
-      width="1120px"
+      width="min(960px, 94%)"
       :close-on-click-modal="false"
       destroy-on-close
     >
@@ -142,7 +142,7 @@
           </span>
         </div>
         <el-table :data="form.lists" border size="small">
-          <el-table-column label="货品" min-width="220">
+          <el-table-column label="货品" min-width="180">
             <template #default="{ row }">
               <el-select v-model="row.goodsId" filterable placeholder="选择货品" class="w-full">
                 <el-option
@@ -154,17 +154,17 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="计划数量" width="110">
+          <el-table-column label="计划数量" width="90">
             <template #default="{ row }">
               <el-input-number v-model="row.planNum" :min="1" :controls="false" class="w-full" />
             </template>
           </el-table-column>
-          <el-table-column label="批次号" width="150">
+          <el-table-column label="批次号" width="110">
             <template #default="{ row }">
               <el-input v-model="row.batchNo" maxlength="50" placeholder="选填" />
             </template>
           </el-table-column>
-          <el-table-column label="生产日期" width="150">
+          <el-table-column label="生产日期" width="120">
             <template #default="{ row }">
               <el-date-picker
                 v-model="row.produceDate"
@@ -175,7 +175,7 @@
               />
             </template>
           </el-table-column>
-          <el-table-column label="过期日期" width="150">
+          <el-table-column label="过期日期" width="120">
             <template #default="{ row }">
               <el-date-picker
                 v-model="row.expireDate"
@@ -186,12 +186,12 @@
               />
             </template>
           </el-table-column>
-          <el-table-column label="备注" min-width="140">
+          <el-table-column label="备注" min-width="90">
             <template #default="{ row }">
               <el-input v-model="row.remark" maxlength="255" placeholder="选填" />
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="70" align="center">
+          <el-table-column label="操作" width="50" align="center">
             <template #default="{ $index }">
               <el-button link type="danger" @click="form.lists.splice($index, 1)">删除</el-button>
             </template>
@@ -205,7 +205,7 @@
       </template>
     </el-dialog>
 
-    <el-drawer v-model="drawer.visible" title="入库单明细" size="920px">
+    <el-drawer v-model="drawer.visible" title="入库单明细" size="min(920px, 94%)">
       <div class="drawer-actions">
         <el-dropdown v-if="drawer.detail" trigger="click" @command="printInbound">
           <el-button type="primary" plain>打印单据</el-button>
@@ -235,14 +235,14 @@
       </el-descriptions>
 
       <el-table :data="drawer.lines" border size="small" class="detail-table">
-        <el-table-column prop="goodsCode" label="货品编码" width="120" />
-        <el-table-column prop="goodsName" label="货品名称" min-width="150" />
-        <el-table-column prop="planNum" label="计划数量" width="90" align="right" />
-        <el-table-column prop="receivedNum" label="实收数量" width="90" align="right" />
-        <el-table-column prop="batchNo" label="批次号" width="130" />
-        <el-table-column prop="produceDate" label="生产日期" width="110" />
-        <el-table-column prop="expireDate" label="过期日期" width="110" />
-        <el-table-column prop="remark" label="备注" min-width="130" show-overflow-tooltip />
+        <el-table-column prop="goodsCode" label="货品编码" width="100" />
+        <el-table-column prop="goodsName" label="货品名称" min-width="130" />
+        <el-table-column prop="planNum" label="计划数量" width="80" align="right" />
+        <el-table-column prop="receivedNum" label="实收数量" width="80" align="right" />
+        <el-table-column prop="batchNo" label="批次号" width="105" />
+        <el-table-column prop="produceDate" label="生产日期" width="100" />
+        <el-table-column prop="expireDate" label="过期日期" width="100" />
+        <el-table-column prop="remark" label="备注" min-width="105" show-overflow-tooltip />
       </el-table>
     </el-drawer>
   </div>

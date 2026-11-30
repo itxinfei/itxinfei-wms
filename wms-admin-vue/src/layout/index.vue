@@ -94,7 +94,7 @@ const router = useRouter()
 const activeMenu = computed(() => route.path)
 const aiEnabled = ref(false)
 const menuRef = ref<{ open: (index: string) => void } | null>(null)
-const menuCollapsed = computed(() => AppModule.device === DeviceType.Desktop && !AppModule.sidebar.opened)
+const menuCollapsed = computed(() => !AppModule.sidebar.opened)
 
 /** 当前账号已挂载、且应该在菜单里出现的页面路由 */
 const menuRoutes = computed(() => {
@@ -170,12 +170,12 @@ function resizeHandler() {
   const width = window.innerWidth
   AppModule.ToggleDevice(width < 992 ? DeviceType.Mobile : DeviceType.Desktop)
 
-  // 992–1279：窗口放不下 208 侧栏 + 表格时折成 48px 图标栏；1280 起保留完整菜单
-  const narrow = width >= 992 && width < 1280
+  // 1280 以下统一折成 48px 图标栏，汉堡可手动展开；1280 起保留完整菜单
+  const narrow = width < 1280
   if (narrow && !wasNarrow && AppModule.sidebar.opened) {
     autoClosed = true
     AppModule.SetSideBar(false, true, false)
-  } else if (!narrow && wasNarrow && autoClosed) {
+  } else if (!narrow && wasNarrow) {
     autoClosed = false
     if (!AppModule.sidebar.opened) AppModule.SetSideBar(true, true, false)
   }
@@ -490,14 +490,5 @@ onUnmounted(() => {
   flex: 1;
   overflow: auto;
   background: var(--wms-bg);
-}
-
-@media (max-width: 992px) {
-  .layout-aside,
-  .layout-aside.is-collapsed {
-    width: 0;
-    flex: 0 0 0;
-    border-right: none;
-  }
 }
 </style>

@@ -68,7 +68,7 @@
       </div>
     </div>
 
-    <el-dialog v-model="createVisible" title="新建调拨/移库单" width="980px" destroy-on-close>
+    <el-dialog v-model="createVisible" title="新建调拨/移库单" width="min(960px, 94%)" destroy-on-close>
       <el-alert type="info" :closable="false" show-icon
         :title="createHint" />
       <div class="transfer-form">
@@ -105,7 +105,7 @@
           <el-button link type="primary" @click="addItem">添加明细</el-button>
         </div>
         <el-table :data="items" border size="small" row-key="uid">
-          <el-table-column label="源库存" min-width="320">
+          <el-table-column label="源库存" min-width="300">
             <template #default="{ row }">
               <el-select v-model="row.stockId" placeholder="选库存：货品 / 库位 / 批次 / 可用" filterable
                 class="w-full" :loading="stockLoading" @change="onStockChange(row)">
@@ -113,10 +113,10 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="可用" width="85" align="right">
+          <el-table-column label="可用" width="80" align="right">
             <template #default="{ row }">{{ row.stock ? formatNum(row.stock.free) : '—' }}</template>
           </el-table-column>
-          <el-table-column label="目标库位" width="220">
+          <el-table-column label="目标库位" width="210">
             <template #default="{ row }">
               <el-select v-model="row.targetLocationId" placeholder="选择调入库位" filterable class="w-full"
                 :disabled="!form.targetWarehouseId">
@@ -126,12 +126,12 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="转移数量" width="120">
+          <el-table-column label="转移数量" width="110">
             <template #default="{ row }">
               <el-input-number v-model="row.planNum" :min="0" :precision="3" :controls="false" class="w-full" />
             </template>
           </el-table-column>
-          <el-table-column label="" width="54" align="center">
+          <el-table-column label="" width="50" align="center">
             <template #default="{ $index }">
               <el-button link type="danger" :disabled="items.length <= 1" @click="removeItem($index)">移除</el-button>
             </template>

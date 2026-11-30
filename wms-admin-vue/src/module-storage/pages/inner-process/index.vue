@@ -72,7 +72,7 @@
       </div>
     </div>
 
-    <el-dialog v-model="createVisible" title="新建库内加工单" width="980px" destroy-on-close>
+    <el-dialog v-model="createVisible" title="新建库内加工单" width="min(960px, 94%)" destroy-on-close>
       <el-alert type="info" :closable="false" show-icon :title="typeHint" />
       <div class="process-form">
         <div class="process-field">
@@ -138,7 +138,7 @@
           <el-button link type="primary" :disabled="form.type !== 2 && targets.length >= 1" @click="addTarget">添加产出</el-button>
         </div>
         <el-table :data="targets" border size="small" row-key="uid">
-          <el-table-column label="产出库位" width="170">
+          <el-table-column label="产出库位" width="160">
             <template #default="{ row }">
               <el-select v-model="row.locationId" placeholder="选择库位" filterable class="w-full">
                 <el-option v-for="item in locations" :key="item.id" :value="item.id"
@@ -146,7 +146,7 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="产出货品" min-width="200">
+          <el-table-column label="产出货品" min-width="175">
             <template #default="{ row }">
               <el-select v-model="row.goodsId" placeholder="选择货品" filterable class="w-full">
                 <el-option v-for="item in goods" :key="item.id" :value="item.id"
@@ -154,27 +154,27 @@
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="批次" width="100">
+          <el-table-column label="批次" width="90">
             <template #default="{ row }">
               <el-input v-model="row.batchNo" placeholder="可空" maxlength="50" />
             </template>
           </el-table-column>
-          <el-table-column label="产出数量" width="90">
+          <el-table-column label="产出数量" width="80">
             <template #default="{ row }">
               <el-input-number v-model="row.planNum" :min="0" :precision="3" :controls="false" class="w-full" />
             </template>
           </el-table-column>
-          <el-table-column label="生产日期" width="120">
+          <el-table-column label="生产日期" width="105">
             <template #default="{ row }">
               <el-date-picker v-model="row.produceDate" type="date" value-format="YYYY-MM-DD" placeholder="可空" class="w-full" />
             </template>
           </el-table-column>
-          <el-table-column label="效期" width="120">
+          <el-table-column label="效期" width="105">
             <template #default="{ row }">
               <el-date-picker v-model="row.expireDate" type="date" value-format="YYYY-MM-DD" placeholder="可空" class="w-full" />
             </template>
           </el-table-column>
-          <el-table-column label="" width="54" align="center">
+          <el-table-column label="" width="50" align="center">
             <template #default="{ $index }">
               <el-button link type="danger"
                 :disabled="form.type === 2 ? targets.length <= 2 : targets.length <= 1"

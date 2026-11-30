@@ -77,7 +77,7 @@
       </el-table>
     </el-dialog>
 
-    <el-dialog v-model="detailVisible" title="波次合并拣货清单" width="1080px" destroy-on-close>
+    <el-dialog v-model="detailVisible" title="波次合并拣货清单" width="min(960px, 94%)" destroy-on-close>
       <div v-if="detailHeader" class="wave-summary">
         <span>波次：<strong>{{ detailHeader.code }}</strong></span>
         <span>仓库：{{ detailHeader.warehouseName }}</span>
@@ -100,12 +100,12 @@
       <div class="wave-section-title">按库位 + 货品合并</div>
       <el-table :data="detailGroups" border size="small" row-key="key" default-expand-all
         :tree-props="{ children: 'children' }" max-height="430">
-        <el-table-column prop="locationCode" label="库位" width="130" show-overflow-tooltip />
-        <el-table-column prop="goodsCode" label="货品编码" width="140" show-overflow-tooltip />
-        <el-table-column prop="goodsName" label="货品名称" min-width="170" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次" width="110" show-overflow-tooltip />
-        <el-table-column prop="planNum" label="应拣" width="86" align="right" />
-        <el-table-column label="来源" min-width="220" show-overflow-tooltip>
+        <el-table-column prop="locationCode" label="库位" width="110" show-overflow-tooltip />
+        <el-table-column prop="goodsCode" label="货品编码" width="125" show-overflow-tooltip />
+        <el-table-column prop="goodsName" label="货品名称" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次" width="95" show-overflow-tooltip />
+        <el-table-column prop="planNum" label="应拣" width="75" align="right" />
+        <el-table-column label="来源" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row.children?.length">{{ row.children.length }} 张单合并</span>
             <span v-else>{{ row.outboundCode }} / {{ row.pickingTaskCode }}</span>

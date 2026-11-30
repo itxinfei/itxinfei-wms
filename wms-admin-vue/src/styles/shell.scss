@@ -308,8 +308,13 @@ a {
 .el-overlay-dialog .el-dialog:not(.is-fullscreen) {
   display: flex;
   flex-direction: column;
+  max-width: calc(100vw - var(--space-6) - var(--space-6));
   max-height: calc(100vh - var(--space-6) - var(--space-6));
   margin: auto;
+}
+
+.el-drawer {
+  max-width: calc(100vw - var(--space-4));
 }
 
 .el-overlay-dialog .el-dialog:not(.is-fullscreen) .el-dialog__header,
