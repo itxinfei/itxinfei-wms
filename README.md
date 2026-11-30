@@ -184,7 +184,7 @@ PDA uni-app ──┴─ /api ─┬─ base 8773   登录 / 租户 / 权限 / �
 环境要求：JDK 25、Maven、Node.js 26.13.1、MySQL 8.4.13、Redis 8.10.3。
 
 ```bash
-# 1. 初始化数据库：按文件名顺序执行 docs/sql/V*.sql
+# 1. 初始化数据库：本地 docs/sql 按文件名顺序执行 V*.sql（内部资料，不随仓库分发）
 # 2. 首次安装公共模块
 mvn -DskipTests install
 
@@ -209,13 +209,11 @@ npm run dev:h5
 
 ## 文档
 
-| 内容 | 路径 |
+| 内容 | 位置 |
 | --- | --- |
 | 品牌资产与使用规则 | [`docs/brand`](docs/brand) |
-| 中间件与数据部署 | [`docs/deployment/中间件与数据部署方案.md`](docs/deployment/中间件与数据部署方案.md) |
-| 数据库脚本 | [`docs/sql`](docs/sql) |
-| 需求、设计与收口记录 | [`docs/requirements`](docs/requirements) |
-| 并发、IOT 与验收记录 | [`docs/requirements/14-并发与IOT压测验收记录.md`](docs/requirements/14-并发与IOT压测验收记录.md) |
+| 界面截图与结构图 | [`docs/images`](docs/images) |
+| 数据库脚本、部署方案、需求与验收记录 | 本地 `docs/` 保留，内部资料，不随仓库分发 |
 
 ## 边界
 
