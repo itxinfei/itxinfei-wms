@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>心飞仓储 WMS · XinFei WMS — 多租户仓储执行系统</title>
+<meta name="description" content="心飞仓储 xfwms：从入库单到库存流水，入库 / 上架 / 拣货 / 交接 / 盘点 / 库存一条链跑通。Java 25 + Spring Boot 4.0.10 + Vue 3.5 + PDA，Apache-2.0。">
+<link rel="icon" href="banner.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <div class="nav-logo">心飞仓储 <span class="nav-logo-sub">XINFEI WMS</span></div>
+    <nav class="nav-links">
+      <a href="#flows">三条主线</a>
+      <a href="#stock">库存口径</a>
+      <a href="#stack">技术栈</a>
+      <a href="#limits">边界</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-primary" href="https://gitee.com/itxinfei/xfwms">Gitee 仓库</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="badges">
+        <span class="tag">Java 25</span>
+        <span class="tag">Spring Boot 4.0.10</span>
+        <span class="tag">Vue 3.5.24</span>
+        <span class="tag">MySQL 8.4.13</span>
+        <span class="tag">EMQX 6.3</span>
+        <span class="tag">Apache-2.0</span>
+      </div>
+      <h1>从入库单到库存流水，一套能跑通的多租户 WMS</h1>
+      <p class="lead">入库 / 上架 / 拣货 / 交接 / 盘点 / 库存，一条链跑通；管理端 Vue 3 与 PDA uni-app 共用一套库存。从单据到库存、从后台到 PDA、从权限到审计，已经在本地跑通真实接口。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="https://gitee.com/itxinfei/xfwms">查看源码</a>
+        <a class="btn btn-outline" href="#flows">三条主线</a>
+      </div>
+      <div class="stats">
+        <div><div class="num">103ms</div><div class="lab">10 万行分页 P95</div></div>
+        <div><div class="num">0</div><div class="lab">50 并发扣减超卖</div></div>
+        <div><div class="num">70/70</div><div class="lab">布局门禁 PASS</div></div>
+        <div><div class="num">12</div><div class="lab">个 AI 只读工具</div></div>
+      </div>
+    </div>
+    <figure class="hero-shot">
+      <img src="banner.png" alt="心飞仓储 banner：入库上架 · 拣货波次 · 交接盘点 · 出库发运">
+      <figcaption>入库上架 · 拣货波次 · 交接盘点 · 出库发运。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="flows">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">THREE FLOWS</span>
+      <h2>三条主线，一条链跑通</h2>
+      <p>入库、出库、盘点各自成线，最后都落到同一套库存与流水上。</p>
+    </div>
+    <div class="card-grid three">
+      <div class="card">
+        <h3>入库</h3>
+        <ol class="mini-steps">
+          <li>入库单</li>
+          <li>收货任务</li>
+          <li>待上架</li>
+          <li>上架</li>
+          <li>可用库存</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>出库</h3>
+        <ol class="mini-steps">
+          <li>出库单</li>
+          <li>库存分配</li>
+          <li>拣货</li>
+          <li>缺货 / 交接</li>
+          <li>出库完成</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>盘点</h3>
+        <ol class="mini-steps">
+          <li>盘点单</li>
+          <li>盘点任务</li>
+          <li>差异</li>
+          <li>复盘 / 损益</li>
+        </ol>
+      </div>
+    </div>
+    <div class="notice">
+      入库、出库都有阶段计数、阶段条和下一步动作；取消只允许在还没产生实绩、还没开始拣货时执行，取消后库存回滚，流水留痕。
+    </div>
+  </div>
+</section>
+
+<section class="section" id="stock">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">STOCK RULES</span>
+      <h2>库存口径与现场规则</h2>
+      <p>可用、冻结、待上架三个口径分开算，是这套系统不被库存问题拖垮的前提。</p>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>库存三口径</h3>
+        <p>可用 / 冻结 / 待上架分开；收货先落待上架，上架后转可用；分配先冻结，交接后扣减。批次、效期、库存流水都能追到来源单号。</p>
+      </div>
+      <div class="card">
+        <h3>批次与效期</h3>
+        <p>库存按仓库 + 库区 + 库位 + 货主 + 货品 + 批次拆分；出库分配策略按「货品类别 &gt; 货主 &gt; 默认 FEFO」生效，FIFO 按入库时间，FEFO 按效期。</p>
+      </div>
+      <div class="card">
+        <h3>上架有规则</h3>
+        <p>仓库级三选一：同货品合并 / 空库位 / 容量优先；只推荐货主已授权、库区启用、容量、承重、体积满足的库位，冷链货品只能进冷藏仓。</p>
+      </div>
+      <div class="card">
+        <h3>缺货不堵单</h3>
+        <p>允许部分分配；缺货按货品汇总落 <code>wms_shortage</code>，剩余继续拣货和交接，交接完成后出库才结束。</p>
+      </div>
+      <div class="card">
+        <h3>多租户硬边界</h3>
+        <p><code>tenant_id</code> 行级隔离 + 后端 RBAC；越权、无权限、资源不存在统一 404；新增用户、仓库前校验 <code>max_user</code>、<code>max_warehouse</code>，超限返回 6007。</p>
+      </div>
+      <div class="card">
+        <h3>现场与智能</h3>
+        <p>PDA 登录、收货、上架、拣货、交接、盘点五流程离线可用，带设备绑定与离线队列；AI 12 个只读工具全部走权限校验，改单改库存一律拒绝；IOT 走 EMQX / MQTT + InfluxDB。</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>模块</th><th>已实现</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>基础资料</td><td>仓库、库区、库位、货品、货品类别、货主、承运商、作业组；仓库上架规则、货主分配策略、条码标签打印</td></tr>
+          <tr><td>入库</td><td>入库单、收货任务、待上架库存、上架任务、收货批次 / 效期、超收拦截、A4/A5 打印</td></tr>
+          <tr><td>出库</td><td>出库单、库存分配、部分缺货、拣货任务、交接任务、取消回滚、A4/A5 打印</td></tr>
+          <tr><td>库存</td><td>可用 / 冻结 / 待上架、批次效期、安全库存、临期 / 过期、范围筛选、库存流水、冻结 / 解冻、损益</td></tr>
+          <tr><td>盘点</td><td>盘点单、盘点任务、差异、复盘、转损益</td></tr>
+          <tr><td>系统与权限</td><td>租户配额、用户、角色、菜单、按钮权限、登录锁定、审计日志</td></tr>
+          <tr><td>PDA / AI / IOT</td><td>PDA 五流程（扫码、设备绑定、离线队列）；AI 12 个只读工具、会话记忆、多链路主备；MQTT 接入、时序存储、报警规则与导出</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="stack">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">STACK</span>
+      <h2>两个后端服务，前端按路径分流</h2>
+      <p>管理端与 PDA 都打到 <code>/api</code>，后面挂 base 与 biz 两个可分开部署的服务。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>通道</th><th>端口 / 地址</th><th>职责</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>管理端 Vue 3</td><td><code>/api</code></td><td>仓库后台全部页面</td></tr>
+          <tr><td>PDA uni-app</td><td><code>/api</code></td><td>H5 / App 现场作业</td></tr>
+          <tr><td>base 服务</td><td><code>8773</code></td><td>登录 / 租户 / 权限 / 主数据</td></tr>
+          <tr><td>biz 服务</td><td><code>8774</code></td><td>入库 / 出库 / 库存 / 盘点 / AI / IOT</td></tr>
+          <tr><td>MySQL</td><td><code>8.4.13</code></td><td>业务数据</td></tr>
+          <tr><td>Redis</td><td><code>8.10.3</code></td><td>缓存、会话记忆、库存版本缓存</td></tr>
+          <tr><td>EMQX / MQTT</td><td><code>6.3</code></td><td>设备状态、遥测、报警接入</td></tr>
+          <tr><td>InfluxDB</td><td><code>3.12.1</code></td><td>IOT 时序数据</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="notice">
+      技术栈：Java 25、Spring Boot 4.0.10、MyBatis-Plus 3.5.18.1、Sa-Token 1.46.0；管理端 Vue 3.5.24 + TypeScript 5.9.3 + Vite 7.2.2 + Element Plus 2.11；PDA 为 uni-app + Vue 3 + Vite 5。Maven 多模块，<code>8773 base</code> / <code>8774 biz</code>。
+    </div>
+  </div>
+</section>
+
+<section class="section" id="limits">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">LIMITS</span>
+      <h2>边界写在这里，不粉饰</h2>
+      <p>哪些已经真实验过，哪些还没有——README 里就这么写的。</p>
+    </div>
+    <div class="card-grid">
+      <div class="card">
+        <h3>AI 未生产验证</h3>
+        <p>AI 默认关闭，开启需配置外部模型 Key；仓库不提交真实 Key，真实模型效果还没做生产验证。</p>
+      </div>
+      <div class="card">
+        <h3>IOT 只有模拟设备</h3>
+        <p>只接 EMQX 模拟设备和压测数据，没接真实硬件；100 台设备 10 分钟是压测结果，不是现场规模。</p>
+      </div>
+      <div class="card">
+        <h3>打印未现场验收</h3>
+        <p>已做入库单、出库单浏览器 A4/A5，以及 60×40、50×30、100×150 mm 条码标签；真实打印机、标签打印机和扫码枪识读还没现场验收。</p>
+      </div>
+      <div class="card">
+        <h3>PDA 部分场景未验</h3>
+        <p>在 AVD 上跑通登录绑定、任务列表、盘点提交和键盘模拟扫码，300 ms 延迟下列表仍能加载；摄像头自动扫码、扫码枪、离线队列 20 单和真机还没验。</p>
+      </div>
+      <div class="card">
+        <h3>配额锁是单实例</h3>
+        <p>租户配额锁是单实例 JVM 锁，多实例部署要换成数据库行锁或分布式锁。</p>
+      </div>
+      <div class="card">
+        <h3>未做生产部署</h3>
+        <p>没做生产部署和长时间稳定性压测，不能按生产可用宣传。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div>
+      仓库：<a href="https://gitee.com/itxinfei/xfwms">gitee.com/itxinfei/xfwms</a>
+      　品牌资产与使用规则见仓库 docs/brand/
+    </div>
+    <div>作者：心飞为你飞（itxinfei） · Apache-2.0</div>
+  </div>
+</footer>
+
+</body>
+</html>
