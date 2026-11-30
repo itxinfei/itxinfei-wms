@@ -34,6 +34,7 @@ public class OutboundEntity extends BaseEntity {
     @TableField("goods_total") private BigDecimal goodsTotal;
     @TableField("volume_total") private BigDecimal volumeTotal;
     @TableField("wave_status") private Integer waveStatus;
+    @TableField("wave_code") private String waveCode;
     @TableField("bill_code") private String billCode;
     @TableField("driver_name") private String driverName;
     @TableField("driver_phone") private String driverPhone;

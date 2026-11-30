@@ -205,6 +205,18 @@ export const asyncRoutes: RouteRecordRaw[] = [
     ]
   },
   {
+    path: '/wave',
+    component: Layout,
+    children: [
+      {
+        path: '',
+        name: 'WaveList',
+        component: () => import('@/module-storage-out/pages/wave/index.vue'),
+        meta: { title: '波次管理', icon: 'CollectionTag', permission: 'wave:list' }
+      }
+    ]
+  },
+  {
     path: '/picking',
     component: Layout,
     children: [

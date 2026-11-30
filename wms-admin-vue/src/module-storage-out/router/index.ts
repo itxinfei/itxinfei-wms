@@ -48,6 +48,17 @@ export default [
         }
       },
       {
+        path: 'wave',
+        component: () =>
+          import(
+            /* webpackChunkName: "wave" */ '@/module-storage-out/pages/wave/index.vue'
+          ),
+        name: 'ManageStorageOutWave',
+        meta: {
+          title: '波次管理'
+        }
+      },
+      {
         path: 'task-picking',
         component: () =>
           import(

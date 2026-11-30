@@ -27,7 +27,7 @@ export const MENU_GROUPS: MenuGroupConfig[] = [
     key: 'group:outbound',
     title: '出库作业',
     icon: 'TakeawayBox',
-    routes: ['OutboundList', 'PickingTask', 'HandoverTask']
+    routes: ['OutboundList', 'WaveList', 'PickingTask', 'HandoverTask']
   },
   {
     key: 'group:stock',

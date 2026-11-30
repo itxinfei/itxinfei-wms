@@ -7,6 +7,7 @@
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
         <div class="wms-toolbar-right">
+          <el-button :disabled="selectedRows.length < 2" @click="createWaveFromSelection">生成波次</el-button>
           <el-button type="primary" @click="router.push('/outbound/create')">新增出库单</el-button>
         </div>
       </div>
@@ -20,7 +21,9 @@
     </div>
 
     <div class="wms-panel">
-      <el-table v-loading="loading" :data="rows" border size="small" row-key="id">
+      <el-table v-loading="loading" :data="rows" border size="small" row-key="id"
+        @selection-change="onSelectionChange">
+        <el-table-column type="selection" width="46" :selectable="row => row.status === 1" />
         <el-table-column type="index" label="序号" width="52" />
         <el-table-column prop="code" label="出库单号" width="140" show-overflow-tooltip />
         <el-table-column prop="ownerName" label="货主" min-width="135" show-overflow-tooltip />
@@ -63,12 +66,14 @@ import { ElMessage } from 'element-plus'
 import DocumentStageFilter from '@/components/document-stage-filter/index.vue'
 import request from '@/utils/request_1'
 import { getOutboundStatus } from '@/module-storage-out/api/out'
+import { createWave } from '@/module-storage-out/api/wave'
 import { confirmDialog, promptDialog } from '@/utils/dialog'
 
 defineOptions({ name: 'OutboundList' })
 const router = useRouter()
 const loading = ref(false)
 const rows = ref<any[]>([])
+const selectedRows = ref<any[]>([])
 const total = ref(0)
 const statusCounts = ref<Record<string, number>>({})
 const page = reactive({ current: 1, size: 10 })
@@ -110,6 +115,24 @@ async function refresh() {
 function search() { page.current = 1; refresh() }
 function handleStageChange() { page.current = 1; load() }
 function reset() { query.like_code = ''; query.like_ownerName = ''; query.status = ''; search() }
+
+function onSelectionChange(value: any[]) {
+  selectedRows.value = value
+}
+
+async function createWaveFromSelection() {
+  if (selectedRows.value.length < 2) {
+    ElMessage.warning('至少选择 2 张出库单')
+    return
+  }
+  if (!(await confirmDialog(`将选中的 ${selectedRows.value.length} 张出库单合并为波次并锁定库存？`, '生成波次'))) {
+    return
+  }
+  const res: any = await createWave({ ids: selectedRows.value.map(row => row.id) })
+  ElMessage.success(`已生成波次 ${res.data?.code || ''}`)
+  await refresh()
+  router.push('/wave')
+}
 
 async function createPicking(row: any) {
   if (!(await confirmDialog(`为「${row.code}」生成拣货任务并锁定库存？`, '生成拣货'))) {
