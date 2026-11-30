@@ -30,6 +30,10 @@
         <el-form-item label="计划时间">
           <el-date-picker v-model="form.planCheckTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择计划时间" class="w-full" />
         </el-form-item>
+        <el-form-item label="盲盘模式">
+          <el-switch v-model="form.blind" :disabled="Boolean(checkId)" active-text="开启" inactive-text="关闭" />
+          <span class="hint">{{ checkId ? '盘点单已创建，盲盘设置不再变更' : '开启后任务提交前不显示账面数量' }}</span>
+        </el-form-item>
         <el-form-item label="备注" class="span-2"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item>
       </el-form>
     </div>
@@ -74,7 +78,7 @@ const owners = ref<any[]>([])
 const areas = ref<any[]>([])
 const stocks = ref<any[]>([])
 const selected = ref<any[]>([])
-const form = reactive<any>({ warehouseId: '', ownerId: '', areaId: '', type: '计划盘点', dimension: '货主维度', planCheckTime: '', remark: '' })
+const form = reactive<any>({ warehouseId: '', ownerId: '', areaId: '', type: '计划盘点', dimension: '货主维度', planCheckTime: '', blind: false, remark: '' })
 
 async function loadMaster() {
   const [w, o] = await Promise.all([

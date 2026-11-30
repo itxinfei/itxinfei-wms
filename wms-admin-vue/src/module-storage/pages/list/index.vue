@@ -18,7 +18,7 @@
           <template #default="{ row }">
             <div class="wms-cell-stack">
               <span class="wms-cell-main" :title="row.code">{{ row.code || '—' }}</span>
-              <span class="wms-cell-sub">{{ checkTypeText(row.type) }}，{{ checkDimensionText(row.dimension) }}</span>
+              <span class="wms-cell-sub">{{ checkMeta(row) }}</span>
             </div>
           </template>
         </el-table-column>
@@ -86,6 +86,7 @@ const checkDimensionText = (v?: string) => {
   if (!v) return '—'
   return v === 'HP' ? '货品' : v
 }
+const checkMeta = (row: any) => `${row.blind ? '盲盘 · ' : ''}${checkTypeText(row.type)}，${checkDimensionText(row.dimension)}`
 
 async function load() {
   loading.value = true

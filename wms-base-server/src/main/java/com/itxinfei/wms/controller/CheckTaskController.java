@@ -56,6 +56,7 @@ public class CheckTaskController extends BaseController {
     public R<Page<CheckTaskEntity>> page(@RequestParam Map<String, Object> data) {
         Page<CheckTaskEntity> page = getPage();
         IPage<CheckTaskEntity> result = checkTaskService.page(page, data);
+        fillBlind(result.getRecords());
         page.setRecords(result.getRecords());
         page.setTotal(result.getTotal());
         return success(page);
@@ -70,13 +71,17 @@ public class CheckTaskController extends BaseController {
     @Operation(summary = "全部盘点任务")
     @GetMapping("/list")
     public R<List<CheckTaskEntity>> list(@RequestParam Map<String, Object> data) {
-        return success(checkTaskService.list(data));
+        List<CheckTaskEntity> rows = checkTaskService.list(data);
+        fillBlind(rows);
+        return success(rows);
     }
 
     @Operation(summary = "盘点任务详情")
     @RequestMapping(value = "/{id}", method = {RequestMethod.GET, RequestMethod.POST})
     public R<CheckTaskEntity> get(@PathVariable Long id) {
-        return success(requireFound(checkTaskService.getById(id)));
+        CheckTaskEntity task = requireFound(checkTaskService.getById(id));
+        fillBlind(List.of(task));
+        return success(task);
     }
 
     @Operation(summary = "新增盘点任务")
@@ -396,5 +401,25 @@ public class CheckTaskController extends BaseController {
             ids.add(Long.valueOf(String.valueOf(body)));
         }
         return ids;
+    }
+
+    private void fillBlind(List<CheckTaskEntity> tasks) {
+        if (tasks == null || tasks.isEmpty()) {
+            return;
+        }
+        Set<Long> masterIds = new LinkedHashSet<>();
+        tasks.forEach(task -> {
+            if (task.getMasterId() != null) {
+                masterIds.add(task.getMasterId());
+            }
+        });
+        if (masterIds.isEmpty()) {
+            return;
+        }
+        Map<Long, Boolean> blindByMaster = new HashMap<>();
+        checkService.listByIds(masterIds).forEach(check ->
+                blindByMaster.put(check.getId(), Boolean.TRUE.equals(check.getBlind())));
+        tasks.forEach(task -> task.setBlind(
+                Boolean.TRUE.equals(blindByMaster.get(task.getMasterId()))));
     }
 }

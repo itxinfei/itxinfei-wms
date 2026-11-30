@@ -67,7 +67,7 @@
           <el-descriptions-item label="仓库">{{ detail.row?.warehouseName || '—' }}</el-descriptions-item>
           <el-descriptions-item label="库区">{{ detail.row?.areaName || '—' }}</el-descriptions-item>
           <el-descriptions-item label="盘点员">{{ detail.row?.personName || '未分派' }}</el-descriptions-item>
-          <el-descriptions-item label="库存 / 已盘 / 差异">{{ detail.row?.stockTotal ?? 0 }} / {{ detail.row?.checkTotal ?? 0 }} / {{ detail.row?.differenceNum ?? 0 }}</el-descriptions-item>
+          <el-descriptions-item label="库存 / 已盘 / 差异">{{ taskProgress(detail.row) }}</el-descriptions-item>
         </el-descriptions>
         <div class="drawer-section-title">盘点明细</div>
         <el-table :data="detail.lines" border size="small" max-height="420">
@@ -75,9 +75,9 @@
           <el-table-column prop="goodsName" label="货品名称" min-width="130" show-overflow-tooltip />
           <el-table-column prop="locationName" label="库位" width="100" show-overflow-tooltip />
           <el-table-column prop="batchNo" label="批次" width="120" show-overflow-tooltip />
-          <el-table-column prop="stockNum" label="库存" width="70" align="right" />
+          <el-table-column v-if="!blindActive(detail.row)" prop="stockNum" label="库存" width="70" align="right" />
           <el-table-column prop="checkNum" label="实盘" width="70" align="right" />
-          <el-table-column label="差异" width="70" align="right">
+          <el-table-column v-if="!blindActive(detail.row)" label="差异" width="70" align="right">
             <template #default="{ row }">{{ diff(row) }}</template>
           </el-table-column>
           <el-table-column prop="remark" label="备注" min-width="100" show-overflow-tooltip />
@@ -87,18 +87,22 @@
       <template #footer><el-button @click="detail.visible = false">关闭</el-button></template>
     </el-drawer>
 
-    <el-dialog v-model="entryVisible" title="录入实盘数量" width="820px">
+    <el-dialog v-model="entryVisible" title="录入实盘数量" width="960px">
+      <el-alert v-if="blindActive(currentTask)" title="盲盘模式：提交前不显示账面数量，请逐行填写实盘数量；差异超过 5% 时必须在差异说明里写原因" type="warning" :closable="false" class="blind-tip" />
       <el-table :data="entryRows" border size="small" max-height="440">
-        <el-table-column prop="locationCode" label="库位" width="110" />
-        <el-table-column prop="goodsCode" label="货品编码" width="130" />
-        <el-table-column prop="goodsName" label="货品名称" min-width="150" />
-        <el-table-column prop="batchNo" label="批次" width="110" />
-        <el-table-column prop="stockNum" label="账面" width="90" align="right" />
-        <el-table-column label="实盘" width="130">
+        <el-table-column prop="locationCode" label="库位" width="90" />
+        <el-table-column prop="goodsCode" label="货品编码" width="104" />
+        <el-table-column prop="goodsName" label="货品名称" min-width="120" />
+        <el-table-column prop="batchNo" label="批次" width="90" />
+        <el-table-column v-if="!blindActive(currentTask)" prop="stockNum" label="账面" width="72" align="right" />
+        <el-table-column label="实盘" width="108">
           <template #default="{ row }"><el-input-number v-model="row.checkNum" :min="0" :precision="3" :controls="false" class="w-full" /></template>
         </el-table-column>
-        <el-table-column label="差异" width="90" align="right">
+        <el-table-column v-if="!blindActive(currentTask)" label="差异" width="64" align="right">
           <template #default="{ row }">{{ diff(row) }}</template>
+        </el-table-column>
+        <el-table-column label="差异说明" width="140">
+          <template #default="{ row }"><el-input v-model="row.diffReason" placeholder="超 5% 必填" /></template>
         </el-table-column>
       </el-table>
       <template #footer>
@@ -135,6 +139,11 @@ const detail = reactive<{ visible: boolean; loading: boolean; row: any | null; l
 })
 
 const diff = (row: any) => Number((Number(row.checkNum || 0) - Number(row.stockNum || 0)).toFixed(3))
+const blindActive = (row: any) => Boolean(row?.blind) && Number(row?.status) !== 2
+const taskProgress = (row: any) => {
+  const base = `${row?.stockTotal ?? 0} 行 / 已盘 ${row?.checkTotal ?? 0}`
+  return blindActive(row) ? `${base} / 差异 盲盘` : `${base} / 差异 ${row?.differenceNum ?? 0}`
+}
 /** 后端差异值为绝对值，按 实盘-账面 方向补正负号 */
 const diffValue = (row: any) => {
   const magnitude = Math.abs(Number(row.differenceNum || 0))
@@ -142,13 +151,13 @@ const diffValue = (row: any) => {
   return Number(row.checkTotal || 0) - Number(row.stockTotal || 0) < 0 ? -magnitude : magnitude
 }
 const diffText = (row: any) => {
-  if (Number(row.status) === 0) return '—'
+  if (blindActive(row) || Number(row.status) === 0) return '—'
   const value = diffValue(row)
   return value > 0 ? `+${value}` : String(value)
 }
 const diffClass = (row: any) => ({
-  'diff-profit': diffValue(row) > 0,
-  'diff-loss': diffValue(row) < 0
+  'diff-profit': !blindActive(row) && diffValue(row) > 0,
+  'diff-loss': !blindActive(row) && diffValue(row) < 0
 })
 
 async function load() {
@@ -186,14 +195,23 @@ async function openDetail(row: any) {
 async function openEntry(row: any) {
   currentTask.value = row
   const res: any = await request({ url: '/checkList/list', method: 'get', params: { taskId: row.id } })
-  entryRows.value = (res.data || []).map((i: any) => ({ ...i, checkNum: i.checkNum ?? i.stockNum ?? 0 }))
+  const hideBook = blindActive(row)
+  entryRows.value = (res.data || []).map((i: any) => ({
+    ...i,
+    checkNum: hideBook ? null : (i.checkNum ?? i.stockNum ?? 0)
+  }))
   entryVisible.value = true
 }
 async function saveEntry() {
+  if (blindActive(currentTask.value)
+    && entryRows.value.some(row => row.checkNum === null || row.checkNum === '' || Number.isNaN(Number(row.checkNum)))) {
+    ElMessage.error('盲盘模式下必须逐行填写实盘数量')
+    return
+  }
   entrySaving.value = true
   try {
     for (const row of entryRows.value) {
-      await request({ url: '/checkList', method: 'put', data: { id: row.id, checkNum: row.checkNum, remark: row.remark } })
+      await request({ url: '/checkList', method: 'put', data: { id: row.id, checkNum: row.checkNum, diffReason: row.diffReason, remark: row.remark } })
     }
     const res: any = await request({ url: '/checkTask/complete', method: 'put', data: [currentTask.value.id] })
     if (res.data?.errors?.length) ElMessage.warning(res.data.errors.join('；'))
@@ -228,5 +246,6 @@ onMounted(load)
   font-weight: 600;
   color: var(--wms-text-secondary);
 }
+.blind-tip { margin-bottom: var(--space-3); }
 </style>
 

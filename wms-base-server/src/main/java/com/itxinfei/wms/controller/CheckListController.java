@@ -25,15 +25,18 @@ public class CheckListController extends BaseController {
 
     private final CheckListService checkListService;
     private final CheckService checkService;
+    private final CheckTaskService checkTaskService;
     private final StockService stockService;
     private final GoodsService goodsService;
     private final LocationLockService locationLockService;
 
     public CheckListController(CheckListService checkListService, CheckService checkService,
+                               CheckTaskService checkTaskService,
                                StockService stockService, GoodsService goodsService,
                                LocationLockService locationLockService) {
         this.checkListService = checkListService;
         this.checkService = checkService;
+        this.checkTaskService = checkTaskService;
         this.stockService = stockService;
         this.goodsService = goodsService;
         this.locationLockService = locationLockService;
@@ -52,19 +55,30 @@ public class CheckListController extends BaseController {
     @Operation(summary = "分页查询盘点清单明细")
     @GetMapping("/pageDetail")
     public R<Page<CheckListEntity>> pageDetail(@RequestParam Map<String, Object> data) {
-        return page(data);
+        Page<CheckListEntity> page = getPage();
+        IPage<CheckListEntity> result = checkListService.page(page, data);
+        page.setRecords(result.getRecords());
+        page.setTotal(result.getTotal());
+        hideBookForBlindTask(page.getRecords(), data.get("masterId"), data.get("status"), null);
+        return success(page);
     }
 
     @Operation(summary = "全部盘点清单")
     @GetMapping("/list")
     public R<List<CheckListEntity>> list(@RequestParam Map<String, Object> data) {
-        return success(checkListService.list(data));
+        List<CheckListEntity> rows = checkListService.list(data);
+        hideBookForBlindTask(rows, null, null, data.get("taskId"));
+        return success(rows);
     }
 
     @Operation(summary = "盘点清单详情")
     @GetMapping("/{id}")
     public R<CheckListEntity> get(@PathVariable Long id) {
-        return success(requireFound(checkListService.getById(id)));
+        CheckListEntity row = requireFound(checkListService.getById(id));
+        if (blindOngoing(row.getTaskId())) {
+            hideBook(row);
+        }
+        return success(row);
     }
 
     @Operation(summary = "新增盘点清单")
@@ -81,7 +95,10 @@ public class CheckListController extends BaseController {
         if (item == null) {
             throw new BizException("盘点清单不存在");
         }
-        BigDecimal checkNum = data.getCheckNum() == null ? BigDecimal.ZERO : data.getCheckNum();
+        if (data.getCheckNum() == null) {
+            throw new BizException("请填写实盘数量");
+        }
+        BigDecimal checkNum = data.getCheckNum();
         BigDecimal stockNum = item.getStockNum() == null ? BigDecimal.ZERO : item.getStockNum();
         CheckListEntity update = new CheckListEntity();
         update.setId(item.getId());
@@ -207,5 +224,62 @@ public class CheckListController extends BaseController {
                 .stream()
                 .map(CheckListEntity::getStockId)
                 .toList());
+    }
+
+    private void hideBookForBlindTask(List<CheckListEntity> rows, Object masterIdValue,
+                                      Object statusValue, Object taskIdValue) {
+        if (rows == null || rows.isEmpty()) {
+            return;
+        }
+        Long masterId = toLong(masterIdValue);
+        Integer taskStatus = toInt(statusValue);
+        Long taskId = toLong(taskIdValue);
+        if (taskId != null) {
+            CheckTaskEntity task = checkTaskService.getById(taskId);
+            if (task == null) {
+                return;
+            }
+            masterId = task.getMasterId();
+            taskStatus = task.getStatus();
+        }
+        if (masterId == null || taskStatus == null || taskStatus >= 2) {
+            return;
+        }
+        CheckEntity check = checkService.getById(masterId);
+        if (check == null || !Boolean.TRUE.equals(check.getBlind())) {
+            return;
+        }
+        rows.forEach(this::hideBook);
+    }
+
+    private boolean blindOngoing(Long taskId) {
+        if (taskId == null) {
+            return false;
+        }
+        CheckTaskEntity task = checkTaskService.getById(taskId);
+        if (task == null || task.getStatus() == null || task.getStatus() >= 2) {
+            return false;
+        }
+        CheckEntity check = checkService.getById(task.getMasterId());
+        return check != null && Boolean.TRUE.equals(check.getBlind());
+    }
+
+    private void hideBook(CheckListEntity row) {
+        row.setStockNum(null);
+        row.setDifferenceNum(null);
+    }
+
+    private Long toLong(Object value) {
+        if (value == null || String.valueOf(value).isBlank()) {
+            return null;
+        }
+        return Long.valueOf(String.valueOf(value));
+    }
+
+    private Integer toInt(Object value) {
+        if (value == null || String.valueOf(value).isBlank()) {
+            return null;
+        }
+        return Integer.valueOf(String.valueOf(value));
     }
 }

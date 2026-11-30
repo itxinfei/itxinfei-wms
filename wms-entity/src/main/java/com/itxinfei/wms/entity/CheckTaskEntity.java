@@ -36,4 +36,6 @@ public class CheckTaskEntity extends BaseEntity {
     @TableField("plan_task_time") private LocalDateTime planTaskTime;
     @TableField("status") private Integer status;
     @TableField("remark") private String remark;
+    /** 所属盘点单是否盲盘，仅用于接口返回，不落库 */
+    @TableField(exist = false) private Boolean blind;
 }

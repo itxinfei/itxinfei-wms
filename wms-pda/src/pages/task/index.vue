@@ -114,8 +114,8 @@
 
     <view v-if="type === 'check'" class="card">
       <view class="blindRow">
-        <text>盲盘模式（不显示账面）</text>
-        <switch :checked="blind" color="#1f4f8f" @change="e => blind = e.detail.value" />
+        <text>{{ blindLocked ? '盲盘模式（盘点单已锁定）' : '盲盘模式（不显示账面）' }}</text>
+        <switch :checked="blind" :disabled="blindLocked" color="#1f4f8f" @change="e => blind = e.detail.value" />
       </view>
       <view v-for="(row, index) in rows" :key="row.id || index" class="line">
         <view class="lineTop">
@@ -127,8 +127,8 @@
           <input class="input mini" v-model="row._locationScan" placeholder="扫/输库位" @input="e => row._locationScan = e.detail.value" @confirm="checkRowLocation(row)" />
           <input class="input" type="number" v-model="row._checkNum" placeholder="实盘数量" />
         </view>
-        <view v-if="diffOverThreshold(row)" class="field tight">
-          <view class="label danger">差异率超过 5%，必须说明</view>
+        <view v-if="diffOverThreshold(row) || blind" class="field tight">
+          <view class="label danger">{{ blind ? '差异说明（超过 5% 必填）' : '差异率超过 5%，必须说明' }}</view>
           <input class="input" v-model="row._diffReason" placeholder="盘盈/盘亏原因" />
         </view>
       </view>
@@ -176,6 +176,7 @@ const verifyScan = ref('')
 const verifiedCount = ref(0)
 const complete = ref(false)
 const blind = ref(false)
+const blindLocked = computed(() => Boolean(detail.value.blind))
 const submitting = ref(false)
 const result = ref<any>(null)
 const error = ref('')
@@ -202,6 +203,7 @@ async function load() {
   try {
     detail.value = await request<any>({ url: `/pda/task/${type.value}/${taskId.value}` })
     resetRows(detail.value.rows || [])
+    if (type.value === 'check') blind.value = Boolean(detail.value.blind)
     expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
     actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
     if (type.value === 'picking') num.value = ''
@@ -221,6 +223,7 @@ async function load() {
     if (cache?.detail) {
       detail.value = cache.detail
       resetRows(detail.value.rows || [])
+      if (type.value === 'check') blind.value = Boolean(detail.value.blind)
       expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
       actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
       error.value = '当前离线，使用本机缓存的任务数据'

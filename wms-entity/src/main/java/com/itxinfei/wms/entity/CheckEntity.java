@@ -29,6 +29,7 @@ public class CheckEntity extends BaseEntity {
     @TableField("owner_name") private String ownerName;
     @TableField("goods_total") private Integer goodsTotal;
     @TableField("location_total") private Integer locationTotal;
+    @TableField("blind") private Boolean blind;
     @TableField("plan_check_time") private LocalDateTime planCheckTime;
     @TableField("status") private Integer status;
     @TableField("reason") private String reason;

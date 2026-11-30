@@ -224,9 +224,18 @@ public class PdaController extends BaseController {
             case "check" -> {
                 CheckTaskEntity task = require(checkTaskService.getById(id), "盘点任务不存在");
                 detail.put("task", task);
+                CheckEntity check = checkService.getById(task.getMasterId());
+                boolean blind = check != null && Boolean.TRUE.equals(check.getBlind());
+                detail.put("blind", blind);
                 List<CheckListEntity> rows = checkListService.lambdaQuery()
                         .eq(CheckListEntity::getTaskId, id).list();
                 rows.forEach(row -> row.setGoodsBarCode(barCodeOf(row.getGoodsCode())));
+                if (blind && task.getStatus() != null && task.getStatus() < 2) {
+                    rows.forEach(row -> {
+                        row.setStockNum(null);
+                        row.setDifferenceNum(null);
+                    });
+                }
                 detail.put("rows", rows);
             }
             default -> throw new BizException("不支持的任务类型: " + type);
@@ -284,6 +293,14 @@ public class PdaController extends BaseController {
             List<CheckListEntity> rows = checkListService.lambdaQuery()
                     .eq(CheckListEntity::getMasterId, check.getId()).list();
             rows.forEach(row -> row.setGoodsBarCode(barCodeOf(row.getGoodsCode())));
+            boolean blind = Boolean.TRUE.equals(check.getBlind());
+            doc.put("blind", blind);
+            if (blind && check.getStatus() != null && check.getStatus() < 5) {
+                rows.forEach(row -> {
+                    row.setStockNum(null);
+                    row.setDifferenceNum(null);
+                });
+            }
             doc.put("rows", rows);
             return success(doc);
         }
