@@ -76,7 +76,11 @@ async function login() {
     })
     setToken(data.token)
     uni.setStorageSync('pda.deviceCode', deviceCode.value.trim())
-    uni.setStorageSync('pda.user', { name: data.name || user.value, deviceCode: deviceCode.value.trim() })
+    uni.setStorageSync('pda.user', {
+      name: data.user?.name || data.user?.username || data.name || user.value,
+      deviceCode: deviceCode.value.trim(),
+      permissions: data.user?.permissions || []
+    })
     uni.reLaunch({ url: '/pages/tasks/index' })
   } catch (e: any) {
     if (String(e?.message || '').includes('设备未授权')) {

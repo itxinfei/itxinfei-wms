@@ -86,10 +86,14 @@
       </view>
       <view class="field">
         <view class="label">实交件数</view>
-        <input class="input" type="number" v-model="actualNum" placeholder="默认等于应交件数" />
+        <input class="input" type="number" v-model="actualNum" :disabled="Boolean(task.auditApprover)" placeholder="默认等于应交件数" />
       </view>
 
-      <view class="verifyBox">
+      <view v-if="task.auditApprover" class="auditBox">
+        <view class="auditLine"><text>已复核</text><b>{{ task.actualNum ?? '—' }} 件</b></view>
+        <view class="muted">复核人 {{ task.auditApprover }} · {{ auditTime }}；实交件数按复核结果锁定。</view>
+      </view>
+      <view v-else class="verifyBox">
         <view class="blindRow">
           <text>逐件复核（可选）</text>
           <switch :checked="verifyMode" color="#1f4f8f" @change="toggleVerifyMode" />
@@ -108,8 +112,11 @@
       </view>
       <view v-if="numMismatch" class="field">
         <view class="label danger">件数不符原因（必填）</view>
-        <input class="input" v-model="mismatchReason" placeholder="说明少件/多件原因" />
+        <input class="input" v-model="mismatchReason" :disabled="Boolean(task.auditApprover)" placeholder="说明少件/多件原因" />
       </view>
+      <button v-if="canAudit && !task.auditApprover && task.status === 1" class="auditBtn" :disabled="submitting" @tap="auditHandover">
+        登记复核（主管）
+      </button>
     </view>
 
     <view v-if="type === 'check'" class="card">
@@ -183,6 +190,12 @@ const error = ref('')
 const typeLabel = computed(() => ({ receiving: '收货作业', grounding: '上架作业', picking: '拣货作业', handover: '交接作业', check: '盘点作业' } as any)[type.value] || '作业')
 const statusText = computed(() => ({ 0: '待作业', 1: '进行中', 2: '已完成' } as any)[task.value.status] ?? '-')
 const numMismatch = computed(() => actualNum.value !== '' && Number(actualNum.value) !== Number(expectedNum.value))
+const pdaUser = uni.getStorageSync('pda.user') || {}
+const canAudit = computed(() => {
+  const permissions = pdaUser.permissions || []
+  return permissions.includes('*') || permissions.includes('handover:audit')
+})
+const auditTime = computed(() => String(task.value.auditTime || '').replace('T', ' ').slice(0, 16))
 
 function resetRows(list: any[]) {
   rows.value = list.map((r: any) => ({
@@ -205,10 +218,15 @@ async function load() {
     resetRows(detail.value.rows || [])
     if (type.value === 'check') blind.value = Boolean(detail.value.blind)
     expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
-    actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
+    const audited = Boolean(task.value.auditApprover)
+    actualNum.value = audited
+      ? String(task.value.actualNum ?? '')
+      : (expectedNum.value ? String(expectedNum.value) : '')
     if (type.value === 'picking') num.value = ''
     if (type.value === 'handover') {
       handoverName.value = task.value.handoverName || ''
+      mismatchReason.value = audited ? (task.value.mismatchReason || '') : ''
+      verifyMode.value = false
       verifiedCount.value = 0
       verifyScan.value = ''
     }
@@ -225,7 +243,10 @@ async function load() {
       resetRows(detail.value.rows || [])
       if (type.value === 'check') blind.value = Boolean(detail.value.blind)
       expectedNum.value = Number(detail.value.expectedNum || task.value.pickingNum || 0)
-      actualNum.value = expectedNum.value ? String(expectedNum.value) : ''
+      const audited = Boolean(task.value.auditApprover)
+      actualNum.value = audited
+        ? String(task.value.actualNum ?? '')
+        : (expectedNum.value ? String(expectedNum.value) : '')
       error.value = '当前离线，使用本机缓存的任务数据'
     } else {
       error.value = e?.message || '任务加载失败'
@@ -464,6 +485,36 @@ function confirmLocationChange(): Promise<boolean> {
     })
   })
 }
+async function auditHandover() {
+  const expected = Number(expectedNum.value)
+  const actual = actualNum.value === '' ? expected : Number(actualNum.value)
+  if (!Number.isInteger(actual) || actual < 0) {
+    uni.showToast({ title: '复核件数必须是非负整数', icon: 'none' })
+    return
+  }
+  if (actual !== expected && !mismatchReason.value.trim()) {
+    uni.showToast({ title: '件数不符必须填写原因', icon: 'none' })
+    return
+  }
+  submitting.value = true
+  try {
+    await request({
+      url: '/handover/audit',
+      method: 'PUT',
+      data: { id: taskId.value, actualNum: actual, mismatchReason: mismatchReason.value.trim() }
+    })
+    successFeedback()
+    uni.showToast({ title: '复核已登记', icon: 'none' })
+    verifyMode.value = false
+    await load()
+  } catch (e: any) {
+    errorFeedback()
+    if (e?.code !== 'NETWORK') uni.showToast({ title: e?.message || '复核失败', icon: 'none', duration: 3000 })
+  } finally {
+    submitting.value = false
+  }
+}
+
 async function submit() {
   if (submitting.value) return
   await nextTick()
@@ -617,9 +668,12 @@ onUnload(() => {
 .banner { padding: 16rpx 20rpx; border-radius: 8rpx; font-size: 26rpx; margin-bottom: 16rpx; }
 .banner.error { background: #fff4e5; color: #b45309; }
 .verifyBox { margin-top: 24rpx; padding: 18rpx 20rpx; background: #f8fafc; border-radius: 10rpx; }
+.auditBox { margin-top: 24rpx; padding: 18rpx 20rpx; background: #f0f7ff; border: 1px solid #d6e6ff; border-radius: 10rpx; }
+.auditLine { display: flex; justify-content: space-between; font-size: 28rpx; color: #1f4f8f; }
+.auditBtn { margin-top: 24rpx; height: 88rpx; line-height: 88rpx; background: #fff7e6; color: #8a5a00; border: 1px solid #f0c36d; font-size: 28rpx; border-radius: 8rpx; }
 .page { min-height: 100vh; box-sizing: border-box; background: #f3f6fa; }
 .page.dark { background: #111827; }
-.page.dark .card, .page.dark .verifyBox { background: #1f2937; }
+.page.dark .card, .page.dark .verifyBox, .page.dark .auditBox { background: #1f2937; }
 .page.dark .kv, .page.dark .kv b, .page.dark .goods, .page.dark .lineTop, .page.dark .blindRow { color: #e5e7eb; }
 .page.dark .kv text, .page.dark .label, .page.dark .lineSub, .page.dark .muted { color: #9ca3af; }
 .page.dark .input { background: #111827; border-color: #374151; color: #e5e7eb; }
