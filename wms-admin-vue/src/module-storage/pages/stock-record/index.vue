@@ -109,6 +109,8 @@ const typeOptions = [
   { label: '入库上架', value: 'INBOUND' },
   { label: '出库交接', value: 'OUTBOUND' },
   { label: '损益调整', value: 'ADJUST' },
+  { label: '跨仓调拨', value: 'TRANSFER' },
+  { label: '同仓移库', value: 'MOVE' },
   { label: '人工冻结', value: 'FREEZE' },
   { label: '人工解冻', value: 'UNFREEZE' }
 ]
@@ -116,6 +118,8 @@ const typeMap: Record<string, string> = {
   INBOUND: '入库上架',
   OUTBOUND: '出库交接',
   ADJUST: '损益调整',
+  TRANSFER: '跨仓调拨',
+  MOVE: '同仓移库',
   FREEZE: '人工冻结',
   UNFREEZE: '人工解冻'
 }
@@ -125,6 +129,8 @@ const wayOptions = [
   { label: '交接', value: 'HANDOVER' },
   { label: '拣货', value: 'PICKING' },
   { label: '盘点', value: 'CHECK' },
+  { label: '跨仓调拨', value: 'TRANSFER' },
+  { label: '同仓移库', value: 'MOVE' },
   { label: '人工', value: 'MANUAL' }
 ]
 const wayMap: Record<string, string> = {
@@ -132,6 +138,8 @@ const wayMap: Record<string, string> = {
   HANDOVER: '交接',
   PICKING: '拣货',
   CHECK: '盘点',
+  TRANSFER: '跨仓调拨',
+  MOVE: '同仓移库',
   MANUAL: '人工'
 }
 

@@ -25,14 +25,14 @@
         @selection-change="onSelectionChange">
         <el-table-column type="selection" width="46" :selectable="row => row.status === 1" />
         <el-table-column type="index" label="序号" width="52" />
-        <el-table-column prop="code" label="出库单号" width="140" show-overflow-tooltip />
-        <el-table-column prop="ownerName" label="货主" min-width="135" show-overflow-tooltip />
-        <el-table-column prop="warehouseName" label="仓库" min-width="135" show-overflow-tooltip />
-        <el-table-column label="承运商" width="80" show-overflow-tooltip>
+        <el-table-column prop="code" label="出库单号" width="132" show-overflow-tooltip />
+        <el-table-column prop="ownerName" label="货主" min-width="128" show-overflow-tooltip />
+        <el-table-column prop="warehouseName" label="仓库" min-width="128" show-overflow-tooltip />
+        <el-table-column label="承运商" width="76" show-overflow-tooltip>
           <template #default="{ row }">{{ row.carrierName || '—' }}</template>
         </el-table-column>
         <el-table-column prop="goodsNum" label="件数" width="60" align="right" />
-        <el-table-column label="计划出库" width="140">
+        <el-table-column label="计划出库" width="128">
           <template #default="{ row }">{{ formatTime(row.planOutTime) || '—' }}</template>
         </el-table-column>
         <el-table-column prop="status" label="状态" width="90" align="center">

@@ -236,7 +236,7 @@ export const asyncRoutes: RouteRecordRaw[] = [
         path: '',
         name: 'TransferList',
         component: () => import('@/module-storage/pages/transfer/index.vue'),
-        meta: { title: '跨仓调拨', icon: 'Switch' }
+        meta: { title: '调拨/移库', icon: 'Switch' }
       }
     ]
   },

@@ -101,7 +101,7 @@ export default [
           ),
         name: 'Transfer',
         meta: {
-          title: '跨仓调拨'
+          title: '调拨/移库'
         }
       },
       {

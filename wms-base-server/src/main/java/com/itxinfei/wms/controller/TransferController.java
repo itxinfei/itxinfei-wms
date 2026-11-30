@@ -48,11 +48,11 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * 跨仓调拨：源仓扣减可用库存，目标仓库位增加库存，货主不变。
+ * 库存调拨：跨仓调拨或同仓移库，源库位扣减可用库存，目标库位增加库存，货主不变。
  */
 @RestController
 @RequestMapping("/transfer")
-@Tag(name = "跨仓调拨")
+@Tag(name = "库存调拨")
 public class TransferController extends BaseController {
 
     private final TransferService transferService;
@@ -115,7 +115,7 @@ public class TransferController extends BaseController {
         result.put("header", transfer);
         result.put("items", itemsOf(id));
         result.put("records", stockRecordService.lambdaQuery()
-                .eq(StockRecordEntity::getType, "TRANSFER")
+                .in(StockRecordEntity::getType, "TRANSFER", "MOVE")
                 .eq(StockRecordEntity::getSourceId, id)
                 .orderByAsc(StockRecordEntity::getId)
                 .list());
@@ -128,9 +128,6 @@ public class TransferController extends BaseController {
     public R<TransferEntity> create(@RequestBody TransferSaveDTO data) {
         if (data.getSourceWarehouseId() == null || data.getTargetWarehouseId() == null) {
             throw new BizException("源仓和目标仓不能为空");
-        }
-        if (Objects.equals(data.getSourceWarehouseId(), data.getTargetWarehouseId())) {
-            throw new BizException("源仓和目标仓不能相同");
         }
         if (data.getOwnerId() == null) {
             throw new BizException("货主不能为空");
@@ -183,7 +180,7 @@ public class TransferController extends BaseController {
             if (stock.getFree() == null || stock.getFree().compareTo(qty) < 0) {
                 throw new BizException("源库存可用量不足：" + stock.getGoodsName());
             }
-            locationLockService.assertLocationWritable(stock.getLocationId(), "跨仓调拨源库位");
+            locationLockService.assertLocationWritable(stock.getLocationId(), "调拨源库位");
 
             if (dto.getTargetLocationId() == null) {
                 throw new BizException("目标库位不能为空");
@@ -195,7 +192,10 @@ public class TransferController extends BaseController {
             if (!Objects.equals(targetLocation.getWarehouseId(), data.getTargetWarehouseId())) {
                 throw new BizException("目标库位与目标仓不一致：" + targetLocation.getCode());
             }
-            locationLockService.assertLocationWritable(targetLocation.getId(), "跨仓调拨目标库位");
+            if (Objects.equals(stock.getLocationId(), targetLocation.getId())) {
+                throw new BizException("目标库位不能与源库位相同：" + targetLocation.getCode());
+            }
+            locationLockService.assertLocationWritable(targetLocation.getId(), "调拨目标库位");
             assertOwnerAuthorized(data.getOwnerId(), targetLocation.getId());
 
             TransferItemEntity item = new TransferItemEntity();
@@ -270,6 +270,9 @@ public class TransferController extends BaseController {
         if (items.isEmpty()) {
             throw new BizException("调拨单缺少明细");
         }
+        boolean sameWarehouse = Objects.equals(transfer.getSourceWarehouseId(), transfer.getTargetWarehouseId());
+        String recordType = sameWarehouse ? "MOVE" : "TRANSFER";
+        String actionText = sameWarehouse ? "同仓移库" : "跨仓调拨";
 
         for (TransferItemEntity item : items) {
             StockEntity stock = stockService.getById(item.getStockId());
@@ -289,7 +292,7 @@ public class TransferController extends BaseController {
             if (stock.getFree() == null || stock.getFree().compareTo(qty) < 0) {
                 throw new BizException("源库存可用量不足：" + item.getGoodsName());
             }
-            locationLockService.assertLocationWritable(stock.getLocationId(), "跨仓调拨源库位");
+            locationLockService.assertLocationWritable(stock.getLocationId(), "调拨源库位");
             BigDecimal before = nullSafe(stock.getTotal());
             BigDecimal beforeFree = nullSafe(stock.getFree());
             if (stockMapper.consumeFree(stock.getId(), stock.getLocationId(), qty) == 0) {
@@ -298,8 +301,8 @@ public class TransferController extends BaseController {
             StockEntity after = stockService.getById(stock.getId());
             BigDecimal afterTotal = after == null ? before.subtract(qty) : nullSafe(after.getTotal());
             BigDecimal afterFree = after == null ? beforeFree.subtract(qty) : nullSafe(after.getFree());
-            saveRecord(transfer, "TRANSFER_OUT", item, stock.getLocationId(), stock.getLocationName(),
-                    qty.negate(), before, beforeFree, afterTotal, afterFree, "跨仓调拨调出");
+            saveRecord(transfer, recordType, item, stock.getLocationId(), stock.getLocationName(),
+                    qty.negate(), before, beforeFree, afterTotal, afterFree, actionText + "调出");
 
             LocationEntity targetLocation = locationService.getById(item.getTargetLocationId());
             if (targetLocation == null) {
@@ -308,7 +311,7 @@ public class TransferController extends BaseController {
             if (!Objects.equals(targetLocation.getWarehouseId(), transfer.getTargetWarehouseId())) {
                 throw new BizException("目标库位与调拨单目标仓不一致：" + targetLocation.getCode());
             }
-            locationLockService.assertLocationWritable(targetLocation.getId(), "跨仓调拨目标库位");
+            locationLockService.assertLocationWritable(targetLocation.getId(), "调拨目标库位");
             assertOwnerAuthorized(transfer.getOwnerId(), targetLocation.getId());
 
             StockEntity target = new StockEntity();
@@ -337,7 +340,7 @@ public class TransferController extends BaseController {
             target.setManualFrozen(BigDecimal.ZERO);
             target.setFree(qty);
             target.setStatus(1);
-            target.setRemark("跨仓调拨调入：" + transfer.getCode());
+            target.setRemark(actionText + "调入：" + transfer.getCode());
             stockMapper.upsertInboundStock(target, qty, BigDecimal.ZERO, qty);
 
             StockEntity afterTarget = stockService.lambdaQuery()
@@ -350,8 +353,8 @@ public class TransferController extends BaseController {
                     .one();
             BigDecimal targetTotal = afterTarget == null ? qty : nullSafe(afterTarget.getTotal());
             BigDecimal targetFree = afterTarget == null ? qty : nullSafe(afterTarget.getFree());
-            saveRecord(transfer, "TRANSFER_IN", item, targetLocation.getId(), targetLocation.getName(),
-                    qty, targetTotal.subtract(qty), targetFree.subtract(qty), targetTotal, targetFree, "跨仓调拨调入");
+            saveRecord(transfer, recordType, item, targetLocation.getId(), targetLocation.getName(),
+                    qty, targetTotal.subtract(qty), targetFree.subtract(qty), targetTotal, targetFree, actionText + "调入");
         }
 
         transfer.setStatus(2);
@@ -389,12 +392,12 @@ public class TransferController extends BaseController {
         }
     }
 
-    private void saveRecord(TransferEntity transfer, String way, TransferItemEntity item, Long locationId,
+    private void saveRecord(TransferEntity transfer, String type, TransferItemEntity item, Long locationId,
                             String locationName, BigDecimal alteration, BigDecimal before, BigDecimal beforeFree,
                             BigDecimal after, BigDecimal afterFree, String remark) {
         StockRecordEntity record = new StockRecordEntity();
-        record.setType("TRANSFER");
-        record.setWay(way);
+        record.setType(type);
+        record.setWay(type);
         record.setSourceId(transfer.getId());
         record.setCode(transfer.getCode());
         record.setLocationId(locationId);

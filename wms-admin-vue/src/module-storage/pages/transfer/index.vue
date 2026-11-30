@@ -17,7 +17,7 @@
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
         <div class="wms-toolbar-right">
-          <el-button type="primary" @click="openCreate">新建调拨单</el-button>
+          <el-button type="primary" @click="openCreate">新建调拨/移库</el-button>
         </div>
       </div>
     </div>
@@ -32,7 +32,7 @@
               <span class="wms-cell-main" :title="`${row.sourceWarehouseName || ''} → ${row.targetWarehouseName || ''}`">
                 {{ row.sourceWarehouseName || '—' }} → {{ row.targetWarehouseName || '—' }}
               </span>
-              <span class="wms-cell-sub" :title="row.ownerName">货主：{{ row.ownerName || '—' }}</span>
+              <span class="wms-cell-sub" :title="row.ownerName">{{ modeText(row) }} · 货主：{{ row.ownerName || '—' }}</span>
             </div>
           </template>
         </el-table-column>
@@ -59,7 +59,7 @@
             <el-button v-if="row.status === 1" link type="danger" @click="cancel(row)">取消</el-button>
           </template>
         </el-table-column>
-        <template #empty><el-empty description="没有符合条件的调拨单" :image-size="80" /></template>
+        <template #empty><el-empty description="没有符合条件的单据" :image-size="80" /></template>
       </el-table>
       <div class="wms-pager">
         <el-pagination v-model:current-page="page.current" v-model:page-size="page.size" :total="total"
@@ -68,9 +68,9 @@
       </div>
     </div>
 
-    <el-dialog v-model="createVisible" title="新建跨仓调拨单" width="980px" destroy-on-close>
+    <el-dialog v-model="createVisible" title="新建调拨/移库单" width="980px" destroy-on-close>
       <el-alert type="info" :closable="false" show-icon
-        title="调拨只转移库存所在仓库，货主不变；源仓扣减可用库存，目标仓库位同步增加库存。" />
+        :title="createHint" />
       <div class="transfer-form">
         <div class="transfer-field">
           <span class="transfer-label">源仓</span>
@@ -81,10 +81,9 @@
         </div>
         <div class="transfer-field">
           <span class="transfer-label">目标仓</span>
-          <el-select v-model="form.targetWarehouseId" placeholder="选择调入仓库" filterable class="w-full"
+          <el-select v-model="form.targetWarehouseId" placeholder="同仓移库可选本仓" filterable class="w-full"
             @change="onTargetWarehouseChange">
-            <el-option v-for="item in warehouses" :key="item.id" :label="item.name" :value="item.id"
-              :disabled="item.id === form.sourceWarehouseId" />
+            <el-option v-for="item in warehouses" :key="item.id" :label="item.name" :value="item.id" />
           </el-select>
         </div>
         <div class="transfer-field">
@@ -96,13 +95,13 @@
         </div>
         <div class="transfer-field transfer-field-wide">
           <span class="transfer-label">备注</span>
-          <el-input v-model="form.remark" placeholder="调拨原因、运输说明等" maxlength="255" />
+          <el-input v-model="form.remark" placeholder="调拨/移库原因、运输说明等" maxlength="255" />
         </div>
       </div>
 
       <div class="transfer-section">
         <div class="transfer-section-head">
-          <span>调拨明细</span>
+          <span>调拨/移库明细</span>
           <el-button link type="primary" @click="addItem">添加明细</el-button>
         </div>
         <el-table :data="items" border size="small" row-key="uid">
@@ -122,11 +121,12 @@
               <el-select v-model="row.targetLocationId" placeholder="选择调入库位" filterable class="w-full"
                 :disabled="!form.targetWarehouseId">
                 <el-option v-for="item in targetLocations" :key="item.id" :value="item.id"
-                  :label="`${item.code} ${item.name || ''}`" />
+                  :label="`${item.code} ${item.name || ''}`"
+                  :disabled="!!row.stock && item.id === row.stock.locationId" />
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="调拨数量" width="120">
+          <el-table-column label="转移数量" width="120">
             <template #default="{ row }">
               <el-input-number v-model="row.planNum" :min="0" :precision="3" :controls="false" class="w-full" />
             </template>
@@ -143,14 +143,15 @@
       <template #footer>
         <div class="wms-form-footer">
           <el-button @click="createVisible = false">取消</el-button>
-          <el-button type="primary" :loading="creating" @click="submitCreate">生成调拨单</el-button>
+          <el-button type="primary" :loading="creating" @click="submitCreate">生成单据</el-button>
         </div>
       </template>
     </el-dialog>
 
-    <el-drawer v-model="detail.visible" title="跨仓调拨单详情" size="min(760px, 94%)" destroy-on-close>
+    <el-drawer v-model="detail.visible" title="调拨/移库单详情" size="min(760px, 94%)" destroy-on-close>
       <div v-loading="detail.loading">
         <el-descriptions v-if="detail.header" :column="2" border size="small">
+          <el-descriptions-item label="单据类型">{{ modeText(detail.header) }}</el-descriptions-item>
           <el-descriptions-item label="调拨单号">{{ detail.header.code }}</el-descriptions-item>
           <el-descriptions-item label="状态">{{ statusText(detail.header.status) }}</el-descriptions-item>
           <el-descriptions-item label="源仓">{{ detail.header.sourceWarehouseName || '—' }}</el-descriptions-item>
@@ -164,7 +165,7 @@
           <el-descriptions-item label="备注" :span="2">{{ detail.header.remark || '—' }}</el-descriptions-item>
         </el-descriptions>
 
-        <div class="transfer-section-head">调拨明细</div>
+        <div class="transfer-section-head">调拨/移库明细</div>
         <el-table :data="detail.items" border size="small" max-height="260">
           <el-table-column label="货品" min-width="190">
             <template #default="{ row }">
@@ -195,7 +196,7 @@
         <div class="transfer-section-head">库存流水</div>
         <el-table :data="detail.records" border size="small" max-height="240">
           <el-table-column label="方向" width="90">
-            <template #default="{ row }">{{ row.way === 'TRANSFER_OUT' ? '调出扣减' : '调入增加' }}</template>
+            <template #default="{ row }">{{ recordWayText(row) }}</template>
           </el-table-column>
           <el-table-column prop="goodsName" label="货品" min-width="150" show-overflow-tooltip />
           <el-table-column prop="locationName" label="库位" width="110" show-overflow-tooltip />
@@ -217,7 +218,7 @@
           <el-button v-if="detail.header?.status === 1" type="danger" plain @click="cancel(detail.header)">取消</el-button>
           <el-button v-if="detail.header?.status === 1" type="success" :loading="detail.executing"
             @click="execute(detail.header)">
-            执行调拨
+            执行单据
           </el-button>
         </div>
       </template>
@@ -226,7 +227,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/utils/request_1'
 import {
@@ -256,6 +257,15 @@ const stocks = ref<any[]>([])
 const targetLocations = ref<any[]>([])
 const stockLoading = ref(false)
 let rowSeq = 0
+
+const isSameWarehouse = computed(
+  () => !!form.sourceWarehouseId && form.sourceWarehouseId === form.targetWarehouseId
+)
+const createHint = computed(() =>
+  isSameWarehouse.value
+    ? '源仓与目标仓相同，按同仓移库处理；目标库位必须与源库位不同，货主不变。'
+    : '调拨只转移库存所在仓库，货主不变；源仓扣减可用库存，目标仓库位同步增加库存。'
+)
 
 const detail = reactive<any>({
   visible: false,
@@ -367,7 +377,19 @@ async function onTargetWarehouseChange() {
 
 function onStockChange(row: any) {
   row.stock = stocks.value.find((item: any) => item.id === row.stockId) || null
+  if (row.stock && row.targetLocationId === row.stock.locationId) {
+    row.targetLocationId = ''
+  }
   row.planNum = row.stock ? Number(row.stock.free || 0) : 1
+}
+
+const modeText = (row: any) =>
+  row?.sourceWarehouseId && row.sourceWarehouseId === row.targetWarehouseId ? '同仓移库' : '跨仓调拨'
+
+const recordWayText = (row: any) => {
+  const isMove = row?.type === 'MOVE'
+  if (Number(row?.alteration || 0) < 0) return isMove ? '移出扣减' : '调出扣减'
+  return isMove ? '移入增加' : '调入增加'
 }
 
 function addItem() {
@@ -383,14 +405,14 @@ async function submitCreate() {
     ElMessage.warning('请先选择源仓、目标仓和货主')
     return
   }
-  if (form.sourceWarehouseId === form.targetWarehouseId) {
-    ElMessage.warning('源仓和目标仓不能相同')
-    return
-  }
   const stockIds = new Set<any>()
   for (const row of items.value) {
     if (!row.stockId || !row.targetLocationId) {
       ElMessage.warning('请选择源库存和目标库位')
+      return
+    }
+    if (row.stock && row.targetLocationId === row.stock.locationId) {
+      ElMessage.warning('目标库位不能与源库位相同')
       return
     }
     if (stockIds.has(row.stockId)) {
@@ -399,11 +421,11 @@ async function submitCreate() {
     }
     stockIds.add(row.stockId)
     if (Number(row.planNum || 0) <= 0) {
-      ElMessage.warning('调拨数量必须大于 0')
+      ElMessage.warning('转移数量必须大于 0')
       return
     }
     if (row.stock && Number(row.planNum || 0) > Number(row.stock.free || 0)) {
-      ElMessage.warning(`调拨数量超过可用库存：${row.stock.goodsName}`)
+      ElMessage.warning(`转移数量超过可用库存：${row.stock.goodsName}`)
       return
     }
   }
@@ -420,7 +442,7 @@ async function submitCreate() {
         planNum: row.planNum
       }))
     })
-    ElMessage.success(`已生成调拨单 ${res.data?.code || ''}`)
+    ElMessage.success(`已生成单据 ${res.data?.code || ''}`)
     createVisible.value = false
     await load()
     if (res.data?.id) {
@@ -445,13 +467,14 @@ async function showDetail(row: any) {
 }
 
 async function execute(row: any) {
-  if (!(await confirmDialog(`执行「${row.code}」将扣减源仓库存并增加到目标仓，确认？`, '执行跨仓调拨'))) {
+  const mode = modeText(row)
+  if (!(await confirmDialog(`执行「${row.code}」将扣减源库位库存并增加到目标库位，确认？`, `执行${mode}`))) {
     return
   }
   detail.executing = true
   try {
     await completeTransfer(row.id)
-    ElMessage.success('调拨单已执行，库存已转移')
+    ElMessage.success(`${mode}已完成，库存已转移`)
     await load()
     if (detail.visible && detail.header?.id === row.id) {
       await showDetail(row)
@@ -462,10 +485,10 @@ async function execute(row: any) {
 }
 
 async function cancel(row: any) {
-  const reason = await promptDialog('请填写取消原因', '取消调拨单', { inputValue: '调拨单取消' })
+  const reason = await promptDialog('请填写取消原因', '取消单据', { inputValue: '单据取消' })
   if (reason === null) return
   await cancelTransfer(row.id, reason)
-  ElMessage.success('调拨单已取消')
+  ElMessage.success('单据已取消')
   if (detail.visible) detail.visible = false
   await load()
 }
