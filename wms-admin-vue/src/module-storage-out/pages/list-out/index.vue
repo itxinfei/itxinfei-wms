@@ -31,7 +31,7 @@
         <el-table-column label="承运商" width="76" show-overflow-tooltip>
           <template #default="{ row }">{{ row.carrierName || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="goodsNum" label="件数" width="60" align="right" />
+        <el-table-column prop="goodsNum" label="数量" width="60" align="right" />
         <el-table-column label="计划出库" width="128">
           <template #default="{ row }">{{ formatTime(row.planOutTime) || '—' }}</template>
         </el-table-column>

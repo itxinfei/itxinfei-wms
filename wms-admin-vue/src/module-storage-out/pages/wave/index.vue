@@ -69,7 +69,7 @@
         <el-table-column prop="code" label="出库单号" width="150" show-overflow-tooltip />
         <el-table-column prop="warehouseName" label="仓库" min-width="130" show-overflow-tooltip />
         <el-table-column prop="ownerName" label="货主" min-width="130" show-overflow-tooltip />
-        <el-table-column prop="goodsNum" label="件数" width="70" align="right" />
+        <el-table-column prop="goodsNum" label="数量" width="70" align="right" />
         <el-table-column label="计划出库" width="150">
           <template #default="{ row }">{{ formatTime(row.planOutTime) || '—' }}</template>
         </el-table-column>
@@ -89,7 +89,7 @@
       <div class="wave-section-title">出库单</div>
       <el-table :data="detailOrders" border size="small" max-height="180">
         <el-table-column prop="code" label="出库单号" width="150" show-overflow-tooltip />
-        <el-table-column prop="goodsNum" label="件数" width="70" align="right" />
+        <el-table-column prop="goodsNum" label="数量" width="70" align="right" />
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" effect="plain">{{ outboundStatusText(row.status) }}</el-tag>

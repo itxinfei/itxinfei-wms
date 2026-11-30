@@ -448,7 +448,7 @@ public class HandoverController extends BaseController {
 
     private BigDecimal parseQty(Object value, String label) {
         try {
-            BigDecimal qty = new BigDecimal(String.valueOf(value).trim());
+            BigDecimal qty = new BigDecimal(String.valueOf(value).trim()).stripTrailingZeros();
             if (qty.scale() > 3) {
                 throw new BizException(label + "最多保留 3 位小数");
             }

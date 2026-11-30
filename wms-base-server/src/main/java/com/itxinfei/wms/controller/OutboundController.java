@@ -152,7 +152,7 @@ public class OutboundController extends BaseController {
         data.setWaveStatus(0);
         fillNames(data);
         if (data.getGoodsNum() == null) {
-            data.setGoodsNum(0);
+            data.setGoodsNum(BigDecimal.ZERO);
         }
         if (data.getGoodsTotal() == null) {
             data.setGoodsTotal(BigDecimal.ZERO);
@@ -584,8 +584,10 @@ public class OutboundController extends BaseController {
         outboundListService.saveBatch(lists);
         OutboundEntity update = new OutboundEntity();
         update.setId(data.getId());
-        update.setGoodsNum(totalQty.intValue());
+        update.setGoodsNum(totalQty);
         update.setVolumeTotal(totalVolume);
         outboundService.updateById(update);
+        data.setGoodsNum(totalQty);
+        data.setVolumeTotal(totalVolume);
     }
 }

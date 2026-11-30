@@ -320,7 +320,7 @@ public class OutboundListController extends BaseController {
         }
         OutboundEntity update = new OutboundEntity();
         update.setId(masterId);
-        update.setGoodsNum(total.intValue());
+        update.setGoodsNum(total);
         outboundService.updateById(update);
     }
 }

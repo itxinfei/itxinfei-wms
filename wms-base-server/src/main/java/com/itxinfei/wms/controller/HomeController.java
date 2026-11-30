@@ -142,11 +142,11 @@ public class HomeController extends BaseController {
                 .ge(ReceivingEntity::getCreateTime, today.atStartOfDay()).list()) {
             received += task.getReceivedNum() == null ? 0 : task.getReceivedNum();
         }
-        long shipped = 0;
+        BigDecimal shipped = BigDecimal.ZERO;
         for (OutboundEntity outbound : outboundService.lambdaQuery()
                 .eq(OutboundEntity::getStatus, 6)
                 .ge(OutboundEntity::getCreateTime, today.atStartOfDay()).list()) {
-            shipped += outbound.getGoodsNum() == null ? 0 : outbound.getGoodsNum();
+            shipped = shipped.add(outbound.getGoodsNum() == null ? BigDecimal.ZERO : outbound.getGoodsNum());
         }
         BigDecimal checkDiff = BigDecimal.ZERO;
         for (IncreaseDecreaseEntity item : increaseDecreaseService.lambdaQuery()

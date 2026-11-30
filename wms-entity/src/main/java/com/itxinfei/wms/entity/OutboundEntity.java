@@ -30,7 +30,7 @@ public class OutboundEntity extends BaseEntity {
     @TableField("receiver_name") private String receiverName;
     @TableField("receiver_phone") private String receiverPhone;
     @TableField("receiver_address") private String receiverAddress;
-    @TableField("goods_num") private Integer goodsNum;
+    @TableField("goods_num") private BigDecimal goodsNum;
     @TableField("goods_total") private BigDecimal goodsTotal;
     @TableField("volume_total") private BigDecimal volumeTotal;
     @TableField("wave_status") private Integer waveStatus;
