@@ -298,6 +298,31 @@ a {
   border-radius: var(--radius-md);
 }
 
+/* 弹窗统一上下左右居中；高弹窗限高并在正文内部滚动，避免默认 15vh 顶距导致偏下、底部出屏 */
+.el-overlay-dialog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.el-overlay-dialog .el-dialog:not(.is-fullscreen) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - var(--space-6) - var(--space-6));
+  margin: auto;
+}
+
+.el-overlay-dialog .el-dialog:not(.is-fullscreen) .el-dialog__header,
+.el-overlay-dialog .el-dialog:not(.is-fullscreen) .el-dialog__footer {
+  flex-shrink: 0;
+}
+
+.el-overlay-dialog .el-dialog:not(.is-fullscreen) .el-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .el-dialog__header {
   margin-right: 0;
   padding: var(--space-4) var(--space-5) var(--space-3);
