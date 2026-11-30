@@ -114,9 +114,15 @@ public class HandoverController extends BaseController {
         if (data.getCode() == null || data.getCode().isBlank()) {
             data.setCode(codeFactory.nextCode(CodeConstant.HANDOVER));
         }
-        if (data.getStatus() == null) {
-            data.setStatus(0);
-        }
+        data.setStatus(0);
+        data.setActualNum(null);
+        data.setMismatchReason(null);
+        data.setAuditApprover(null);
+        data.setAuditTime(null);
+        data.setCompletionTime(null);
+        data.setOutboundCode(outbound.getCode());
+        data.setCarrierId(outbound.getCarrierId());
+        data.setCarrierName(outbound.getCarrierName());
         handoverService.save(data);
         markOutbound(data.getMasterId(), 5);
         return success(data);
@@ -125,14 +131,47 @@ public class HandoverController extends BaseController {
     @Operation(summary = "修改交接任务")
     @PutMapping
     public R<Void> update(@RequestBody HandoverEntity data) {
-        handoverService.updateById(data);
+        if (data.getId() == null) {
+            throw new BizException("请选择交接任务");
+        }
+        HandoverEntity task = requireFound(handoverService.getById(data.getId()));
+        if (task.getStatus() == 2) {
+            throw new BizException("交接已完成，不能再修改");
+        }
+        if (task.getStatus() == 3) {
+            throw new BizException("交接任务已取消");
+        }
+        HandoverEntity update = new HandoverEntity();
+        update.setId(task.getId());
+        update.setHandoverName(data.getHandoverName());
+        update.setDriverName(data.getDriverName());
+        update.setDriverPhone(data.getDriverPhone());
+        update.setVehicleNo(data.getVehicleNo());
+        update.setRemark(data.getRemark());
+        handoverService.updateById(update);
         return success();
     }
 
     @Operation(summary = "删除交接任务")
     @DeleteMapping
+    @Transactional(rollbackFor = Exception.class)
     public R<Void> delete(@RequestParam Long id) {
+        HandoverEntity task = requireFound(handoverService.getById(id));
+        if (task.getStatus() != 0) {
+            throw new BizException("仅待分配的交接任务可删除");
+        }
         handoverService.removeById(id);
+        boolean reverted = outboundService.lambdaUpdate()
+                .eq(OutboundEntity::getId, task.getMasterId())
+                .eq(OutboundEntity::getStatus, 5)
+                .set(OutboundEntity::getStatus, 4)
+                .update();
+        if (!reverted) {
+            OutboundEntity outbound = outboundService.getById(task.getMasterId());
+            if (outbound != null && outbound.getStatus() != null && outbound.getStatus() >= 6) {
+                throw new BizException(5001, "出库单已交接，不能删除交接任务");
+            }
+        }
         return success();
     }
 
