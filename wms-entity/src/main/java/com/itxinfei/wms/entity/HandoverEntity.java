@@ -20,6 +20,8 @@ public class HandoverEntity extends BaseEntity {
     @TableField("code") private String code;
     @TableField("master_id") private Long masterId;
     @TableField("outbound_code") private String outboundCode;
+    @TableField("warehouse_id") private Long warehouseId;
+    @TableField("warehouse_name") private String warehouseName;
     @TableField("carrier_id") private Long carrierId;
     @TableField("carrier_name") private String carrierName;
     @TableField("bill_code") private String billCode;

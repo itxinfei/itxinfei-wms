@@ -33,6 +33,7 @@ public class PdaController extends BaseController {
     private final GroundingService groundingService;
     private final PickingService pickingService;
     private final HandoverService handoverService;
+    private final HandoverGroupService handoverGroupService;
     private final CheckTaskService checkTaskService;
     private final CheckListService checkListService;
     private final ReceiptListService receiptListService;
@@ -55,6 +56,7 @@ public class PdaController extends BaseController {
                          GroundingService groundingService,
                          PickingService pickingService,
                          HandoverService handoverService,
+                         HandoverGroupService handoverGroupService,
                          CheckTaskService checkTaskService,
                          CheckListService checkListService,
                          ReceiptListService receiptListService,
@@ -76,6 +78,7 @@ public class PdaController extends BaseController {
         this.groundingService = groundingService;
         this.pickingService = pickingService;
         this.handoverService = handoverService;
+        this.handoverGroupService = handoverGroupService;
         this.checkTaskService = checkTaskService;
         this.checkListService = checkListService;
         this.receiptListService = receiptListService;
@@ -142,7 +145,7 @@ public class PdaController extends BaseController {
                     .list()
                     .forEach(item -> tasks.add(task("handover", item.getId(), item.getCode(), item.getStatus(),
                             null, null, item.getHandoverName(), null,
-                            null, item.getCreateTime())));
+                            item.getWarehouseId(), item.getCreateTime())));
         }
         if (all || "check".equals(type)) {
             checkTaskService.lambdaQuery()
@@ -210,8 +213,11 @@ public class PdaController extends BaseController {
             case "handover" -> {
                 HandoverEntity task = require(handoverService.getById(id), "交接任务不存在");
                 detail.put("task", task);
-                List<OutboundListEntity> rows = outboundListService.lambdaQuery()
-                        .eq(OutboundListEntity::getMasterId, task.getMasterId()).list();
+                List<OutboundListEntity> rows = new ArrayList<>();
+                for (Long outboundId : handoverGroupService.outboundIds(task)) {
+                    rows.addAll(outboundListService.lambdaQuery()
+                            .eq(OutboundListEntity::getMasterId, outboundId).list());
+                }
                 fillStockLocation(rows);
                 int expected = rows.stream().mapToInt(row -> {
                     BigDecimal planned = row.getOutboundNum() == null ? BigDecimal.ZERO : row.getOutboundNum();

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -31,6 +32,7 @@ import java.util.Map;
 public class HandoverController extends BaseController {
 
     private final HandoverService handoverService;
+    private final HandoverGroupService handoverGroupService;
     private final HandoverMapper handoverMapper;
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
@@ -40,12 +42,14 @@ public class HandoverController extends BaseController {
     private final CodeFactory codeFactory;
     private final OutboundTaskMirrorService mirrorService;
 
-    public HandoverController(HandoverService handoverService, HandoverMapper handoverMapper,
+    public HandoverController(HandoverService handoverService, HandoverGroupService handoverGroupService,
+                              HandoverMapper handoverMapper,
                               OutboundService outboundService,
                               OutboundListService outboundListService, StockService stockService,
                               StockRecordService stockRecordService, StockMapper stockMapper,
                               CodeFactory codeFactory, OutboundTaskMirrorService mirrorService) {
         this.handoverService = handoverService;
+        this.handoverGroupService = handoverGroupService;
         this.handoverMapper = handoverMapper;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
@@ -121,9 +125,12 @@ public class HandoverController extends BaseController {
         data.setAuditTime(null);
         data.setCompletionTime(null);
         data.setOutboundCode(outbound.getCode());
+        data.setWarehouseId(outbound.getWarehouseId());
+        data.setWarehouseName(outbound.getWarehouseName());
         data.setCarrierId(outbound.getCarrierId());
         data.setCarrierName(outbound.getCarrierName());
         handoverService.save(data);
+        handoverGroupService.link(data, outbound);
         markOutbound(data.getMasterId(), 5);
         return success(data);
     }
@@ -160,18 +167,25 @@ public class HandoverController extends BaseController {
         if (task.getStatus() != 0) {
             throw new BizException("仅待分配的交接任务可删除");
         }
-        handoverService.removeById(id);
-        boolean reverted = outboundService.lambdaUpdate()
-                .eq(OutboundEntity::getId, task.getMasterId())
-                .eq(OutboundEntity::getStatus, 5)
-                .set(OutboundEntity::getStatus, 4)
-                .update();
-        if (!reverted) {
-            OutboundEntity outbound = outboundService.getById(task.getMasterId());
-            if (outbound != null && outbound.getStatus() != null && outbound.getStatus() >= 6) {
+        List<Long> outboundIds = handoverGroupService.outboundIds(task);
+        for (Long outboundId : outboundIds) {
+            OutboundEntity outbound = outboundService.getById(outboundId);
+            if (outbound == null) {
+                throw new BizException("出库单不存在");
+            }
+            if (outbound.getStatus() != null && outbound.getStatus() >= 6) {
                 throw new BizException(5001, "出库单已交接，不能删除交接任务");
             }
+            if (outbound.getStatus() != null && outbound.getStatus() == 5) {
+                outboundService.lambdaUpdate()
+                        .eq(OutboundEntity::getId, outboundId)
+                        .eq(OutboundEntity::getStatus, 5)
+                        .set(OutboundEntity::getStatus, 4)
+                        .update();
+            }
         }
+        handoverGroupService.unlinkAll(id);
+        handoverService.removeById(id);
         return success();
     }
 
@@ -210,7 +224,9 @@ public class HandoverController extends BaseController {
             }
             throw new BizException(5001, "交接任务状态已变化，请刷新后重试");
         }
-        markOutbound(task.getMasterId(), 5);
+        for (Long outboundId : handoverGroupService.outboundIds(task)) {
+            markOutbound(outboundId, 5);
+        }
         return success();
     }
 
@@ -226,16 +242,33 @@ public class HandoverController extends BaseController {
         if (task.getStatus() == 2) {
             return success();
         }
-        OutboundEntity outbound = outboundService.getById(task.getMasterId());
-        if (outbound == null) {
-            throw new BizException("出库单不存在");
+        List<Long> outboundIds = handoverGroupService.outboundIds(task);
+        if (outboundIds.isEmpty()) {
+            throw new BizException("交接任务没有关联出库单");
         }
-        List<OutboundListEntity> lists = outboundListService.lambdaQuery()
-                .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
-        if (lists.isEmpty()) {
-            throw new BizException("出库单没有明细");
+        List<OutboundEntity> outbounds = new ArrayList<>();
+        for (Long outboundId : outboundIds) {
+            OutboundEntity outbound = outboundService.getById(outboundId);
+            if (outbound == null) {
+                throw new BizException("出库单不存在");
+            }
+            if (outbound.getStatus() != null && outbound.getStatus() == 3) {
+                throw new BizException("出库单已取消，不能交接：" + outbound.getCode());
+            }
+            if (outbound.getStatus() != null && outbound.getStatus() >= 6) {
+                throw new BizException(5001, "出库单已交接，请刷新后重试：" + outbound.getCode());
+            }
+            if (outbound.getStatus() == null || outbound.getStatus() < 4) {
+                throw new BizException("出库单尚未拣货完成，不能交接：" + outbound.getCode());
+            }
+            outbounds.add(outbound);
         }
-        int expectedNum = expectedNum(lists);
+        int expectedNum = 0;
+        for (OutboundEntity outbound : outbounds) {
+            List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                    .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+            expectedNum += expectedNum(lists);
+        }
         int actualNum;
         if (data.get("actualNum") != null) {
             actualNum = Integer.parseInt(String.valueOf(data.get("actualNum")));
@@ -273,50 +306,54 @@ public class HandoverController extends BaseController {
             }
             throw new BizException(5001, "交接任务状态已变化，请刷新后重试");
         }
-        for (OutboundListEntity item : lists) {
-            BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
-            BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
-            BigDecimal qty = planned.subtract(diff);
-            if (qty.compareTo(BigDecimal.ZERO) <= 0) {
-                if (item.getStockId() != null && planned.compareTo(BigDecimal.ZERO) > 0) {
-                    stockMapper.unfreeze(item.getStockId(), planned);
+        for (OutboundEntity outbound : outbounds) {
+            List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                    .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+            for (OutboundListEntity item : lists) {
+                BigDecimal planned = item.getOutboundNum() == null ? BigDecimal.ZERO : item.getOutboundNum();
+                BigDecimal diff = item.getDifferenceNum() == null ? BigDecimal.ZERO : item.getDifferenceNum();
+                BigDecimal qty = planned.subtract(diff);
+                if (qty.compareTo(BigDecimal.ZERO) <= 0) {
+                    if (item.getStockId() != null && planned.compareTo(BigDecimal.ZERO) > 0) {
+                        stockMapper.unfreeze(item.getStockId(), planned);
+                    }
+                    mirrorService.handoverList(id, outbound, item, null, planned, BigDecimal.ZERO);
+                    continue;
                 }
-                mirrorService.handoverList(id, outbound, item, null, planned, BigDecimal.ZERO);
-                continue;
+                if (item.getStockId() == null) {
+                    throw new BizException("明细未分配库存，不能交接：" + item.getGoodsName());
+                }
+                StockEntity stock = stockService.getById(item.getStockId());
+                if (stock == null) {
+                    throw new BizException("库存记录不存在");
+                }
+                BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
+                BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
+                if (stockMapper.deduct(stock.getId(), stock.getLocationId(), qty) == 0) {
+                    throw new BizException("库存不足，交接失败：" + item.getGoodsName());
+                }
+                if (planned.compareTo(qty) > 0) {
+                    stockMapper.unfreeze(stock.getId(), planned.subtract(qty));
+                }
+                StockRecordEntity record = new StockRecordEntity();
+                record.setType("OUTBOUND");
+                record.setWay("HANDOVER");
+                record.setSourceId(outbound.getId());
+                record.setCode(outbound.getCode());
+                record.setLocationId(stock.getLocationId());
+                record.setLocationName(stock.getLocationName());
+                record.setGoodsId(stock.getGoodsId());
+                record.setGoodsName(stock.getGoodsName());
+                record.setBatchNo(stock.getBatchNo());
+                record.setOriginal(before);
+                record.setOriginalFree(beforeFree);
+                record.setAlteration(qty.negate());
+                record.setResult(before.subtract(qty));
+                record.setResultFree(beforeFree.add(planned.subtract(qty)));
+                record.setStatus(1);
+                stockRecordService.save(record);
+                mirrorService.handoverList(id, outbound, item, stock, planned, qty);
             }
-            if (item.getStockId() == null) {
-                throw new BizException("明细未分配库存，不能交接：" + item.getGoodsName());
-            }
-            StockEntity stock = stockService.getById(item.getStockId());
-            if (stock == null) {
-                throw new BizException("库存记录不存在");
-            }
-            BigDecimal before = stock.getTotal() == null ? BigDecimal.ZERO : stock.getTotal();
-            BigDecimal beforeFree = stock.getFree() == null ? BigDecimal.ZERO : stock.getFree();
-            if (stockMapper.deduct(stock.getId(), stock.getLocationId(), qty) == 0) {
-                throw new BizException("库存不足，交接失败：" + item.getGoodsName());
-            }
-            if (planned.compareTo(qty) > 0) {
-                stockMapper.unfreeze(stock.getId(), planned.subtract(qty));
-            }
-            StockRecordEntity record = new StockRecordEntity();
-            record.setType("OUTBOUND");
-            record.setWay("HANDOVER");
-            record.setSourceId(outbound.getId());
-            record.setCode(outbound.getCode());
-            record.setLocationId(stock.getLocationId());
-            record.setLocationName(stock.getLocationName());
-            record.setGoodsId(stock.getGoodsId());
-            record.setGoodsName(stock.getGoodsName());
-            record.setBatchNo(stock.getBatchNo());
-            record.setOriginal(before);
-            record.setOriginalFree(beforeFree);
-            record.setAlteration(qty.negate());
-            record.setResult(before.subtract(qty));
-            record.setResultFree(beforeFree.add(planned.subtract(qty)));
-            record.setStatus(1);
-            stockRecordService.save(record);
-            mirrorService.handoverList(id, outbound, item, stock, planned, qty);
         }
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
@@ -330,13 +367,15 @@ public class HandoverController extends BaseController {
         }
         handoverService.updateById(update);
 
-        boolean completed = outboundService.lambdaUpdate()
-                .eq(OutboundEntity::getId, outbound.getId())
-                .in(OutboundEntity::getStatus, 4, 5)
-                .set(OutboundEntity::getStatus, 6)
-                .update();
-        if (!completed) {
-            throw new BizException(5001, "出库单状态已变化，请刷新后重试");
+        for (OutboundEntity outbound : outbounds) {
+            boolean completed = outboundService.lambdaUpdate()
+                    .eq(OutboundEntity::getId, outbound.getId())
+                    .in(OutboundEntity::getStatus, 4, 5)
+                    .set(OutboundEntity::getStatus, 6)
+                    .update();
+            if (!completed) {
+                throw new BizException(5001, "出库单状态已变化，请刷新后重试：" + outbound.getCode());
+            }
         }
         return success();
     }
@@ -368,13 +407,7 @@ public class HandoverController extends BaseController {
         String reason = data.get("mismatchReason") == null
                 ? task.getMismatchReason()
                 : String.valueOf(data.get("mismatchReason")).trim();
-        OutboundEntity outbound = outboundService.getById(task.getMasterId());
-        if (outbound == null) {
-            throw new BizException("出库单不存在");
-        }
-        List<OutboundListEntity> lists = outboundListService.lambdaQuery()
-                .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
-        int expectedNum = expectedNum(lists);
+        int expectedNum = expectedNumFor(task);
         if (actualNum != expectedNum && (reason == null || reason.isBlank())) {
             throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
         }
@@ -386,6 +419,20 @@ public class HandoverController extends BaseController {
         update.setAuditTime(LocalDateTime.now());
         handoverService.updateById(update);
         return success();
+    }
+
+    private int expectedNumFor(HandoverEntity task) {
+        int total = 0;
+        for (Long outboundId : handoverGroupService.outboundIds(task)) {
+            OutboundEntity outbound = outboundService.getById(outboundId);
+            if (outbound == null) {
+                throw new BizException("出库单不存在");
+            }
+            List<OutboundListEntity> lists = outboundListService.lambdaQuery()
+                    .eq(OutboundListEntity::getMasterId, outbound.getId()).list();
+            total += expectedNum(lists);
+        }
+        return total;
     }
 
     private int expectedNum(List<OutboundListEntity> lists) {

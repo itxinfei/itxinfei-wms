@@ -5,10 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.itxinfei.wms.common.base.BaseController;
 import com.itxinfei.wms.common.base.BizException;
 import com.itxinfei.wms.common.base.R;
-import com.itxinfei.wms.common.constants.CodeConstant;
 import com.itxinfei.wms.dao.PickingMapper;
 import com.itxinfei.wms.entity.*;
-import com.itxinfei.wms.factory.CodeFactory;
 import com.itxinfei.wms.service.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,8 +31,8 @@ public class PickingController extends BaseController {
     private final OutboundService outboundService;
     private final OutboundListService outboundListService;
     private final HandoverService handoverService;
+    private final HandoverGroupService handoverGroupService;
     private final ShortageService shortageService;
-    private final CodeFactory codeFactory;
 
     private Map<Long, BigDecimal> parseRowQtys(Object rows, BigDecimal real) {
         Map<Long, BigDecimal> result = new java.util.HashMap<>();
@@ -68,14 +66,15 @@ public class PickingController extends BaseController {
     public PickingController(PickingService pickingService, PickingMapper pickingMapper,
                              OutboundService outboundService,
                              OutboundListService outboundListService, HandoverService handoverService,
-                             ShortageService shortageService, CodeFactory codeFactory) {
+                             HandoverGroupService handoverGroupService,
+                             ShortageService shortageService) {
         this.pickingService = pickingService;
         this.pickingMapper = pickingMapper;
         this.outboundService = outboundService;
         this.outboundListService = outboundListService;
         this.handoverService = handoverService;
+        this.handoverGroupService = handoverGroupService;
         this.shortageService = shortageService;
-        this.codeFactory = codeFactory;
     }
 
     @Operation(summary = "分页查询拣货任务")
@@ -274,14 +273,7 @@ public class PickingController extends BaseController {
                         .ne(HandoverEntity::getStatus, 3)
                         .count();
                 if (handovers == 0) {
-                    HandoverEntity handover = new HandoverEntity();
-                    handover.setCode(codeFactory.nextCode(CodeConstant.HANDOVER));
-                    handover.setMasterId(outbound.getId());
-                    handover.setOutboundCode(outbound.getCode());
-                    handover.setCarrierId(outbound.getCarrierId());
-                    handover.setCarrierName(outbound.getCarrierName());
-                    handover.setStatus(0);
-                    handoverService.save(handover);
+                    handoverGroupService.attach(outbound);
                     outboundService.lambdaUpdate()
                             .eq(OutboundEntity::getId, outbound.getId())
                             .eq(OutboundEntity::getStatus, 4)
