@@ -211,19 +211,18 @@ public class HandoverController extends BaseController {
         String mismatchReason = data.get("mismatchReason") != null
                 ? String.valueOf(data.get("mismatchReason")).trim()
                 : task.getMismatchReason();
-        if (actualNum != expectedNum) {
-            if (task.getAuditApprover() == null || task.getAuditApprover().isBlank()
-                    || task.getAuditTime() == null) {
-                throw new BizException("件数不符，需先由具备 handover:audit 权限的人员复核确认：应交 "
-                        + expectedNum + "，实交 " + actualNum);
-            }
-            if (task.getActualNum() == null || task.getActualNum() != actualNum) {
-                throw new BizException("复核件数与实交件数不一致：复核 " + task.getActualNum()
-                        + "，实交 " + actualNum + "，请重新复核");
-            }
-            if (mismatchReason == null || mismatchReason.isBlank()) {
-                throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
-            }
+        boolean audited = task.getAuditApprover() != null && !task.getAuditApprover().isBlank()
+                && task.getAuditTime() != null;
+        if (audited && (task.getActualNum() == null || task.getActualNum() != actualNum)) {
+            throw new BizException("实交件数与复核件数不一致：复核 " + task.getActualNum()
+                    + "，实交 " + actualNum + "，请重新复核");
+        }
+        if (!audited && actualNum != expectedNum) {
+            throw new BizException("件数不符，需先由具备 handover:audit 权限的人员复核确认：应交 "
+                    + expectedNum + "，实交 " + actualNum);
+        }
+        if (actualNum != expectedNum && (mismatchReason == null || mismatchReason.isBlank())) {
+            throw new BizException("件数不符必须填写原因：应交 " + expectedNum + "，实交 " + actualNum);
         }
         if (handoverMapper.completeIfRunning(id, LocalDateTime.now()) == 0) {
             HandoverEntity latest = handoverService.getById(id);
@@ -283,7 +282,7 @@ public class HandoverController extends BaseController {
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
         update.setActualNum(actualNum);
-        update.setMismatchReason(actualNum == expectedNum ? null : mismatchReason);
+        update.setMismatchReason(actualNum == expectedNum ? "" : mismatchReason);
         if (data.get("vehicleNo") != null) {
             update.setVehicleNo(String.valueOf(data.get("vehicleNo")));
         }
@@ -318,6 +317,9 @@ public class HandoverController extends BaseController {
         if (task.getStatus() == 3) {
             throw new BizException("交接任务已取消");
         }
+        if (task.getStatus() != 1) {
+            throw new BizException("仅进行中的交接任务可复核");
+        }
         Integer actualNum = data.get("actualNum") == null
                 ? task.getActualNum()
                 : Integer.valueOf(String.valueOf(data.get("actualNum")));
@@ -340,7 +342,7 @@ public class HandoverController extends BaseController {
         HandoverEntity update = new HandoverEntity();
         update.setId(id);
         update.setActualNum(actualNum);
-        update.setMismatchReason(reason);
+        update.setMismatchReason(actualNum == expectedNum ? "" : (reason == null ? "" : reason));
         update.setAuditApprover(currentAuditor());
         update.setAuditTime(LocalDateTime.now());
         handoverService.updateById(update);
