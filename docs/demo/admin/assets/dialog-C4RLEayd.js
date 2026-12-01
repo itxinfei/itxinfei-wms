@@ -1,0 +1,1 @@
+import{J as n}from"./index-CiOh4uqh.js";async function e(a,t="提示",r={}){try{return await n.confirm(a,t,{type:"warning",...r}),!0}catch{return!1}}async function i(a,t="提示",r={}){try{const{value:c}=await n.prompt(a,t,r);return c??""}catch{return null}}async function s(a,t="提示",r={}){try{await n.alert(a,t,r)}catch{}}export{s as a,e as c,i as p};

@@ -1,0 +1,52 @@
+/**
+ * 作者：心飞为你飞
+ * 主页：https://gitee.com/itxinfei
+ * 描述：演示环境水印与状态条
+ */
+
+.demo-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-content: space-between;
+  padding: var(--space-6);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+
+  span {
+    transform: rotate(-24deg);
+    color: var(--wms-text-secondary);
+    font-size: var(--font-12);
+    line-height: var(--line-24);
+    opacity: 0.08;
+    white-space: nowrap;
+  }
+}
+
+.demo-ribbon {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--wms-border);
+  border-radius: var(--radius-sm);
+  background: var(--wms-panel);
+  color: var(--wms-text-secondary);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+  pointer-events: none;
+
+  i {
+    width: var(--space-1);
+    height: var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--wms-brand);
+  }
+}

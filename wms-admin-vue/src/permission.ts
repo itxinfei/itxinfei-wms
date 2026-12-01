@@ -43,5 +43,6 @@ router.beforeEach(async (to, _from, next) => {
 router.afterEach(to => {
   NProgress.done()
   const title = to.meta.title
-  document.title = title ? `${title} - 心飞 WMS` : '心飞 WMS'
+  const suffix = import.meta.env.VITE_DEMO === 'true' ? ' · 演示' : ''
+  document.title = title ? `${title} - 心飞 WMS${suffix}` : `心飞 WMS${suffix}`
 })

@@ -6,8 +6,11 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
   const apiBase = env.VITE_API_BASE || 'http://127.0.0.1:8773'
   const bizBase = env.VITE_BIZ_BASE || 'http://127.0.0.1:8774'
+  const isDemo = mode === 'demo'
 
   return {
+    // 演示产物走相对路径，同一份 dist 可放在仓库 docs/demo 子目录直接打开
+    base: isDemo ? './' : '/',
     plugins: [vue()],
     resolve: {
       alias: {
@@ -36,7 +39,7 @@ export default defineConfig(({ mode }) => {
       }
     },
     build: {
-      outDir: 'dist',
+      outDir: isDemo ? 'dist-demo' : 'dist',
       chunkSizeWarningLimit: 2000,
       sourcemap: false
     }

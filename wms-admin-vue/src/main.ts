@@ -10,6 +10,16 @@ import '@/permission'
 
 const app = createApp(App)
 
-app.use(ElementPlus, { locale: zhCn, size: 'default' })
-app.use(router)
-app.mount('#app')
+async function bootstrap() {
+  if (import.meta.env.VITE_DEMO === 'true') {
+    const { installDemo } = await import('@/demo')
+    await installDemo()
+  }
+
+  app.use(ElementPlus, { locale: zhCn, size: 'default' })
+  // router.install 会立即触发首次导航，演示登录必须在这之前完成
+  app.use(router)
+  app.mount('#app')
+}
+
+void bootstrap()

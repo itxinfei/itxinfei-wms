@@ -133,3 +133,8 @@ tmp-verify/
 !/docs/index.html
 !/docs/README.md
 !/docs/README.en.md
+# 演示构建中间产物（发布件 docs/demo/ 已入库，本地 dist-demo 不入）
+dist-demo/
+# 演示站产物（含 js/css，必须入库，覆盖 /docs/**/*.js|css 规则）
+!/docs/demo/
+!/docs/demo/**
