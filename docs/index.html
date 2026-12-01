@@ -178,7 +178,8 @@ img{max-width:100%;height:auto;display:block}
 /* ============ 问题 → 处理 ============ */
 .qa{border-top:1px solid var(--line)}
 .qa-row{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:var(--sp-8);padding:var(--sp-6) 0;border-bottom:1px solid var(--line);align-items:start}
-.qa-q{display:flex;gap:var(--sp-3);align-items:baseline;min-width:0}
+.qa-q{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:baseline;min-width:0}
+.qa-src{flex-basis:100%;font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);padding-left:calc(var(--sp-6) + var(--sp-2))}
 .qa-no{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);flex:none}
 .qa-q b{font-size:var(--fs-16);color:var(--ink);font-weight:700}
 .qa-a{font-size:var(--fs-15);color:var(--body);line-height:1.75;min-width:0}
@@ -640,43 +641,43 @@ img{max-width:100%;height:auto;display:block}
     <div class="section-head">
       <div class="kicker">03 / Edge cases</div>
       <h2>WMS 最容易翻车的九个地方</h2>
-      <p>下面每一条都对应仓库里已经实现的逻辑，不是待办。左侧是现场常见的问题，右侧是这套系统怎么接的。</p>
+      <p>下面每一条都对应仓库里已经实现的逻辑，不是待办。左侧是现场常见问题与对应代码位置，右侧是这套系统怎么接的。</p>
     </div>
     <div class="qa">
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">01</span><b>库存对不上</b></div>
+        <div class="qa-q"><span class="qa-no">01</span><b>库存对不上</b><span class="qa-src">StockEntity · StockRecordEntity</span></div>
         <div class="qa-a">可用、冻结、待上架<strong>三个口径分开计数</strong>：收货先落待上架，上架后转可用，分配先冻结，交接后才扣减。每一笔都能沿库存流水追到来源单号，对账不用拼两张表。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">02</span><b>高并发扣减超卖</b></div>
+        <div class="qa-q"><span class="qa-no">02</span><b>高并发扣减超卖</b><span class="qa-src">tools/perf/MixedWrite.ps1</span></div>
         <div class="qa-a">单据状态推进走 <em>CAS</em> 条件更新，提交类接口带幂等键，请求全程贯穿 <em>X-Request-Id</em>。仓库内的压测脚本跑 50 并发扣减，<strong>0 超卖</strong>。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">03</span><b>缺货就整单堵住</b></div>
+        <div class="qa-q"><span class="qa-no">03</span><b>缺货就整单堵住</b><span class="qa-src">ShortageEntity · wms_shortage</span></div>
         <div class="qa-a">允许<strong>部分分配</strong>：缺口按货品汇总落 <em>wms_shortage</em>，剩余行继续拣货和交接，只有交接完成后才写出库完成 —— 一条缺货不会把整张出库单卡死。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">04</span><b>上架随手乱放</b></div>
+        <div class="qa-q"><span class="qa-no">04</span><b>上架随手乱放</b><span class="qa-src">MERGE / EMPTY / CAPACITY 上架规则</span></div>
         <div class="qa-a">每个仓库单独配置上架规则：<em>MERGE</em> 同货品合并优先、<em>EMPTY</em> 空库位优先、<em>CAPACITY</em> 容量优先。推荐前再校验货主授权、库位容量、承重、体积与冷链要求，不满足就不推荐。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">05</span><b>出库发错批次</b></div>
+        <div class="qa-q"><span class="qa-no">05</span><b>出库发错批次</b><span class="qa-src">OwnerEntity · GoodsTypeEntity</span></div>
         <div class="qa-a">分配策略按<strong>货品类别 &gt; 货主 &gt; 默认 FEFO</strong> 的顺序生效：FIFO 按入库时间，FEFO 按到期日。同一单据按货品缓存策略，不重复查库。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">06</span><b>盘点走过场</b></div>
+        <div class="qa-q"><span class="qa-no">06</span><b>盘点走过场</b><span class="qa-src">CheckEntity / CheckTaskEntity</span></div>
         <div class="qa-a">盘点单 → 任务 → 差异 → 复盘 → 转损益五步都在，差异正负分色显示。系统不会把盘亏悄悄填成 0；要调库存必须走损益单并审批。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">07</span><b>多租户串数据</b></div>
+        <div class="qa-q"><span class="qa-no">07</span><b>多租户串数据</b><span class="qa-src">MybatisPlusConfig · 租户拦截</span></div>
         <div class="qa-a">共享库 + <em>tenant_id</em> 行级隔离，MyBatis-Plus 租户拦截器自动拼条件，上面再叠一层 Sa-Token RBAC。越权、无权限、资源不存在统一返回 404，不靠前端藏按钮。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">08</span><b>租户无限开号</b></div>
+        <div class="qa-q"><span class="qa-no">08</span><b>租户无限开号</b><span class="qa-src">SysTenantEntity · TenantQuota</span></div>
         <div class="qa-a">新增用户、仓库之前校验 <em>max_user</em>、<em>max_warehouse</em>，<code>0</code> 或空表示不限，超限直接返回 <strong>6007</strong>，配额写死在租户表而不是靠约定。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><span class="qa-no">09</span><b>现场只能靠 PDA</b></div>
+        <div class="qa-q"><span class="qa-no">09</span><b>现场只能靠 PDA</b><span class="qa-src">wms-pda · uni-app</span></div>
         <div class="qa-a">uni-app 一套代码出 H5 和 App：收货、上架、拣货、交接、盘点五条流程都能在手持终端走完。未登记设备拒绝绑定，后登录账号会踢掉前一个；断网时离线队列可继续录单。</div>
       </div>
     </div>
