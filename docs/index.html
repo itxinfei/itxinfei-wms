@@ -406,7 +406,7 @@ img{max-width:100%;height:auto;display:block}
       <div>
         <span class="eyebrow">XINFEI WMS · Apache-2.0 · 多租户</span>
         <h1>从入库单到库存流水，<br>一套<em>跑得通</em>的 WMS</h1>
-        <p class="lead">入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT。库存<b>可用、冻结、待上架三口径分开记</b>，单据状态推进走 CAS，PDA 现场五流程可离线。</p>
+        <p class="lead">入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT。库存<b>总量、冻结、可用三口径分开记</b>，单据状态推进走 CAS，PDA 现场五流程可离线。</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">
             在线演示
@@ -525,9 +525,9 @@ img{max-width:100%;height:auto;display:block}
           <span class="tag">STOCK</span>
         </div>
         <h3>库存三口径分开记</h3>
-        <p>可用、冻结、待上架各自独立计数；批次、效期、库存流水都能追到来源单号，对账不用翻两张表。</p>
+        <p>总量、冻结、可用各自独立计数；收货先落「待上架」货位，上架后转可用，批次、效期、库存流水都能追到来源单号，对账不用翻两张表。</p>
         <div class="chips">
-          <span class="chip">可用</span><span class="chip">冻结</span><span class="chip">待上架</span>
+          <span class="chip">总量</span><span class="chip">冻结</span><span class="chip">可用</span>
           <span class="chip">批次</span><span class="chip">效期</span><span class="chip">库存流水</span>
         </div>
       </article>
@@ -655,7 +655,7 @@ img{max-width:100%;height:auto;display:block}
     <div class="qa">
       <div class="qa-row">
         <div class="qa-q"><span class="qa-no">01</span><b>库存对不上</b><span class="qa-src">StockEntity · StockRecordEntity</span></div>
-        <div class="qa-a">可用、冻结、待上架<strong>三个口径分开计数</strong>：收货先落待上架，上架后转可用，分配先冻结，交接后才扣减。每一笔都能沿库存流水追到来源单号，对账不用拼两张表。</div>
+        <div class="qa-a">总量、冻结、可用<strong>三个口径分开计数</strong>：收货先落「待上架」货位（同一张库存表按货位区分），上架后转可用，分配先冻结，交接后才扣减。每一笔都能沿库存流水追到来源单号，对账不用拼两张表。</div>
       </div>
       <div class="qa-row">
         <div class="qa-q"><span class="qa-no">02</span><b>高并发扣减超卖</b><span class="qa-src">tools/perf/MixedWrite.ps1</span></div>
