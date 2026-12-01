@@ -29,8 +29,8 @@
         <p class="form-subtitle">请使用租户编码和账号密码登录</p>
 
         <div v-if="isDemo" class="demo-hint" role="status">
-          <p class="demo-hint-title">演示环境 · 账号已预填</p>
-          <p>账号 <b>admin</b>、密码 <b>123456</b>、租户编码 <b>DEMO</b>，不用手输，直接点「立即登录」进入后台。</p>
+          <p class="demo-hint-title">演示环境 · 心飞软件</p>
+          <p>演示账号已预填：账号 <b>admin</b>、密码 <b>123456</b>、租户编码 <b>DEMO</b>，不用手输，直接点「立即登录」进入后台。</p>
         </div>
 
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>

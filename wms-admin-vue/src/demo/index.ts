@@ -1,14 +1,14 @@
 /**
  * 作者：心飞为你飞
  * 主页：https://gitee.com/itxinfei
- * 描述：演示模式入口，接管 axios adapter 并完成免登录
+ * 描述：演示模式入口，接管 axios adapter 并标注演示水印
  */
 import type { AxiosAdapter, AxiosResponse } from 'axios'
 import Cookies from 'js-cookie'
 import request from '@/utils/request'
 import { removeToken } from '@/utils/cookies'
-import { DEMO_ACCOUNT, resolveDemo } from './mock'
-import { isPersistent, resetDemoData } from './store'
+import { resolveDemo } from './mock'
+import { resetDemoData } from './store'
 import './demo.scss'
 
 const TOKEN_KEY = 'xfwms_access_token'
@@ -36,17 +36,9 @@ function paintBadge() {
   watermark.setAttribute('aria-hidden', 'true')
   for (let i = 0; i < 36; i += 1) {
     const item = document.createElement('span')
-    item.textContent = '演示环境 · 数据虚构'
+    item.textContent = '演示环境 · 心飞软件'
     watermark.appendChild(item)
   }
-
-  const ribbon = document.createElement('div')
-  ribbon.className = 'demo-ribbon'
-  const dot = document.createElement('i')
-  const text = document.createElement('span')
-  const persistTip = isPersistent() ? '改动保存在本机浏览器，刷新不丢' : '当前浏览器无法保存，改动不保留'
-  text.textContent = `演示环境 · 数据虚构 · 账号 ${DEMO_ACCOUNT.user} / ${DEMO_ACCOUNT.pwd} · ${persistTip}`
-  ribbon.append(dot, text)
 
   const reset = document.createElement('button')
   reset.type = 'button'
@@ -58,7 +50,7 @@ function paintBadge() {
     window.location.reload()
   })
 
-  document.body.append(watermark, ribbon, reset)
+  document.body.append(watermark, reset)
 }
 
 /** 开启演示：接管请求、清掉旧会话，访客先进登录页（账号密码租户已预填） */
