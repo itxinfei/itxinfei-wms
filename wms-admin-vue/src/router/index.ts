@@ -402,12 +402,13 @@ const router = createRouterInstance()
 let asyncRoutesRegistered = false
 
 /** 登录后把业务路由挂到 router 上（只挂一次；权限变化先 resetRouter 再挂） */
-export function registerAsyncRoutes(routes: RouteRecordRaw[] = asyncRoutes) {
+export function registerAsyncRoutes(routes: RouteRecordRaw[] = asyncRoutes): boolean {
   if (asyncRoutesRegistered) {
-    return
+    return false
   }
   routes.forEach(route => router.addRoute(route))
   asyncRoutesRegistered = true
+  return true
 }
 
 export function resetRouter() {

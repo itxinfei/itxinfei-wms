@@ -1,8 +1,10 @@
 /**
  * 作者：心飞为你飞
  * 主页：https://gitee.com/itxinfei
- * 描述：演示环境内存数据源，按接口路径返回虚构的仓储业务数据
+ * 描述：演示环境数据源，按接口路径返回虚构的仓储业务数据，写操作落到浏览器本地
  */
+
+import { bootstrap, commit, getState } from './store'
 
 export const DEMO_ACCOUNT = { user: 'demo', pwd: '123456', tenantCode: 'DEMO' }
 export const DEMO_TOKEN = 'demo-session-token'
@@ -19,20 +21,20 @@ export const DEMO_USER = {
   avatar: ''
 }
 
-const OWNERS = [
+const SEED_OWNERS = [
   { id: 1, code: 'OW-001', name: '杭州立仓储运有限公司', personName: '周明', phone: '138****6620', address: '杭州市萧山区新塘路 88 号', settleType: '月结', allocationStrategy: 'FEFO', status: 1 },
   { id: 2, code: 'OW-002', name: '优配供应链管理有限公司', personName: '李菁', phone: '139****2841', address: '武汉市东西湖区走马岭物流园', settleType: '月结', allocationStrategy: 'FIFO', status: 1 },
   { id: 3, code: 'OW-003', name: '港通国际物流有限公司', personName: '陈国栋', phone: '136****9034', address: '广州市黄埔区港前路 12 号', settleType: '票结', allocationStrategy: 'FEFO', status: 1 },
   { id: 4, code: 'OW-004', name: '中联冷链食品有限公司', personName: '吴亚楠', phone: '137****5518', address: '长沙市雨花区高桥冷链园', settleType: '月结', allocationStrategy: 'FEFO', status: 2 }
 ]
 
-const WAREHOUSES = [
+const SEED_WAREHOUSES = [
   { id: 1, code: 'WH-01', name: '华东一号仓', region: '湖北武汉', manager: '吴磊', status: 1, mergeStrategy: 'BY_GOODS' },
   { id: 2, code: 'WH-02', name: '华南二号仓', region: '广东广州', manager: '杨帆', status: 1, mergeStrategy: 'BY_GOODS' },
   { id: 3, code: 'WH-03', name: '华中冷链仓', region: '湖南长沙', manager: '何谦', status: 1, mergeStrategy: 'BY_LOCATION' }
 ]
 
-const AREAS = [
+const SEED_AREAS = [
   { id: 1, code: 'A', name: 'A 区 常温原料', warehouseId: 1, purpose: '原料存储', surface: 1200, includedNum: 320, status: 1, createTime: '2026-03-12 09:20:00' },
   { id: 2, code: 'B', name: 'B 区 常温成品', warehouseId: 1, purpose: '成品存储', surface: 1800, includedNum: 512, status: 1, createTime: '2026-03-12 09:26:00' },
   { id: 3, code: 'C', name: 'C 区 冷链冷藏', warehouseId: 3, purpose: '冷链存储', surface: 640, includedNum: 180, status: 1, createTime: '2026-05-08 14:10:00' },
@@ -40,7 +42,7 @@ const AREAS = [
   { id: 5, code: 'E', name: 'E 区 越库暂存', warehouseId: 2, purpose: '越库暂存', surface: 360, includedNum: 96, status: 0, createTime: '2026-08-02 16:05:00' }
 ]
 
-const GOODS = [
+const SEED_GOODS = [
   { id: 1, code: 'GJ-1001', name: '冷轧钢卷 1.2mm', barcode: '6901234500011', typeId: 1, spec: '1250×2500mm', unit: '件', shelfLifeDays: 0, safetyStock: 60, status: 1, ownerId: 1, createTime: '2026-03-15 09:00:00' },
   { id: 2, code: 'GJ-1002', name: '汽车线束连接器', barcode: '6901234500028', typeId: 2, spec: '2.0mm 8 针', unit: '箱', shelfLifeDays: 0, safetyStock: 120, status: 1, ownerId: 2, createTime: '2026-03-15 09:06:00' },
   { id: 3, code: 'GJ-1003', name: '锂电池模组 48V', barcode: '6901234500035', typeId: 3, spec: '48V 32Ah', unit: '托', shelfLifeDays: 730, safetyStock: 40, status: 1, ownerId: 2, createTime: '2026-04-02 11:20:00' },
@@ -51,7 +53,7 @@ const GOODS = [
   { id: 8, code: 'GJ-1008', name: '冷链药品保温箱', barcode: '6901234500080', typeId: 5, spec: '12L 医用', unit: '件', shelfLifeDays: 0, safetyStock: 30, status: 2, ownerId: 4, createTime: '2026-07-19 09:45:00' }
 ]
 
-const GOODS_TYPES = [
+const SEED_GOODS_TYPES = [
   { id: 1, code: 'GT', name: '钢材', remark: '卷板、型材、法兰' },
   { id: 2, code: 'QP', name: '汽配', remark: '线束、连接器' },
   { id: 3, code: 'DZ', name: '电子', remark: '模组、电芯' },
@@ -60,7 +62,7 @@ const GOODS_TYPES = [
   { id: 6, code: 'BC', name: '包材', remark: '纸箱、缠绕膜' }
 ]
 
-const LOCATIONS = [
+const SEED_LOCATIONS = [
   { id: 1, code: 'A-01-02-03', areaId: 1, rowNo: 1, colNo: 2, layerNo: 3, type: 'STORAGE', maxNum: 2, status: 2, createTime: '2026-03-14 09:10:00' },
   { id: 2, code: 'A-02-01-01', areaId: 1, rowNo: 2, colNo: 1, layerNo: 1, type: 'STORAGE', maxNum: 2, status: 2, createTime: '2026-03-14 09:12:00' },
   { id: 3, code: 'B-01-03-02', areaId: 2, rowNo: 1, colNo: 3, layerNo: 2, type: 'PICK', maxNum: 3, status: 2, createTime: '2026-03-14 09:20:00' },
@@ -70,7 +72,7 @@ const LOCATIONS = [
 ]
 
 /** 入库单：type 采购 PURCHASE / 退货 RETURN / 调拨 TRANSFER；status 1 新建 2 收货中 4 收货完成 5 上架中 6 上架完成 3 已取消 */
-const RECEIPTS = [
+const SEED_RECEIPTS = [
   { id: 1, code: 'RK202612010001', ownerId: 1, warehouseId: 1, type: 'PURCHASE', status: 1, planNum: 128, receivedNum: 0, goodsId: 1, batchNo: 'B20261201', produceDate: '2026-11-20', expireDate: '2027-11-20', planArriveTime: '2026-12-01 10:30:00', createTime: '2026-12-01 08:20:11', remark: '早班优先收货' },
   { id: 2, code: 'RK202612010002', ownerId: 2, warehouseId: 1, type: 'PURCHASE', status: 2, planNum: 96, receivedNum: 64, goodsId: 2, batchNo: 'B20261128', produceDate: '2026-11-18', expireDate: '2028-11-18', planArriveTime: '2026-12-01 09:00:00', createTime: '2026-12-01 08:42:05', remark: '质检已放行' },
   { id: 3, code: 'RK202612010003', ownerId: 4, warehouseId: 3, type: 'TRANSFER', status: 1, planNum: 60, receivedNum: 0, goodsId: 5, batchNo: 'B20261130', produceDate: '2026-11-30', expireDate: '2027-05-30', planArriveTime: '2026-12-01 12:00:00', createTime: '2026-12-01 09:05:37', remark: '全程 -18℃ 冷链' },
@@ -82,7 +84,7 @@ const RECEIPTS = [
 ]
 
 /** 上架任务 */
-const GROUNDINGS = [
+const SEED_GROUNDINGS = [
   { id: 1, code: 'SJ202612010001', receiptCode: 'RK202612010002', ownerName: '优配供应链管理有限公司', warehouseName: '华东一号仓', goodsName: '汽车线束连接器', batchNo: 'B20261128', planNum: 96, finishedNum: 0, status: 1, locationCode: 'B-01-03-02', createTime: '2026-12-01 08:45:12' },
   { id: 2, code: 'SJ202612010002', receiptCode: 'RK202612010003', ownerName: '中联冷链食品有限公司', warehouseName: '华中冷链仓', goodsName: '速冻牛肉块 20kg', batchNo: 'B20261130', planNum: 60, finishedNum: 0, status: 1, locationCode: 'C-01-01-02', createTime: '2026-12-01 09:08:41' },
   { id: 3, code: 'SJ202612010003', receiptCode: 'RK202612010005', ownerName: '杭州立仓储运有限公司', warehouseName: '华东一号仓', goodsName: '瓦楞纸箱 5 层', batchNo: 'B20261201', planNum: 240, finishedNum: 240, status: 3, locationCode: 'A-02-01-01', createTime: '2026-12-01 10:06:20' },
@@ -91,7 +93,7 @@ const GROUNDINGS = [
 ]
 
 /** 出库单：status 1 新建 2 拣货中 4 拣货完成 5 交接中 6 交接完成 3 已取消 */
-const OUTBOUNDS = [
+const SEED_OUTBOUNDS = [
   { id: 1, code: 'CK202612010001', ownerName: '优配供应链管理有限公司', warehouseName: '华东一号仓', carrierName: '德邦快运', goodsNum: 96, status: 2, planOutTime: '2026-12-01 16:00:00', createTime: '2026-12-01 08:12:30' },
   { id: 2, code: 'CK202612010002', ownerName: '杭州立仓储运有限公司', warehouseName: '华东一号仓', carrierName: '顺丰供应链', goodsNum: 128, status: 1, planOutTime: '2026-12-02 09:00:00', createTime: '2026-12-01 08:36:18' },
   { id: 3, code: 'CK202612010003', ownerName: '中联冷链食品有限公司', warehouseName: '华中冷链仓', carrierName: '顺丰冷链', goodsNum: 60, status: 6, planOutTime: '2026-12-01 12:00:00', createTime: '2026-12-01 07:20:44' },
@@ -101,7 +103,7 @@ const OUTBOUNDS = [
 ]
 
 /** 拣货任务：status 0 待分配 1 进行中 2 已完成 3 已取消 */
-const PICKINGS = [
+const SEED_PICKINGS = [
   { id: 1, code: 'JH202612010001', outboundCode: 'CK202612010001', warehouseName: '华东一号仓', ownerName: '优配供应链管理有限公司', pickingNum: 96, realNum: 62, personName: '李文涛', status: 1, createTime: '2026-12-01 08:16:12' },
   { id: 2, code: 'JH202612010002', outboundCode: 'CK202612010005', warehouseName: '华东一号仓', ownerName: '优配供应链管理有限公司', pickingNum: 72, realNum: 0, personName: '周雨桐', status: 1, createTime: '2026-12-01 09:52:03' },
   { id: 3, code: 'JH202612010003', outboundCode: 'CK202612010003', warehouseName: '华中冷链仓', ownerName: '中联冷链食品有限公司', pickingNum: 60, realNum: 60, personName: '陈国栋', status: 2, createTime: '2026-12-01 07:24:38' },
@@ -110,14 +112,14 @@ const PICKINGS = [
 ]
 
 /** 交接任务 */
-const HANDOVERS = [
+const SEED_HANDOVERS = [
   { id: 1, code: 'JJ202612010001', outboundCode: 'CK202612010001', warehouseName: '华东一号仓', ownerName: '优配供应链管理有限公司', carrierName: '德邦快运', goodsNum: 62, driverName: '王建国', plateNo: '鄂A·F3286', status: 1, createTime: '2026-12-01 09:18:44' },
   { id: 2, code: 'JJ202612010002', outboundCode: 'CK202612010003', warehouseName: '华中冷链仓', ownerName: '中联冷链食品有限公司', carrierName: '顺丰冷链', goodsNum: 60, driverName: '刘海波', plateNo: '鄂A·D7712', status: 2, createTime: '2026-12-01 09:36:12' },
   { id: 3, code: 'JJ202612010003', outboundCode: 'CK202612010005', warehouseName: '华东一号仓', ownerName: '优配供应链管理有限公司', carrierName: '顺丰供应链', goodsNum: 40, driverName: '张永强', plateNo: '鄂A·H9081', status: 1, createTime: '2026-12-01 10:02:37' }
 ]
 
 /** 库存 */
-const STOCKS = [
+const SEED_STOCKS = [
   { id: 1, ownerId: 1, ownerName: '杭州立仓储运有限公司', warehouseName: '华东一号仓', areaName: 'A 区 常温原料', locationName: 'A-01-02-03', goodsId: 1, goodsName: '冷轧钢卷 1.2mm', goodsCode: 'GJ-1001', total: 128, free: 0, freeze: 0, unit: '件', batchNo: 'B20261201', status: 1, createTime: '2026-12-01 08:26:03' },
   { id: 2, ownerId: 2, ownerName: '优配供应链管理有限公司', warehouseName: '华东一号仓', areaName: 'B 区 常温成品', locationName: 'B-01-03-02', goodsId: 2, goodsName: '汽车线束连接器', goodsCode: 'GJ-1002', total: 96, free: 34, freeze: 62, unit: '箱', batchNo: 'B20261128', status: 2, createTime: '2026-12-01 08:46:19' },
   { id: 3, ownerId: 1, ownerName: '杭州立仓储运有限公司', warehouseName: '华东一号仓', areaName: 'A 区 常温原料', locationName: 'A-02-01-01', goodsId: 6, goodsName: '瓦楞纸箱 5 层', goodsCode: 'GJ-1006', total: 240, free: 240, freeze: 0, unit: '捆', batchNo: 'B20261201', status: 1, createTime: '2026-12-01 10:10:45' },
@@ -129,7 +131,7 @@ const STOCKS = [
 ]
 
 /** 盘点单：status 1 新建 2 一盘 3 一盘完成 4 复盘 5 复盘完成 6 已取消 */
-const CHECKS = [
+const SEED_CHECKS = [
   { id: 1, code: 'PD202612010001', checkType: 'ALL', dimension: 'HP', ownerName: '杭州立仓储运有限公司', warehouseName: '华东一号仓', goodsTotal: 128, locationTotal: 42, planCheckTime: '2026-12-01 09:00:00', status: 1, createTime: '2026-11-30 16:20:00' },
   { id: 2, code: 'PD202612010002', checkType: 'PART', dimension: 'HP', ownerName: '优配供应链管理有限公司', warehouseName: '华东一号仓', goodsTotal: 96, locationTotal: 28, planCheckTime: '2026-12-01 14:00:00', status: 2, createTime: '2026-11-30 17:05:00' },
   { id: 3, code: 'PD202612010003', checkType: 'ALL', dimension: 'HP', ownerName: '中联冷链食品有限公司', warehouseName: '华中冷链仓', goodsTotal: 60, locationTotal: 18, planCheckTime: '2026-12-02 08:30:00', status: 1, createTime: '2026-12-01 09:10:00' },
@@ -138,51 +140,99 @@ const CHECKS = [
 ]
 
 /** 损益单：status 1 待审核 2 已审核 3 已取消 */
-const LOSSES = [
+const SEED_LOSSES = [
   { id: 1, code: 'SY202612010001', taskCode: 'PD202612010002', ownerName: '优配供应链管理有限公司', warehouseName: '华东一号仓', areaName: 'B 区 常温成品', locationName: 'B-01-03-02', goodsName: '汽车线束连接器', idNum: -2, idMoney: -186, status: 1, approver: '', approveTime: '', createTime: '2026-12-01 10:05:18' },
   { id: 2, code: 'SY202612010002', taskCode: 'PD202612010004', ownerName: '港通国际物流有限公司', warehouseName: '华南二号仓', areaName: 'D 区 备件耗材', locationName: 'D-02-04-01', goodsName: '不锈钢法兰 DN100', idNum: 1, idMoney: 96, status: 1, approver: '', approveTime: '', createTime: '2026-12-01 10:22:40' },
   { id: 3, code: 'SY202612010003', taskCode: 'PD202612010004', ownerName: '中联冷链食品有限公司', warehouseName: '华中冷链仓', areaName: 'C 区 冷链冷藏', locationName: 'C-01-01-02', goodsName: '速冻牛肉块 20kg', idNum: -1, idMoney: -220, status: 2, approver: '吴磊', approveTime: '2026-12-01 11:20:00', createTime: '2026-11-30 16:41:02' }
 ]
 
 /** 设备 */
-const DEVICES = [
+const SEED_DEVICES = [
   { id: 1, code: 'SN-WM-0041', name: '冷库温湿度传感器', type: 'ENV_SENSOR', warehouseName: '华中冷链仓', areaName: 'C 区 冷链冷藏', online: 1, battery: 86, lastReport: '2026-12-01 11:42:18' },
   { id: 2, code: 'SN-WM-0052', name: '入库口 RFID 读写器', type: 'PDA', warehouseName: '华东一号仓', areaName: 'A 区 常温原料', online: 1, battery: 100, lastReport: '2026-12-01 11:45:02' },
   { id: 3, code: 'SN-WM-0067', name: '拣货位电子标签', type: 'ESL', warehouseName: '华南二号仓', areaName: 'E 区 越库暂存', online: 0, battery: 12, lastReport: '2026-11-30 18:06:37' },
   { id: 4, code: 'SN-WM-0078', name: '库区门磁', type: 'ENV_SENSOR', warehouseName: '华东一号仓', areaName: 'B 区 常温成品', online: 1, battery: 64, lastReport: '2026-12-01 11:40:55' }
 ]
 
-const WAVES = [
+const SEED_WAVES = [
   { id: 1, code: 'BC202612010001', warehouseName: '华东一号仓', ownerName: '优配供应链管理有限公司', orderNum: 6, pickingNum: 168, realNum: 102, status: 1, createTime: '2026-12-01 08:30:12' },
   { id: 2, code: 'BC202612010002', warehouseName: '华中冷链仓', ownerName: '中联冷链食品有限公司', orderNum: 3, pickingNum: 60, realNum: 60, status: 2, createTime: '2026-12-01 07:30:48' },
   { id: 3, code: 'BC202612010003', warehouseName: '华南二号仓', ownerName: '港通国际物流有限公司', orderNum: 4, pickingNum: 34, realNum: 0, status: 3, createTime: '2026-12-01 09:05:26' }
 ]
 
-const PROCESSES = [
+const SEED_PROCESSES = [
   { id: 1, code: 'JG202612010001', type: 1, warehouseName: '华东一号仓', ownerName: '杭州立仓储运有限公司', sourceNum: 20, sourceQty: 20, targetNum: 240, targetQty: 240, status: 2, createTime: '2026-12-01 09:20:15' },
   { id: 2, code: 'JG202612010002', type: 2, warehouseName: '华东一号仓', ownerName: '优配供应链管理有限公司', sourceNum: 60, sourceQty: 60, targetNum: 60, targetQty: 60, status: 1, createTime: '2026-12-01 10:18:42' },
   { id: 3, code: 'JG202612010003', type: 3, warehouseName: '华南二号仓', ownerName: '港通国际物流有限公司', sourceNum: 8, sourceQty: 8, targetNum: 96, targetQty: 96, status: 3, createTime: '2026-12-01 11:02:09' }
 ]
 
-const TRANSFERS = [
+const SEED_TRANSFERS = [
   { id: 1, code: 'DB202612010001', sourceWarehouseName: '华东一号仓', targetWarehouseName: '华南二号仓', ownerName: '杭州立仓储运有限公司', itemNum: 2, totalQty: 32, status: 1, createTime: '2026-12-01 08:45:30' },
   { id: 2, code: 'DB202612010002', sourceWarehouseName: '华东一号仓', targetWarehouseName: '华东一号仓', ownerName: '杭州立仓储运有限公司', itemNum: 1, totalQty: 48, status: 2, createTime: '2026-12-01 09:30:08' }
 ]
 
-const STOCK_RECORDS = [
+const SEED_STOCK_RECORDS = [
   { id: 1, createTime: '2026-12-01 08:48:20', type: 'INBOUND', way: 'GROUNDING', code: 'SJ202612010001', locationName: 'B-01-03-02', goodsName: '汽车线束连接器', batchNo: 'B20261128', changeNum: 96, balance: 96, operator: '李文涛' },
   { id: 2, createTime: '2026-12-01 08:28:44', type: 'INBOUND', way: 'GROUNDING', code: 'SJ202612010003', locationName: 'A-02-01-01', goodsName: '瓦楞纸箱 5 层', batchNo: 'B20261201', changeNum: 240, balance: 240, operator: '周雨桐' },
   { id: 3, createTime: '2026-12-01 09:52:11', type: 'OUTBOUND', way: 'PICKING', code: 'JH202612010001', locationName: 'B-01-03-02', goodsName: '汽车线束连接器', batchNo: 'B20261128', changeNum: -62, balance: 34, operator: '陈国栋' },
   { id: 4, createTime: '2026-12-01 10:06:38', type: 'ADJUST', way: 'CHECK', code: 'SY202612010003', locationName: 'C-01-01-02', goodsName: '速冻牛肉块 20kg', batchNo: 'B20261130', changeNum: -1, balance: 59, operator: '吴亚楠' }
 ]
 
-const CARRIERS = [
+const SEED_CARRIERS = [
   { id: 1, code: 'CY-001', name: '德邦快运', personName: '王建国', phone: '138****3286', carrierType: '整车 / 零担', status: 1, createTime: '2026-04-02 09:10:00' },
   { id: 2, code: 'CY-002', name: '顺丰供应链', personName: '张永强', phone: '139****9081', carrierType: '快递 / 仓配', status: 1, createTime: '2026-04-02 09:12:00' },
   { id: 3, code: 'CY-003', name: '顺丰冷链', personName: '刘海波', phone: '136****7712', carrierType: '冷链运输', status: 1, createTime: '2026-05-08 14:30:00' },
   { id: 4, code: 'CY-004', name: '京东物流', personName: '赵启明', phone: '137****4415', carrierType: '仓配一体', status: 1, createTime: '2026-05-08 14:32:00' },
   { id: 5, code: 'CY-005', name: '安能物流', personName: '孙志远', phone: '135****6023', carrierType: '零担', status: 0, createTime: '2026-06-20 10:40:00' }
 ]
+
+/** 种子集合：第一次打开演示站写进浏览器，之后一律读写浏览器里的那一份 */
+const SEED = {
+  owners: SEED_OWNERS,
+  warehouses: SEED_WAREHOUSES,
+  areas: SEED_AREAS,
+  goods: SEED_GOODS,
+  goodsTypes: SEED_GOODS_TYPES,
+  locations: SEED_LOCATIONS,
+  receipts: SEED_RECEIPTS,
+  groundings: SEED_GROUNDINGS,
+  outbounds: SEED_OUTBOUNDS,
+  pickings: SEED_PICKINGS,
+  handovers: SEED_HANDOVERS,
+  stocks: SEED_STOCKS,
+  checks: SEED_CHECKS,
+  losses: SEED_LOSSES,
+  devices: SEED_DEVICES,
+  waves: SEED_WAVES,
+  processes: SEED_PROCESSES,
+  transfers: SEED_TRANSFERS,
+  stockRecords: SEED_STOCK_RECORDS,
+  carriers: SEED_CARRIERS
+}
+
+bootstrap(() => JSON.parse(JSON.stringify(SEED)))
+const collections = getState().collections
+
+const OWNERS: any[] = collections.owners
+const WAREHOUSES: any[] = collections.warehouses
+const AREAS: any[] = collections.areas
+const GOODS: any[] = collections.goods
+const GOODS_TYPES: any[] = collections.goodsTypes
+const LOCATIONS: any[] = collections.locations
+const RECEIPTS: any[] = collections.receipts
+const GROUNDINGS: any[] = collections.groundings
+const OUTBOUNDS: any[] = collections.outbounds
+const PICKINGS: any[] = collections.pickings
+const HANDOVERS: any[] = collections.handovers
+const STOCKS: any[] = collections.stocks
+const CHECKS: any[] = collections.checks
+const LOSSES: any[] = collections.losses
+const DEVICES: any[] = collections.devices
+const WAVES: any[] = collections.waves
+const PROCESSES: any[] = collections.processes
+const TRANSFERS: any[] = collections.transfers
+const STOCK_RECORDS: any[] = collections.stockRecords
+const CARRIERS: any[] = collections.carriers
 
 const pageOf = (list: any[]) => ({
   records: [...list],
@@ -266,11 +316,13 @@ function demoWrite(path: string, method: string, config: any) {
     const template = list.length ? { ...list[0] } : {}
     const row = { ...template, ...payload, id: nextId(list), createTime: stampNow() }
     list.unshift(row)
+    commit()
     return { code: 200, msg: '新增成功', data: row }
   }
   if (method === 'put') {
     const hit = list.find(item => String(item.id) === String(payload.id))
     if (hit) Object.assign(hit, payload)
+    commit()
     return { code: 200, msg: '修改成功', data: hit || null }
   }
   if (method === 'delete') {
@@ -283,6 +335,7 @@ function demoWrite(path: string, method: string, config: any) {
           if (index >= 0) list.splice(index, 1)
         })
     }
+    commit()
     return { code: 200, msg: '删除成功', data: null }
   }
   return null

@@ -1,0 +1,10 @@
+# 站点路径重写规则（Cloudflare Pages）
+#
+# 背景：GitHub Pages 因为仓库名，站点根天然带 /xfwms/ 前缀；
+#       Cloudflare 直接以 docs/ 作为站点根，没有这一层。
+# 为让两站 URL 与构建 base 完全一致，把 /xfwms/** 内部映射回根。
+#
+# 顺序敏感：具体规则在前，_redirects 逐行匹配，首条命中即生效。
+
+/xfwms/       /            200
+/xfwms/*      /:splat       200

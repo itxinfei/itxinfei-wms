@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     // 演示产物走相对路径，同一份 dist 可放在仓库 docs/demo 子目录直接打开
-    base: isDemo ? './' : '/',
+    base: isDemo ? '/xfwms/demo/admin/' : '/',
     plugins: [vue()],
     resolve: {
       alias: {

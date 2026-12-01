@@ -31,8 +31,13 @@ router.beforeEach(async (to, _from, next) => {
     }
     // 登录接口已带回用户信息，这里直接按真实 permissions 挂载路由
     const permitted = PermissionModule.GenerateRoutes(UserModule.roles, UserModule.permissions)
-    registerAsyncRoutes(permitted)
-    next()
+    const justRegistered = registerAsyncRoutes(permitted)
+    if (justRegistered) {
+      // 动态路由刚挂上，原地址的匹配结果还是旧的；重新解析一次，避免带 hash 的深链停在 404
+      next({ ...to, replace: true })
+    } else {
+      next()
+    }
   } else if (whiteList.includes(to.path)) {
     next()
   } else {

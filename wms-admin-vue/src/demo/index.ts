@@ -8,6 +8,7 @@ import Cookies from 'js-cookie'
 import request from '@/utils/request'
 import { UserModule } from '@/store/modules/user'
 import { DEMO_ACCOUNT, DEMO_TOKEN, resolveDemo } from './mock'
+import { isPersistent, resetDemoData } from './store'
 import './demo.scss'
 
 const TOKEN_KEY = 'xfwms_access_token'
@@ -43,10 +44,21 @@ function paintBadge() {
   ribbon.className = 'demo-ribbon'
   const dot = document.createElement('i')
   const text = document.createElement('span')
-  text.textContent = `演示环境 · 数据虚构 · 账号 ${DEMO_ACCOUNT.user} / ${DEMO_ACCOUNT.pwd} · 改动只存在本页内存，刷新即还原`
+  const persistTip = isPersistent() ? '改动保存在本机浏览器，刷新不丢' : '当前浏览器无法保存，改动不保留'
+  text.textContent = `演示环境 · 数据虚构 · 账号 ${DEMO_ACCOUNT.user} / ${DEMO_ACCOUNT.pwd} · ${persistTip}`
   ribbon.append(dot, text)
 
-  document.body.append(watermark, ribbon)
+  const reset = document.createElement('button')
+  reset.type = 'button'
+  reset.className = 'demo-reset'
+  reset.textContent = '重置演示数据'
+  reset.addEventListener('click', () => {
+    if (!window.confirm('会清空你在演示站里做过的改动，恢复出厂样例，确定重置？')) return
+    resetDemoData()
+    window.location.reload()
+  })
+
+  document.body.append(watermark, ribbon, reset)
 }
 
 /** 开启演示：接管请求、写入固定会话、免登录进入后台 */

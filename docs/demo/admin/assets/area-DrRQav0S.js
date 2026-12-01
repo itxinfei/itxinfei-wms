@@ -1,1 +1,0 @@
-import{r as a}from"./index-CSRuGmY4.js";const r=e=>a({url:"/area/pageDetail",method:"get",params:e}),s=e=>a({url:"/area",method:"delete",params:e}),o=e=>a({url:"/area",method:"post",data:e}),d=e=>a({url:"/area",method:"put",data:e}),l=e=>a({url:"/area/list",method:"get",params:e}),u=e=>a({url:`/area/overview/${e}`,method:"get"});export{o as a,u as b,l as c,s as d,r as g,d as u};

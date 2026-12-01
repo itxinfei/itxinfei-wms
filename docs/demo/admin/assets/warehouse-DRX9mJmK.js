@@ -1,0 +1,1 @@
+import{r as t}from"./index-b1Y0DOrl.js";const s=e=>t({url:"/warehouse/page",method:"get",params:e}),o=e=>t({url:"/warehouse",method:"put",data:{...e}}),r=e=>t({url:"/warehouse",method:"delete",params:e}),u=e=>t({url:"/warehouse/list",method:"get",params:e});export{u as a,o as c,r as d,s as g};
