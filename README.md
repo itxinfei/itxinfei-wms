@@ -11,12 +11,18 @@
 <p>
   <b>GitHub Pages</b>
   <a href="https://itxinfei.github.io/xfwms/"><b>🌐 官网</b></a>
+  ·
+  <a href="https://itxinfei.github.io/xfwms/demo/admin/"><b>🖥 后台演示</b></a>
 </p>
 
 <p>
   <b>Cloudflare</b>
   <a href="https://xfwms.pages.dev/"><b>🌐 官网</b></a>
+  ·
+  <a href="https://xfwms.pages.dev/demo/admin/"><b>🖥 后台演示</b></a>
 </p>
+
+<sub>演示站免登录，自动进入 <code>demo</code> 账号；数据全部本地虚构，不请求后端。</sub>
 
 ![Java 25](https://img.shields.io/badge/Java-25-2563eb?style=flat-square)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-2563eb?style=flat-square)
