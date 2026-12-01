@@ -2,570 +2,505 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>心飞仓储 · XINFEI WMS｜从入库单到库存流水的多租户 WMS</title>
-<meta name="description" content="心飞仓储 XINFEI WMS：多租户仓储执行系统。入库、上架、拣货、交接、盘点、库存全链路有状态；库存三口径不超卖；PDA 离线可用；AI 只读可控。">
-<meta property="og:type" content="website">
-<meta property="og:title" content="心飞仓储 · XINFEI WMS">
-<meta property="og:description" content="从入库单到库存流水，一套能跑通的多租户 WMS。">
-<meta property="og:image" content="brand/social/social-preview-1200x630.png">
-<link rel="icon" href="brand/icons/favicon-32x32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="brand/icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>心飞仓储 · XINFEI WMS｜多租户仓储执行系统</title>
+<meta name="description" content="心飞仓储 XINFEI WMS：多租户仓储执行系统，入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT；库存三口径不超卖，PDA 五流程离线可用。">
 <style>
 :root{
-  --bg:#0A141C; --panel:#101F2B; --panel-2:#0C1922; --panel-3:#14283A;
-  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
-  --text:#E7EEF4; --muted:#93A6B4; --dim:#647887;
-  --blue:#4C93D1; --blue-deep:#1F4E79; --amber:#FFC107; --green:#55B884; --red:#E4553F;
-  --mono:ui-monospace,"JetBrains Mono",Consolas,"Courier New",monospace;
-  --sans:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
-  --sp1:4px; --sp2:8px; --sp3:12px; --sp4:16px; --sp6:24px; --sp8:32px; --sp12:48px; --sp16:64px; --sp24:96px;
+  --bg:#0A141C;
+  --surface:#101F2B;
+  --surface-2:#0C1922;
+  --ink:#E7EEF4;
+  --body:#B7C6D2;
+  --muted:#7E93A3;
+  --line:#1E3446;
+  --line-strong:#2C4A61;
+  --brand:#4C93D1;
+  --brand-deep:#1F4E79;
+  --amber:#FFC107;
+  --green:#55B884;
+  --red:#E4553F;
+  --code-bg:#081119;
+  --code-ink:#DCE8F1;
+  --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px; --sp-12:48px; --sp-16:64px; --sp-24:96px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{
-  background:var(--bg); color:var(--text); font-family:var(--sans);
-  font-size:16px; line-height:1.7; -webkit-font-smoothing:antialiased;
-  background-image:
-    linear-gradient(rgba(76,147,209,.045) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(76,147,209,.045) 1px,transparent 1px);
-  background-size:64px 64px;
+  background:var(--bg);color:var(--body);
+  font-family:var(--sans);font-size:16px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:clip;
 }
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 var(--sp6)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 var(--sp-6);width:100%;min-width:0}
+.mono{font-family:var(--mono)}
 
 /* ---------- 顶栏 ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(10,20,28,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.topbar .wrap{display:flex;align-items:center;gap:var(--sp4);height:64px}
-.brand{display:flex;align-items:center;gap:var(--sp3);font-weight:600;letter-spacing:.02em}
-.brand img{height:26px;width:auto;display:block}
-.brand span{font-size:15px}
-.brand em{font-style:normal;color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.14em;margin-left:2px}
-.nav{margin-left:auto;display:flex;gap:var(--sp6);font-size:13.5px;color:var(--muted)}
-.nav a:hover{color:var(--text)}
-.top-cta{display:flex;gap:var(--sp2);margin-left:var(--sp4)}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:4px;font-size:13.5px;border:1px solid var(--line-strong);color:var(--text);transition:.18s}
-.btn:hover{border-color:var(--blue);color:#fff;background:rgba(76,147,209,.1)}
-.btn-solid{background:var(--blue);border-color:var(--blue);color:#07121A;font-weight:600}
-.btn-solid:hover{background:#66A6DC;color:#07121A}
+.topbar{background:var(--surface-2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar-inner{display:flex;align-items:center;gap:var(--sp-6);height:64px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:700;font-size:16px;color:var(--ink);letter-spacing:.02em}
+.brand-mark{width:24px;height:24px;flex:0 0 auto}
+.nav{display:flex;align-items:center;gap:var(--sp-4);margin-left:auto;flex-wrap:wrap}
+.nav a{font-size:14px;color:var(--body);padding:var(--sp-1) 0;border-bottom:2px solid transparent}
+.nav a:hover{color:var(--amber);border-bottom-color:var(--amber)}
+.station-links{display:flex;align-items:center;gap:var(--sp-2);font-size:13px;color:var(--muted)}
+.station-links a{font-family:var(--mono);color:var(--body);border:1px solid var(--line-strong);border-radius:4px;padding:var(--sp-1) var(--sp-2)}
+.station-links a:hover{border-color:var(--amber);color:var(--amber)}
 
 /* ---------- Hero ---------- */
-.hero{padding:var(--sp24) 0 var(--sp16);position:relative}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:var(--sp16);align-items:center}
-.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--blue);text-transform:uppercase;margin-bottom:var(--sp4)}
-.kicker::before{content:"";display:inline-block;width:22px;height:1px;background:var(--blue);vertical-align:middle;margin-right:10px}
-h1{font-size:clamp(34px,4.2vw,56px);line-height:1.15;font-weight:700;letter-spacing:-.02em}
-h1 .unit{display:block;font-size:.42em;font-weight:500;color:var(--muted);letter-spacing:.02em;margin-top:var(--sp3)}
-.lede{color:var(--muted);font-size:17px;margin-top:var(--sp6);max-width:34em}
-.lede b{color:var(--text);font-weight:600}
-.hero-cta{display:flex;flex-wrap:wrap;gap:var(--sp3);margin-top:var(--sp8)}
-.hero-cta .btn{padding:11px 20px;font-size:14.5px}
-.hero-meta{display:flex;flex-wrap:wrap;gap:var(--sp2) var(--sp6);margin-top:var(--sp8);font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.04em}
-.hero-meta span b{color:var(--muted);font-weight:500}
+.hero{padding:var(--sp-16) 0 var(--sp-12);border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:var(--sp-12);align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:var(--sp-2);font-family:var(--mono);font-size:13px;color:var(--amber);letter-spacing:.08em;text-transform:uppercase}
+.eyebrow::before{content:"";width:24px;height:2px;background:var(--amber)}
+.hero h1{font-size:40px;line-height:1.3;color:var(--ink);margin:var(--sp-4) 0 var(--sp-3);font-weight:800;letter-spacing:-.01em}
+.lead{font-size:18px;color:var(--body);max-width:660px}
+.lead b{color:var(--ink)}
+.cta-row{display:flex;align-items:center;gap:var(--sp-3);margin-top:var(--sp-6);flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:15px;font-weight:600;padding:var(--sp-3) var(--sp-6);border-radius:4px;border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease}
+.btn-primary{background:var(--amber);color:#1A1400}
+.btn-primary:hover{background:#FFD24A}
+.btn-ghost{border-color:var(--line-strong);color:var(--ink);background:var(--surface)}
+.btn-ghost:hover{border-color:var(--amber);color:var(--amber)}
+.btn svg{width:16px;height:16px}
+.hero-figure{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:var(--sp-4)}
+.hero-figure svg{width:100%;height:auto;display:block}
+.figure-cap{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:var(--sp-2);text-align:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-6);margin-top:var(--sp-12);padding-top:var(--sp-8);border-top:1px solid var(--line)}
+.stat-num{font-family:var(--mono);font-size:32px;line-height:1.2;color:var(--amber);font-weight:700}
+.stat-label{font-size:15px;color:var(--ink);font-weight:600;margin-top:var(--sp-1)}
+.stat-note{font-size:13px;color:var(--muted);margin-top:var(--sp-1)}
 
-/* 库位矩阵 */
-.matrix{border:1px solid var(--line);border-radius:6px;background:linear-gradient(160deg,#0E1D28,#0A141C);padding:var(--sp4);position:relative;overflow:hidden}
-.matrix-head{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--dim);padding-bottom:var(--sp3);border-bottom:1px solid var(--line);margin-bottom:var(--sp4)}
-.matrix-head b{color:var(--muted);font-weight:500}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.cell{aspect-ratio:1;border:1px solid var(--line);border-radius:3px;background:rgba(255,255,255,.02);position:relative;display:flex;align-items:flex-end;justify-content:flex-start;padding:5px;font-family:var(--mono);font-size:11px;color:#5C7284;letter-spacing:.03em;transition:.2s}
-.cell.on{background:rgba(76,147,209,.16);border-color:rgba(76,147,209,.5);color:#9CC6E8}
-.cell.warn{background:rgba(255,193,7,.14);border-color:rgba(255,193,7,.55);color:#FFD766}
-.cell.hold{background:rgba(85,184,132,.14);border-color:rgba(85,184,132,.5);color:#8ED6AC}
-.cell:hover{border-color:var(--blue);color:var(--text);background:rgba(76,147,209,.24)}
-.matrix-foot{display:flex;gap:var(--sp4);margin-top:var(--sp4);font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.08em;flex-wrap:wrap}
-.legend{display:inline-flex;align-items:center;gap:6px}
-.dot{width:8px;height:8px;border-radius:2px;display:inline-block}
-.d-ok{background:var(--green)} .d-hold{background:var(--amber)} .d-free{background:#41535F}
+/* ---------- 段落 ---------- */
+.section{padding:var(--sp-16) 0}
+.section-head{margin-bottom:var(--sp-8)}
+.kicker{font-family:var(--mono);font-size:13px;color:var(--amber);letter-spacing:.08em}
+.section-head h2{font-size:30px;color:var(--ink);font-weight:800;margin-top:var(--sp-2);letter-spacing:-.01em;padding-bottom:var(--sp-3);border-bottom:1px solid var(--line)}
+.section-head p{margin-top:var(--sp-4);max-width:780px}
 
-/* ---------- 通用区块 ---------- */
-section{padding:var(--sp16) 0;border-top:1px solid var(--line)}
-.sec-head{display:flex;align-items:baseline;gap:var(--sp4);margin-bottom:var(--sp8);flex-wrap:wrap}
-.sec-num{font-family:var(--mono);font-size:12px;color:var(--blue);letter-spacing:.14em}
-h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;letter-spacing:-.01em}
-.sec-sub{color:var(--muted);font-size:15px;max-width:46em}
+/* ---------- 能力卡片 ---------- */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-3)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.tag{font-family:var(--mono);font-size:12px;color:var(--brand);border:1px solid var(--line-strong);border-radius:4px;padding:0 var(--sp-2);letter-spacing:.08em}
+.card-icon{width:32px;height:32px;color:var(--amber);flex:0 0 auto}
+.card h3{font-size:17px;color:var(--ink);font-weight:700}
+.card p{font-size:14px;color:var(--body)}
 
-/* 三条主线 */
-.flows{display:grid;gap:var(--sp4)}
-.flow-row{display:grid;grid-template-columns:96px 1fr;gap:var(--sp4);align-items:center;padding:var(--sp4) var(--sp4);border:1px solid var(--line);border-radius:6px;background:var(--panel-2)}
-.flow-row:hover{border-color:rgba(76,147,209,.4);background:var(--panel)}
-.flow-label{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim)}
-.flow-label b{display:block;font-family:var(--sans);font-size:15px;color:var(--text);letter-spacing:0;margin-top:2px}
-.chain{display:flex;align-items:center;gap:var(--sp2);flex-wrap:wrap;font-size:14px}
-.node{padding:5px 11px;border-radius:3px;background:rgba(76,147,209,.1);border:1px solid rgba(76,147,209,.3);color:#BBD8EE;white-space:nowrap}
-.node.hot{background:rgba(255,193,7,.12);border-color:rgba(255,193,7,.4);color:#FFDB85}
-.arrow{color:#3E5563;font-family:var(--mono);font-size:12px}
-.note{color:var(--dim);font-size:12.5px;margin-top:var(--sp3);grid-column:2}
+/* ---------- 业务链路（三条巷道） ---------- */
+.lanes{display:grid;gap:0}
+.lane{display:flex;align-items:flex-start;gap:var(--sp-4);padding:var(--sp-6) 0;border-top:1px solid var(--line)}
+.lane:last-child{border-bottom:1px solid var(--line)}
+.lane-tag{flex:0 0 64px;font-family:var(--mono);font-size:13px;color:var(--amber);letter-spacing:.1em;padding-top:var(--sp-2)}
+.flow{list-style:none;display:flex;align-items:stretch;gap:var(--sp-3);flex-wrap:wrap;flex:1 1 0;min-width:0}
+.flow-step{flex:1 1 100px;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:var(--sp-3) var(--sp-4);position:relative}
+.flow-no{font-family:var(--mono);font-size:11px;color:var(--brand);letter-spacing:.06em}
+.flow-step h3{font-size:14px;color:var(--ink);margin-top:var(--sp-1);font-weight:700}
+.flow-arrow{flex:0 0 auto;align-self:center;color:var(--line-strong)}
+.flow-arrow svg{width:16px;height:16px;display:block}
+.note{margin-top:var(--sp-6);padding:var(--sp-4) var(--sp-6);background:#14232F;border:1px solid var(--line-strong);border-radius:4px;font-size:14px;color:var(--body)}
+.note b{color:var(--amber)}
 
-/* 指标 */
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.metric{background:var(--panel-2);padding:var(--sp8) var(--sp6);transition:.2s}
-.metric:hover{background:var(--panel-3)}
-.metric .v{font-size:clamp(30px,3vw,42px);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
-.metric .v small{font-size:.44em;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
-.metric .k{font-family:var(--mono);font-size:11.5px;color:var(--dim);letter-spacing:.08em;margin-top:var(--sp3);text-transform:uppercase}
-.metric:nth-child(1) .v{color:#BBD8EE}
-.metric:nth-child(2) .v{color:var(--green)}
-.metric:nth-child(3) .v{color:var(--amber)}
-.metric:nth-child(4) .v{color:#9CC6E8}
-.src{color:var(--dim);font-size:12px;margin-top:var(--sp4)}
+/* ---------- 技术栈 ---------- */
+.stack-groups{display:grid;gap:var(--sp-6)}
+.stack-group h3{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.08em;font-weight:600;margin-bottom:var(--sp-3);text-transform:uppercase}
+.badges{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.badge{font-family:var(--mono);font-size:13px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:var(--sp-2) var(--sp-3);display:inline-flex;align-items:baseline;gap:var(--sp-1)}
+.badge span{color:var(--muted)}
+.badge b{color:var(--amber);font-weight:700}
 
-/* 模块（货架格） */
-.mods{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
-.mod{background:var(--panel-2);padding:var(--sp6);position:relative;transition:.18s}
-.mod:hover{background:var(--panel-3)}
-.mod .no{font-family:var(--mono);font-size:10.5px;color:#405466;letter-spacing:.12em}
-.mod h3{font-size:17px;font-weight:600;margin:var(--sp2) 0 var(--sp3);letter-spacing:.01em}
-.mod p{color:var(--muted);font-size:13.5px;line-height:1.65}
-.mod::after{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent;transition:.18s}
-.mod:hover::after{background:var(--blue)}
+/* ---------- 快速开始 ---------- */
+.code-panel{background:var(--code-bg);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line)}
+.code-title{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.copy-btn{font-family:var(--mono);font-size:13px;color:var(--ink);background:#132230;border:1px solid var(--line-strong);border-radius:4px;padding:var(--sp-1) var(--sp-3);cursor:pointer}
+.copy-btn:hover{background:#18293A;border-color:var(--amber);color:var(--amber)}
+.copy-btn.copied{color:var(--amber);border-color:#8A6A12}
+.code-panel pre{padding:var(--sp-6);overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.8;color:var(--code-ink)}
+.code-panel pre code{font-family:inherit}
+.cmd-list{margin-top:var(--sp-6);display:grid;gap:var(--sp-2);font-size:14px;color:var(--body)}
+.cmd-list li{list-style:none;display:flex;gap:var(--sp-2);align-items:flex-start;flex-wrap:wrap}
+.cmd-list li::before{content:'$';color:var(--amber);font-family:var(--mono);flex:0 0 auto}
+.cmd-list code{font-family:var(--mono);font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:0 var(--sp-2);color:var(--ink)}
 
-/* 截图 */
-.shots{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp4)}
-.shot{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2)}
-.shot img{display:block;width:100%;height:auto}
-.shot figcaption{padding:10px var(--sp4);font-size:12.5px;color:var(--dim);border-top:1px solid var(--line);font-family:var(--mono);letter-spacing:.04em}
-.shot.pda{grid-column:span 2;display:grid;grid-template-columns:300px 1fr;align-items:center}
-.shot.pda img{width:100%;max-height:460px;object-fit:contain;object-position:top;justify-self:center;padding:var(--sp4) 0}
-.pda-cap{padding:var(--sp6)}
-.pda-k{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--dim)}
-.pda-cap ul{margin-top:var(--sp3);padding-left:1.1em}
-.pda-cap li{color:var(--muted);font-size:14px;line-height:1.9}
-.pda-cap li::marker{color:var(--blue)}
-
-/* 架构 */
-.arch{border:1px solid var(--line);border-radius:6px;background:var(--panel-2);padding:var(--sp8);font-family:var(--mono);font-size:13px;line-height:2;color:#A9C0D2;overflow-x:auto;white-space:pre;margin:0}
-.archmap{border:1px solid var(--line);border-radius:6px;background:var(--panel-2);padding:var(--sp8);display:grid;gap:var(--sp3)}
-.am-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp3)}
-.am-row.four{grid-template-columns:repeat(4,1fr)}
-.am-node{background:#0B1822;border:1px solid var(--line);border-radius:4px;padding:var(--sp4)}
-.am-node.hot{border-color:rgba(76,147,209,.42);background:rgba(76,147,209,.07)}
-.am-k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--dim);display:block;margin-bottom:6px}
-.am-node.hot .am-k{color:#8FC0E4}
-.am-node b{font-size:14px;font-weight:600;display:block;line-height:1.5}
-.am-node em{font-style:normal;font-size:11.5px;color:var(--muted);display:block;margin-top:3px;font-family:var(--mono);letter-spacing:.02em}
-.gate{display:flex;align-items:center;gap:var(--sp3);color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.08em;padding:2px 0}
-.gate::before,.gate::after{content:"";height:1px;background:var(--line-strong);flex:1}
-.gate span{padding:2px 10px;border:1px dashed rgba(76,147,209,.35);border-radius:3px;color:#9CC6E8;white-space:nowrap}
-.am-mini{border:1px solid var(--line);border-radius:3px;padding:9px var(--sp2);font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arch .hl{color:var(--amber)}
-.arch .dim{color:#4C606E}
-
-/* 技术栈 */
-.stack{display:flex;flex-wrap:wrap;gap:var(--sp2)}
-.tag{font-family:var(--mono);font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:3px;color:var(--muted);letter-spacing:.02em}
-.tag.key{border-color:rgba(76,147,209,.45);color:#BBD8EE;background:rgba(76,147,209,.08)}
-
-/* 快速开始 */
-.start{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp4)}
-.code{border:1px solid var(--line);border-radius:6px;background:#08121A;overflow:hidden}
-.code-head{display:flex;align-items:center;justify-content:space-between;padding:9px var(--sp4);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.1em}
-.copy{background:none;border:1px solid var(--line);color:var(--muted);font-size:11px;padding:3px 9px;border-radius:3px;cursor:pointer;font-family:var(--mono);transition:.15s}
-.copy:hover{color:var(--text);border-color:var(--blue)}
-.copy.ok{color:var(--green);border-color:var(--green)}
-pre{padding:var(--sp4);overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.95;color:#B7CBD9}
-pre .c{color:#4C606E}
-.env{border:1px solid var(--line);border-radius:6px;padding:var(--sp6);background:var(--panel-2)}
-.env dl{display:grid;grid-template-columns:auto 1fr;gap:var(--sp2) var(--sp4);font-size:13.5px}
-.env dt{color:var(--dim);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
-.env dd{color:var(--muted)}
-.env .hint{margin-top:var(--sp4);padding-top:var(--sp4);border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}
-
-/* 边界 */
-.limits{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp3)}
-.limit{border-left:2px solid rgba(255,193,7,.5);padding:var(--sp2) var(--sp4);color:var(--muted);font-size:13.5px}
-.limit b{color:#FFDB85;font-weight:600}
-
-/* 页脚 */
-footer{border-top:1px solid var(--line);padding:var(--sp12) 0 var(--sp16);background:var(--panel-2)}
-.foot{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--sp8)}
-.foot h4{font-size:13px;font-family:var(--mono);letter-spacing:.12em;color:var(--dim);font-weight:500;margin-bottom:var(--sp3);text-transform:uppercase}
-.foot a{display:block;color:var(--muted);font-size:13.5px;padding:2px 0}
-.foot a:hover{color:var(--blue)}
-.foot .desc{color:var(--dim);font-size:12.5px;line-height:1.8;margin-top:var(--sp3)}
-.brandline{display:flex;align-items:center;gap:var(--sp3)}
-.brandline img{height:24px}
+/* ---------- 页脚 ---------- */
+.footer{border-top:1px solid var(--line);background:var(--surface-2);padding:var(--sp-12) 0 var(--sp-8)}
+.footer-grid{display:flex;flex-wrap:wrap;gap:var(--sp-6);align-items:flex-start;justify-content:space-between}
+.footer-brand{font-size:14px;color:var(--muted);max-width:440px}
+.footer-brand b{display:block;color:var(--ink);font-size:16px;margin-bottom:var(--sp-2)}
+.footer-links{display:flex;flex-wrap:wrap;gap:var(--sp-2);font-size:14px}
+.footer-links a{border:1px solid var(--line-strong);border-radius:4px;padding:var(--sp-2) var(--sp-3);color:var(--body);background:var(--surface)}
+.footer-links a:hover{border-color:var(--amber);color:var(--amber)}
+.license{margin-top:var(--sp-6);padding-top:var(--sp-6);border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-family:var(--mono)}
 
 /* ---------- 响应式 ---------- */
-@media (max-width:1024px){
-  .hero .wrap{grid-template-columns:1fr;gap:var(--sp8)}
-  .metrics{grid-template-columns:repeat(2,1fr)}
-  .mods{grid-template-columns:repeat(2,1fr)}
-  .start{grid-template-columns:1fr}
-  .foot{grid-template-columns:1fr 1fr}
+@media (max-width:1280px){
+  .hero h1{font-size:34px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hero-grid{grid-template-columns:1fr;gap:var(--sp-8)}
 }
 @media (max-width:768px){
-  .wrap{padding:0 var(--sp4)}
-  .topbar .wrap{height:56px;gap:var(--sp3)}
-  .nav,.top-cta{display:none}
-  .hero{padding:var(--sp12) 0 var(--sp8)}
-  .hero .wrap{gap:var(--sp6)}
-  section{padding:var(--sp12) 0}
-  .metrics{grid-template-columns:1fr 1fr}
-  .metric{padding:var(--sp6) var(--sp4)}
-  .mods{grid-template-columns:1fr}
-  .flow-row{grid-template-columns:1fr;gap:var(--sp2)}
-  .note{grid-column:1}
-  .shots{grid-template-columns:1fr}
-  .shots .shot:nth-child(n){grid-column:span 1}
-  .arch{padding:var(--sp4);font-size:11px}
-  .archmap{padding:var(--sp4)}
-  .am-row{grid-template-columns:1fr}
-  .am-row.four{grid-template-columns:1fr 1fr}
-  .gate{font-size:9.5px}
-  .gate span{white-space:normal;text-align:center}
-  .shot.pda{grid-template-columns:1fr}
-  .pda-cap{padding:var(--sp4)}
-  .limits{grid-template-columns:1fr}
-  .foot{grid-template-columns:1fr}
-  .matrix{padding:var(--sp3)}
-  .cell{font-size:8px}
+  .hero{padding:var(--sp-12) 0 var(--sp-8)}
+  .hero h1{font-size:28px}
+  .lead{font-size:16px}
+  .stats{grid-template-columns:1fr;gap:var(--sp-4);margin-top:var(--sp-8);padding-top:var(--sp-6)}
+  .stat-num{font-size:28px}
+  .section{padding:var(--sp-12) 0}
+  .section-head h2{font-size:24px}
+  .cards{grid-template-columns:1fr}
+  .lane{flex-direction:column;gap:var(--sp-3)}
+  .lane-tag{flex:0 0 auto;padding-top:0}
+  .flow{flex-direction:column}
+  .flow-arrow{transform:rotate(90deg);align-self:center}
+  .flow-step{flex:1 1 auto;width:100%}
+  .topbar-inner{height:auto;padding:var(--sp-3) 0;gap:var(--sp-3)}
+  .nav{margin-left:0;width:100%}
+  .station-links{width:100%}
+  .footer-grid{flex-direction:column}
 }
 </style>
 </head>
-<body>
+<body id="top">
 
 <header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="#top">
-      <img src="brand/png/mark-white-64.png" alt="心飞仓储">
-      <span>心飞仓储</span><em>WMS</em>
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top" aria-label="心飞仓储顶部">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" stroke="#4C93D1" stroke-width="1.6"/>
+        <path d="M3 9h18M3 14h18M9 4v16M15 4v16" stroke="#4C93D1" stroke-width="1.6"/>
+        <rect x="10" y="10" width="4" height="3" fill="#FFC107"/>
+      </svg>
+      心飞仓储 WMS
     </a>
-    <nav class="nav">
+    <nav class="nav" aria-label="页面导航">
+      <a href="#capabilities">核心能力</a>
       <a href="#flow">业务链路</a>
-      <a href="#metrics">关键数字</a>
-      <a href="#modules">模块</a>
-      <a href="#shots">界面</a>
+      <a href="#stack">技术栈</a>
       <a href="#start">快速开始</a>
+      <span class="station-links">
+        <a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a>
+        <a href="https://xfwms.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
+      </span>
     </nav>
-    <div class="top-cta">
-      <a class="btn" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
-      <a class="btn btn-solid" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
-    </div>
   </div>
 </header>
 
-<main id="top">
-
+<main>
+<!-- ============ Hero ============ -->
 <section class="hero">
   <div class="wrap">
-    <div>
-      <div class="kicker">XINFEI WMS · 多租户仓储执行系统</div>
-      <h1>从入库单到库存流水<span class="unit">入库 / 上架 / 拣货 / 交接 / 盘点，一条链路走到底</span></h1>
-      <p class="lede">单据有阶段、库存有口径、缺货不堵单。一套<b>接口已在本地跑通</b>的多租户 WMS：管理端与 PDA 共用同一套后端，权限、审计、配额都是硬边界。</p>
-      <div class="hero-cta">
-        <a class="btn btn-solid" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages 站点</a>
-        <a class="btn" href="https://xfwms.pages.dev/" target="_blank" rel="noopener">Cloudflare 站点</a>
-        <a class="btn" href="#start">本地跑起来</a>
-      </div>
-      <div class="hero-meta">
-        <span>后端 <b>Java 25 · Spring Boot 4.0.10</b></span>
-        <span>管理端 <b>Vue 3.5 · Vite 7</b></span>
-        <span>许可 <b>Apache-2.0</b></span>
-      </div>
-    </div>
-
-    <div class="matrix" aria-label="库位视图示意">
-      <div class="matrix-head"><span>库位视图 · A 区</span><b>6 × 6</b></div>
-      <div class="grid">
-        <div class="cell on">A-01</div><div class="cell hold">A-02</div><div class="cell">A-03</div>
-        <div class="cell on">A-04</div><div class="cell">A-05</div><div class="cell warn">A-06</div>
-        <div class="cell">A-11</div><div class="cell on">A-12</div><div class="cell on">A-13</div>
-        <div class="cell">A-14</div><div class="cell hold">A-15</div><div class="cell">A-16</div>
-        <div class="cell on">A-21</div><div class="cell">A-22</div><div class="cell on">A-23</div>
-        <div class="cell warn">A-24</div><div class="cell">A-25</div><div class="cell on">A-26</div>
-        <div class="cell">A-31</div><div class="cell on">A-32</div><div class="cell">A-33</div>
-        <div class="cell on">A-34</div><div class="cell">A-35</div><div class="cell hold">A-36</div>
-        <div class="cell on">A-41</div><div class="cell">A-42</div><div class="cell on">A-43</div>
-        <div class="cell">A-44</div><div class="cell warn">A-45</div><div class="cell">A-46</div>
-        <div class="cell">A-51</div><div class="cell on">A-52</div><div class="cell hold">A-53</div>
-        <div class="cell on">A-54</div><div class="cell">A-55</div><div class="cell on">A-56</div>
-      </div>
-      <div class="matrix-foot">
-        <span class="legend"><i class="dot d-ok"></i>可用库存</span>
-        <span class="legend"><i class="dot d-hold"></i>已冻结</span>
-        <span class="legend"><i class="dot d-free"></i>空库位</span>
-        <span>冷链货品只进冷藏仓</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="flow">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">01</span>
-      <h2>三条主线，每一步都有状态</h2>
-      <p class="sec-sub">入库、出库都有阶段计数、阶段条和下一步动作；取消只允许在还没产生实绩、还没开始拣货时执行，取消后库存回滚、流水留痕。</p>
-    </div>
-    <div class="flows">
-      <div class="flow-row">
-        <div class="flow-label">INBOUND<b>入库</b></div>
-        <div class="chain">
-          <span class="node">入库单</span><span class="arrow">→</span>
-          <span class="node">收货任务</span><span class="arrow">→</span>
-          <span class="node hot">待上架库存</span><span class="arrow">→</span>
-          <span class="node">上架</span><span class="arrow">→</span>
-          <span class="node">可用库存</span>
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">XINFEI WMS · 多租户仓储执行</span>
+        <h1>从入库单到库存流水，<br>一套能跑通的多租户 WMS</h1>
+        <p class="lead">入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT。库存可用、冻结、待上架三口径分开记，单据状态推进走 CAS，PDA 现场五流程可离线。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://xfwms.pages.dev/" target="_blank" rel="noopener">
+            打开 Cloudflare Pages 站点
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            GitHub 仓库
+          </a>
         </div>
-        <p class="note">收货按库区 + 货主 + 作业组拆任务；超收直接拦截；批次号和效期随收货进待上架，上架后原样落到可用库存。</p>
       </div>
-      <div class="flow-row">
-        <div class="flow-label">OUTBOUND<b>出库</b></div>
-        <div class="chain">
-          <span class="node">出库单</span><span class="arrow">→</span>
-          <span class="node">库存分配</span><span class="arrow">→</span>
-          <span class="node">拣货</span><span class="arrow">→</span>
-          <span class="node hot">缺货 / 交接</span><span class="arrow">→</span>
-          <span class="node">出库完成</span>
-        </div>
-        <p class="note">缺货不堵单：允许部分分配，缺货按货品汇总留痕，剩余继续拣货和交接，交接完成后出库才真正结束。</p>
-      </div>
-      <div class="flow-row">
-        <div class="flow-label">STOCKTAKE<b>盘点</b></div>
-        <div class="chain">
-          <span class="node">盘点单</span><span class="arrow">→</span>
-          <span class="node">盘点任务</span><span class="arrow">→</span>
-          <span class="node hot">差异</span><span class="arrow">→</span>
-          <span class="node">复盘</span><span class="arrow">→</span>
-          <span class="node">转损益</span>
-        </div>
-        <p class="note">差异正负分色，不伪造为 0；盘盈盘亏走损益单，审批后才调整库存。</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="metrics">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">02</span>
-      <h2>四个数字，都是实测</h2>
-    </div>
-    <div class="metrics">
-      <div class="metric"><div class="v">P95 103<small>ms</small></div><div class="k">10 万行分页</div></div>
-      <div class="metric"><div class="v">0<small>超卖</small></div><div class="k">50 并发扣减</div></div>
-      <div class="metric"><div class="v">70/70<small>PASS</small></div><div class="k">布局门禁 · 14 路由 × 5 视口</div></div>
-      <div class="metric"><div class="v">12<small>个</small></div><div class="k">AI 只读工具</div></div>
-    </div>
-    <p class="src">数据来自仓库内压测脚本、测试记录与门禁报告，不是理论值。</p>
-  </div>
-</section>
-
-<section id="modules">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">03</span>
-      <h2>九个模块，货架一样排开</h2>
-      <p class="sec-sub">每个模块都是真实接口，不是占位页面。</p>
-    </div>
-    <div class="mods">
-      <article class="mod"><div class="no">W-01</div><h3>基础资料</h3><p>仓库、库区、库位、货品、货品类别、货主、承运商、作业组；仓库上架规则、货主分配策略、条码标签打印。</p></article>
-      <article class="mod"><div class="no">W-02</div><h3>入库</h3><p>入库单、收货任务、待上架库存、上架任务、收货批次与效期、超收拦截、A4 / A5 单据打印。</p></article>
-      <article class="mod"><div class="no">W-03</div><h3>出库</h3><p>出库单、库存分配、部分缺货、拣货任务、交接任务、取消回滚、A4 / A5 打印。</p></article>
-      <article class="mod"><div class="no">W-04</div><h3>库存</h3><p>可用 / 冻结 / 待上架三口径、批次效期、安全库存、临期与过期、范围筛选、流水、冻结解冻、损益。</p></article>
-      <article class="mod"><div class="no">W-05</div><h3>盘点</h3><p>盘点单、盘点任务、差异、复盘、转损益；差异不伪造为 0。</p></article>
-      <article class="mod"><div class="no">W-06</div><h3>系统与权限</h3><p>租户配额、用户、角色、菜单、按钮权限、登录锁定、审计日志；越权与不存在统一 404。</p></article>
-      <article class="mod"><div class="no">W-07</div><h3>PDA</h3><p>uni-app H5 / App：登录、收货、上架、拣货、交接、盘点；扫码识别、设备绑定、离线队列。</p></article>
-      <article class="mod"><div class="no">W-08</div><h3>AI</h3><p>12 个只读工具全走权限校验；最多 4 轮；多链路主备；只查不写，改单改库存一律拒绝。</p></article>
-      <article class="mod"><div class="no">W-09</div><h3>IOT</h3><p>MQTT 接入设备状态与遥测，InfluxDB 存时序；报警规则、记录、趋势、P1 横幅。</p></article>
-    </div>
-  </div>
-</section>
-
-<section id="shots">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">04</span>
-      <h2>真实界面，不是效果图</h2>
-      <p class="sec-sub">截图来自本地开发环境，使用测试数据。</p>
-    </div>
-    <div class="shots">
-      <figure class="shot"><img src="images/screens/dashboard.png" alt="工作台：待办、库存汇总与 P1 报警"><figcaption>工作台 · 待办 / 库存汇总 / P1 报警</figcaption></figure>
-      <figure class="shot"><img src="images/screens/receipt.png" alt="入库单详情"><figcaption>入库单 · 阶段条与下一步动作</figcaption></figure>
-      <figure class="shot"><img src="images/screens/outbound.png" alt="出库单详情"><figcaption>出库单 · 分配 / 拣货 / 交接</figcaption></figure>
-      <figure class="shot"><img src="images/screens/stock.png" alt="库存查询"><figcaption>库存查询 · 三口径与批次效期</figcaption></figure>
-      <figure class="shot pda">
-        <img src="images/screens/pda-login.png" alt="PDA 登录与设备绑定页">
-        <div class="pda-cap">
-          <span class="pda-k">PDA · uni-app H5 / App</span>
-          <ul>
-            <li>未登记设备拒绝绑定；同一设备后登录的账号会踢掉前一个</li>
-            <li>扫码先按当前任务行匹配库位，再按编码 / 条码匹配货品</li>
-            <li>离线队列：断网时只允许本机登录过的设备继续作业</li>
-            <li>收货、上架、拣货、交接、盘点五个流程都能走完</li>
-          </ul>
-        </div>
+      <figure class="hero-figure">
+        <svg viewBox="0 0 480 340" role="img" aria-label="货架库位坐标示意">
+          <g font-family="ui-monospace,'JetBrains Mono',Consolas,monospace" font-size="11" fill="#7E93A3">
+            <text x="24" y="30">ZONE A</text>
+            <text x="24" y="316">坐标唯一：行 × 列 × 层</text>
+          </g>
+          <g stroke="#2C4A61" stroke-width="1.5" fill="#0C1922">
+            <rect x="24" y="44" width="100" height="64"/>
+            <rect x="128" y="44" width="100" height="64" fill="#142B3E"/>
+            <rect x="232" y="44" width="100" height="64"/>
+            <rect x="336" y="44" width="120" height="64" fill="#142B3E"/>
+            <rect x="24" y="112" width="100" height="64"/>
+            <rect x="128" y="112" width="100" height="64" fill="#142B3E"/>
+            <rect x="232" y="112" width="100" height="64" stroke="#FFC107" stroke-width="2.5"/>
+            <rect x="336" y="112" width="120" height="64"/>
+            <rect x="24" y="180" width="100" height="64" fill="#142B3E"/>
+            <rect x="128" y="180" width="100" height="64"/>
+            <rect x="232" y="180" width="100" height="64" fill="#142B3E"/>
+            <rect x="336" y="180" width="120" height="64"/>
+          </g>
+          <g font-family="ui-monospace,'JetBrains Mono',Consolas,monospace" font-size="10" fill="#5F7A90" >
+            <text x="28" y="60">A-01-01</text>
+            <text x="132" y="60">A-01-02</text>
+            <text x="236" y="60">A-01-03</text>
+            <text x="340" y="60">A-01-04</text>
+            <text x="28" y="128">A-02-01</text>
+            <text x="132" y="128">A-02-02</text>
+            <text x="236" y="128" fill="#FFC107">A-02-03</text>
+            <text x="340" y="128">A-02-04</text>
+            <text x="28" y="196">A-03-01</text>
+            <text x="132" y="196">A-03-02</text>
+            <text x="236" y="196">A-03-03</text>
+            <text x="340" y="196">A-03-04</text>
+          </g>
+          <g transform="translate(24 272)" fill="#4C93D1">
+            <rect x="0" y="0" width="2" height="24"/><rect x="5" y="0" width="1" height="24"/>
+            <rect x="9" y="0" width="3" height="24"/><rect x="15" y="0" width="1" height="24"/>
+            <rect x="19" y="0" width="2" height="24"/><rect x="24" y="0" width="1" height="24"/>
+            <rect x="28" y="0" width="4" height="24"/><rect x="35" y="0" width="1" height="24"/>
+            <rect x="39" y="0" width="2" height="24"/><rect x="44" y="0" width="3" height="24"/>
+          </g>
+          <text x="80" y="288" font-family="ui-monospace,'JetBrains Mono',Consolas,monospace" font-size="11" fill="#7E93A3">LOC-A-02-03</text>
+        </svg>
+        <figcaption class="figure-cap">库位按行 × 列 × 层坐标唯一，高亮格为当前作业库位</figcaption>
       </figure>
     </div>
-  </div>
-</section>
 
-<section id="arch">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">05</span>
-      <h2>两个服务，一条边界</h2>
-    </div>
-    <div class="archmap">
-      <div class="am-row">
-        <div class="am-node"><span class="am-k">前端 01</span><b>管理端</b><em>Vue 3.5 · Vite 7 · Element Plus</em></div>
-        <div class="am-node"><span class="am-k">前端 02</span><b>PDA</b><em>uni-app H5 / App · Vite 5</em></div>
+    <div class="stats">
+      <div>
+        <div class="stat-num">2</div>
+        <div class="stat-label">个后端服务</div>
+        <div class="stat-note">base 8773 登录 / 权限 / 主数据；biz 8774 入库 / 出库 / 库存 / 盘点 / AI / IOT</div>
       </div>
-      <div class="gate"><span>POST /api · 前端按路径分流</span></div>
-      <div class="am-row">
-        <div class="am-node hot"><span class="am-k">BASE · 8773</span><b>登录 / 租户 / 权限 / 主数据</b><em>Sa-Token RBAC · 配额拦截 6007</em></div>
-        <div class="am-node hot"><span class="am-k">BIZ · 8774</span><b>入库 / 出库 / 库存 / 盘点</b><em>AI 只读工具 · IOT 报警</em></div>
+      <div>
+        <div class="stat-num">12</div>
+        <div class="stat-label">个 AI 只读工具</div>
+        <div class="stat-note">全部走权限校验，只查数据给建议，改单改库存一律拒绝</div>
       </div>
-      <div class="gate"><span>数据与消息</span></div>
-      <div class="am-row four">
-        <div class="am-mini">MySQL 8.4.13</div>
-        <div class="am-mini">Redis 8.10.3</div>
-        <div class="am-mini">EMQX 6.3 / MQTT</div>
-        <div class="am-mini">InfluxDB 3.12.1</div>
+      <div>
+        <div class="stat-num">0</div>
+        <div class="stat-label">超卖（50 并发扣减实测）</div>
+        <div class="stat-note">CAS 条件更新 + 幂等键 + X-Request-Id</div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="stack">
+<!-- ============ 核心能力 ============ -->
+<section class="section" id="capabilities">
   <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">06</span>
+    <div class="section-head">
+      <div class="kicker">01 / CAPABILITIES</div>
+      <h2>核心能力</h2>
+      <p>全链路有状态：列表能筛、详情能看下一步动作，异常与取消都有记录和库存回滚。</p>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <div class="card-top"><span class="tag">STOCK</span><svg class="card-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 26V12l5-4 5 4v14M15 26V8l6-3 6 3v18" stroke="currentColor" stroke-width="1.8"/><path d="M3 26h26" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>库存三口径</h3>
+        <p>可用、冻结、待上架分开记；批次、效期、库存流水都能追到来源单号。</p>
+      </article>
+      <article class="card">
+        <div class="card-top"><span class="tag">CAS</span><svg class="card-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 4l10 4v8c0 6-4 10-10 12-6-2-10-6-10-12V8z" stroke="currentColor" stroke-width="1.8"/><path d="M12 16l3 3 6-6" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>库存不超卖</h3>
+        <p>CAS 条件更新 + 幂等键 + X-Request-Id，50 并发扣减实测 0 超卖；取消出库回滚冻结量。</p>
+      </article>
+      <article class="card">
+        <div class="card-top"><span class="tag">SHORT</span><svg class="card-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 24l6-8 5 5 9-12" stroke="currentColor" stroke-width="1.8"/><path d="M20 8h6v6" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>缺货不堵单</h3>
+        <p>允许部分分配，缺货按货品汇总留痕，剩余继续拣货和交接，交接后才写出库完成。</p>
+      </article>
+      <article class="card">
+        <div class="card-top"><span class="tag">PUTAWAY</span><svg class="card-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="5" width="10" height="10" stroke="currentColor" stroke-width="1.8"/><rect x="17" y="5" width="10" height="10" stroke="currentColor" stroke-width="1.8"/><rect x="5" y="17" width="10" height="10" stroke="currentColor" stroke-width="1.8"/><path d="M17 22h10M22 17v10" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>上架有规则</h3>
+        <p>同货品合并 / 空库位 / 容量优先三选一，再校验授权、容量、承重、体积与冷链。</p>
+      </article>
+      <article class="card">
+        <div class="card-top"><span class="tag">TENANT</span><svg class="card-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.8"/><path d="M4 16h24M16 4c4 4 4 20 0 24M16 4c-4 4-4 20 0 24" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>多租户硬边界</h3>
+        <p>tenant_id 行级隔离 + Sa-Token RBAC，越权与不存在统一 404，用户/仓库配额超限返回 6007。</p>
+      </article>
+      <article class="card">
+        <div class="card-top"><span class="tag">PDA · AI · IOT</span><svg class="card-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="9" y="4" width="14" height="24" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M13 22h6" stroke="currentColor" stroke-width="1.8"/><path d="M13 8h6v4h-6z" stroke="currentColor" stroke-width="1.8"/></svg></div>
+        <h3>现场与智能不越权</h3>
+        <p>PDA 五流程带离线队列与设备绑定；AI 12 个只读工具走权限；EMQX/MQTT + InfluxDB 接设备遥测与报警。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 业务链路 ============ -->
+<section class="section" id="flow">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">02 / BUSINESS FLOW</div>
+      <h2>业务链路</h2>
+      <p>入库、出库、盘点三条线都有阶段计数、阶段条和下一步动作；取消只允许在还没产生实绩、还没开始拣货时执行。</p>
+    </div>
+    <div class="lanes">
+      <div class="lane">
+        <div class="lane-tag">入库</div>
+        <ol class="flow">
+          <li class="flow-step"><span class="flow-no">1</span><h3>入库单</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">2</span><h3>收货任务</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">4</span><h3>待上架库存</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">5</span><h3>上架任务</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">6</span><h3>可用库存</h3></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <div class="lane-tag">出库</div>
+        <ol class="flow">
+          <li class="flow-step"><span class="flow-no">1</span><h3>出库单</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">2</span><h3>库存分配</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">3</span><h3>拣货任务</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">4</span><h3>缺货 / 交接</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">5</span><h3>出库完成</h3></li>
+        </ol>
+      </div>
+      <div class="lane">
+        <div class="lane-tag">盘点</div>
+        <ol class="flow">
+          <li class="flow-step"><span class="flow-no">1</span><h3>盘点单</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">2</span><h3>盘点任务</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">3</span><h3>差异</h3></li>
+          <li class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg></li>
+          <li class="flow-step"><span class="flow-no">4</span><h3>复盘 / 损益</h3></li>
+        </ol>
+      </div>
+    </div>
+    <div class="note">
+      <b>边界说明：</b>AI 默认关闭，开启需配置外部模型 Key，真实模型效果未做生产验证；IOT 只接 EMQX 模拟设备与压测数据，没接真实硬件；打印做了入库单、出库单与条码标签的浏览器输出，真实打印机与扫码枪识读未现场验收；PDA 在 AVD 上跑通了登录绑定、任务列表、盘点提交与键盘模拟扫码，摄像头自动扫码、扫码枪、离线 20 单队列与真机未验；租户配额锁是单实例 JVM 锁，多实例需换数据库行锁或分布式锁；没有做过生产部署与长时间稳定性压测。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 技术栈 ============ -->
+<section class="section" id="stack">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">03 / TECH STACK</div>
       <h2>技术栈</h2>
+      <p>两个后端服务可分开部署，前端按路径分流。</p>
     </div>
-    <div class="stack">
-      <span class="tag key">Java 25</span>
-      <span class="tag key">Spring Boot 4.0.10</span>
-      <span class="tag">MyBatis-Plus 3.5.18.1</span>
-      <span class="tag">Sa-Token 1.46.0</span>
-      <span class="tag key">MySQL 8.4.13 LTS</span>
-      <span class="tag">Redis 8.10.3</span>
-      <span class="tag">EMQX 6.3.0</span>
-      <span class="tag">MQTT</span>
-      <span class="tag">InfluxDB 3.12.1 Core</span>
-      <span class="tag key">Vue 3.5.24</span>
-      <span class="tag">TypeScript 5.9.3</span>
-      <span class="tag">Vite 7.2.2</span>
-      <span class="tag">Element Plus 2.11</span>
-      <span class="tag">uni-app + Vite 5</span>
-      <span class="tag">Maven 多模块</span>
-    </div>
-  </div>
-</section>
-
-<section id="start">
-  <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">07</span>
-      <h2>本地跑起来</h2>
-      <p class="sec-sub">六步：建库、装公共模块、起两个后端、起管理端与 PDA。</p>
-    </div>
-    <div class="start">
-      <div class="code">
-        <div class="code-head"><span>bash · 启动</span><button class="copy" data-target="cmd">复制</button></div>
-<pre id="cmd"><span class="c"># 1. 初始化数据库：docs/sql 按文件名顺序执行 V*.sql</span>
-<span class="c"># 2. 首次安装公共模块</span>
-mvn -DskipTests install
-
-<span class="c"># 3. 基础服务 8773</span>
-mvn -f wms-base-server/pom.xml spring-boot:run
-
-<span class="c"># 4. 业务服务 8774</span>
-mvn -f wms-biz-server/pom.xml spring-boot:run
-
-<span class="c"># 5. 管理端，默认 5173</span>
-cd wms-admin-vue
-npm install
-npm run dev
-
-<span class="c"># 6. PDA H5</span>
-cd wms-pda
-npm install
-npm run dev:h5</pre>
+    <div class="stack-groups">
+      <div class="stack-group">
+        <h3>后端</h3>
+        <div class="badges">
+          <span class="badge">Java <b>25</b></span>
+          <span class="badge">Spring Boot <b>4.0.10</b></span>
+          <span class="badge">MyBatis-Plus <b>3.5.18.1</b></span>
+          <span class="badge">Sa-Token <b>1.46.0</b></span>
+          <span class="badge">MySQL <b>8.4.13 LTS</b></span>
+          <span class="badge">Redis <b>8.10.3</b></span>
+          <span class="badge">springdoc</span>
+          <span class="badge">Actuator</span>
+        </div>
       </div>
-      <div class="env">
-        <h3 style="font-size:15px;margin-bottom:var(--sp4)">环境要求</h3>
-        <dl>
-          <dt>JDK</dt><dd>25</dd>
-          <dt>Maven</dt><dd>3.9+</dd>
-          <dt>Node</dt><dd>26.13.1</dd>
-          <dt>MySQL</dt><dd>8.4.13 LTS</dd>
-          <dt>Redis</dt><dd>8.10.3</dd>
-        </dl>
-        <p class="hint">开发环境租户 <code style="font-family:var(--mono);color:#BBD8EE">default</code>，账号 <code style="font-family:var(--mono);color:#BBD8EE">admin</code> / <code style="font-family:var(--mono);color:#BBD8EE">123456</code>；生产必须更换。</p>
+      <div class="stack-group">
+        <h3>IOT</h3>
+        <div class="badges">
+          <span class="badge">EMQX <b>6.3.0</b></span>
+          <span class="badge">MQTT</span>
+          <span class="badge">InfluxDB <b>3.12.1 Core</b></span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <h3>管理端</h3>
+        <div class="badges">
+          <span class="badge">Vue <b>3.5.24</b></span>
+          <span class="badge">TypeScript <b>5.9.3</b></span>
+          <span class="badge">Vite <b>7.2.2</b></span>
+          <span class="badge">Element Plus <b>2.11</b></span>
+        </div>
+      </div>
+      <div class="stack-group">
+        <h3>PDA</h3>
+        <div class="badges">
+          <span class="badge">uni-app</span>
+          <span class="badge">Vue 3</span>
+          <span class="badge">Vite <b>5</b></span>
+          <span class="badge">Maven 多模块 · base 8773 / biz 8774</span>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<section id="limits">
+<!-- ============ 快速开始 ============ -->
+<section class="section" id="start">
   <div class="wrap">
-    <div class="sec-head">
-      <span class="sec-num">08</span>
-      <h2>这套系统还没做到什么</h2>
-      <p class="sec-sub">写在页面上的能力都有实测记录，没验证过的不往好里说。</p>
+    <div class="section-head">
+      <div class="kicker">04 / QUICK START</div>
+      <h2>快速开始</h2>
+      <p>环境要求 JDK 25、Maven、Node.js 26.13.1、MySQL 8.4.13、Redis 8.10.3。建表脚本在本地 docs/sql，内部资料不随仓库分发。</p>
     </div>
-    <div class="limits">
-      <div class="limit"><b>硬件没接真的。</b> IOT 只接 EMQX 模拟设备和压测数据；100 台设备 10 分钟是压测结果，不是现场规模。</div>
-      <div class="limit"><b>打印没现场验收。</b> A4 / A5 单据与 60×40、50×30、100×150 条码标签已做，真实打印机和扫码枪识读未验。</div>
-      <div class="limit"><b>PDA 部分路径只在 AVD 上跑通。</b> 摄像头自动扫码、扫码枪、离线队列 20 单和真机还没验。</div>
-      <div class="limit"><b>AI 默认关闭。</b> 开启需配外部模型 Key；真实模型效果还没做生产验证，且只读不写。</div>
-      <div class="limit"><b>配额锁是单实例 JVM 锁。</b> 多实例部署要换数据库行锁或分布式锁。</div>
-      <div class="limit"><b>没做生产部署与长时间稳定性压测。</b> 不能按“生产可用”宣传。</div>
+    <div class="code-panel">
+      <div class="code-head">
+        <span class="code-title">bash · 两个后端服务</span>
+        <button class="copy-btn" id="copyBtn" type="button">复制命令</button>
+      </div>
+      <pre><code id="quickstartCode">mvn -DskipTests install
+mvn -f wms-base-server/pom.xml spring-boot:run   # base 8773
+mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     </div>
+    <ul class="cmd-list">
+      <li>管理端 <code>cd wms-admin-vue && npm install && npm run dev</code> 默认 5173</li>
+      <li>PDA H5 <code>cd wms-pda && npm install && npm run dev:h5</code></li>
+      <li>开发环境：租户 <code>default</code>，账号 <code>admin / 123456</code>；生产必须更换。</li>
+    </ul>
   </div>
 </section>
-
 </main>
 
-<footer>
+<footer class="footer">
   <div class="wrap">
-    <div class="foot">
-      <div>
-        <div class="brandline"><img src="brand/png/mark-white-64.png" alt="心飞仓储"><span style="font-size:15px;font-weight:600">心飞仓储</span></div>
-        <p class="desc">心飞仓储 · XINFEI WMS<br>多租户仓储执行系统 · Apache-2.0<br>心飞系列 · 16 个项目之一</p>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <b>心飞仓储 · XINFEI WMS</b>
+        同一份静态站点部署在 GitHub Pages 与 Cloudflare Pages，内容一致，按自己的网络选一个打得开的。
       </div>
-      <div>
-        <h4>两个站点</h4>
+      <div class="footer-links">
+        <a href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
+        <a href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
         <a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a>
         <a href="https://xfwms.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
       </div>
-      <div>
-        <h4>仓库</h4>
-        <a href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
-        <a href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
-      </div>
     </div>
+    <div class="license">License: Apache-2.0 · 以仓库 LICENSE 为准</div>
   </div>
 </footer>
 
 <script>
-(function(){
-  var btns = document.querySelectorAll('.copy');
-  btns.forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var id = btn.getAttribute('data-target');
-      var el = document.getElementById(id);
-      if(!el) return;
-      var text = el.innerText;
-      var done = function(ok){
-        btn.textContent = ok ? '已复制' : '复制失败';
-        btn.classList.toggle('ok', ok);
-        setTimeout(function(){ btn.textContent='复制'; btn.classList.remove('ok'); }, 1600);
-      };
-      if(navigator.clipboard && window.isSecureContext){
-        navigator.clipboard.writeText(text).then(function(){done(true)}, function(){done(false)});
-      } else {
-        var r = document.createRange(); r.selectNodeContents(el);
-        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch(e){}
-        s.removeAllRanges();
-        done(ok);
-      }
-    });
+(function () {
+  var btn = document.getElementById('copyBtn');
+  var pre = document.getElementById('quickstartCode');
+  if (!btn || !pre) return;
+  var timer = null;
+  function markDone() {
+    btn.textContent = '已复制';
+    btn.classList.add('copied');
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () {
+      btn.textContent = '复制命令';
+      btn.classList.remove('copied');
+    }, 1600);
+  }
+  function fallbackCopy() {
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try { document.execCommand('copy'); markDone(); } catch (e) {}
+    sel.removeAllRanges();
+  }
+  btn.addEventListener('click', function () {
+    var text = pre.innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(markDone, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   });
 })();
 </script>
