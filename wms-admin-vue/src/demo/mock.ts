@@ -6,7 +6,7 @@
 
 import { bootstrap, commit, getState } from './store'
 
-export const DEMO_ACCOUNT = { user: 'demo', pwd: '123456', tenantCode: 'DEMO' }
+export const DEMO_ACCOUNT = { user: 'admin', pwd: '123456', tenantCode: 'DEMO' }
 export const DEMO_TOKEN = 'demo-session-token'
 
 export const DEMO_USER = {

@@ -1,0 +1,1 @@
+import{r as o}from"./index-DxzDXaNt.js";const e=t=>o({url:"/location/pageDetail",method:"get",params:t}),c=t=>o({url:"/location",method:"put",data:{...t}}),l=t=>o({url:"/location",method:"delete",params:t}),n=t=>o({url:"/location/list",method:"get",params:t});export{n as a,c,l as d,e as g};

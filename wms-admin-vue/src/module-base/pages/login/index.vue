@@ -28,6 +28,11 @@
         <h2 class="form-title">登录管理端</h2>
         <p class="form-subtitle">请使用租户编码和账号密码登录</p>
 
+        <div v-if="isDemo" class="demo-hint" role="status">
+          <p class="demo-hint-title">演示环境 · 账号已预填</p>
+          <p>账号 <b>admin</b>、密码 <b>123456</b>、租户编码 <b>DEMO</b>，不用手输，直接点「立即登录」进入后台。</p>
+        </div>
+
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
           <el-form-item label="租户编码" prop="tenantCode">
             <el-input v-model="form.tenantCode" placeholder="默认 default" clearable />
@@ -80,11 +85,13 @@ const formRef = ref<FormInstance>()
 const loading = ref(false)
 const remember = ref(true)
 const isDev = import.meta.env.DEV
+const isDemo = import.meta.env.VITE_DEMO === 'true'
+const DEMO_DEFAULT = { tenantCode: 'DEMO', user: 'admin', pwd: '123456' }
 
 const form = reactive({
-  tenantCode: localStorage.getItem(REMEMBER_KEY) || (isDev ? 'default' : ''),
-  user: isDev ? 'admin' : '',
-  pwd: isDev ? '123456' : ''
+  tenantCode: isDemo ? DEMO_DEFAULT.tenantCode : localStorage.getItem(REMEMBER_KEY) || (isDev ? 'default' : ''),
+  user: isDemo ? DEMO_DEFAULT.user : isDev ? 'admin' : '',
+  pwd: isDemo ? DEMO_DEFAULT.pwd : isDev ? '123456' : ''
 })
 
 const rules: FormRules = {
@@ -236,6 +243,30 @@ async function handleLogin() {
 
 .remember {
   margin-bottom: var(--space-3);
+}
+
+.demo-hint {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  background: var(--wms-warning-light);
+  border: 1px solid var(--wms-warning);
+  border-radius: var(--radius-sm);
+  color: var(--wms-warning-strong);
+  font-size: var(--font-12);
+  line-height: var(--line-18);
+}
+
+.demo-hint p {
+  margin: 0;
+}
+
+.demo-hint-title {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.demo-hint b {
+  font-weight: 600;
 }
 
 .login-btn {

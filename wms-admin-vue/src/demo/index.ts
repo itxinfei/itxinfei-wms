@@ -6,8 +6,8 @@
 import type { AxiosAdapter, AxiosResponse } from 'axios'
 import Cookies from 'js-cookie'
 import request from '@/utils/request'
-import { UserModule } from '@/store/modules/user'
-import { DEMO_ACCOUNT, DEMO_TOKEN, resolveDemo } from './mock'
+import { removeToken } from '@/utils/cookies'
+import { DEMO_ACCOUNT, resolveDemo } from './mock'
 import { isPersistent, resetDemoData } from './store'
 import './demo.scss'
 
@@ -61,15 +61,12 @@ function paintBadge() {
   document.body.append(watermark, ribbon, reset)
 }
 
-/** 开启演示：接管请求、写入固定会话、免登录进入后台 */
+/** 开启演示：接管请求、清掉旧会话，访客先进登录页（账号密码租户已预填） */
 export async function installDemo() {
   request.defaults.adapter = demoAdapter
-  Cookies.set(TOKEN_KEY, DEMO_TOKEN, { expires: 7 })
-  try {
-    await UserModule.Login({ user: DEMO_ACCOUNT.user, pwd: DEMO_ACCOUNT.pwd, tenantCode: DEMO_ACCOUNT.tenantCode })
-  } catch {
-    // 登录失败时仍进入登录页，由用户手动用演示账号登录
-  }
+  // 旧版本会直接写 token 跳过登录，这里统一清掉，保证每次进来都落在登录页
+  removeToken()
+  Cookies.remove(TOKEN_KEY)
 
   if (document.body) {
     paintBadge()
