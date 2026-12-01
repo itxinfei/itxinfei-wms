@@ -176,8 +176,16 @@ const STOCK_RECORDS = [
   { id: 4, createTime: '2026-12-01 10:06:38', type: 'ADJUST', way: 'CHECK', code: 'SY202612010003', locationName: 'C-01-01-02', goodsName: '速冻牛肉块 20kg', batchNo: 'B20261130', changeNum: -1, balance: 59, operator: '吴亚楠' }
 ]
 
+const CARRIERS = [
+  { id: 1, code: 'CY-001', name: '德邦快运', personName: '王建国', phone: '138****3286', carrierType: '整车 / 零担', status: 1, createTime: '2026-04-02 09:10:00' },
+  { id: 2, code: 'CY-002', name: '顺丰供应链', personName: '张永强', phone: '139****9081', carrierType: '快递 / 仓配', status: 1, createTime: '2026-04-02 09:12:00' },
+  { id: 3, code: 'CY-003', name: '顺丰冷链', personName: '刘海波', phone: '136****7712', carrierType: '冷链运输', status: 1, createTime: '2026-05-08 14:30:00' },
+  { id: 4, code: 'CY-004', name: '京东物流', personName: '赵启明', phone: '137****4415', carrierType: '仓配一体', status: 1, createTime: '2026-05-08 14:32:00' },
+  { id: 5, code: 'CY-005', name: '安能物流', personName: '孙志远', phone: '135****6023', carrierType: '零担', status: 0, createTime: '2026-06-20 10:40:00' }
+]
+
 const pageOf = (list: any[]) => ({
-  records: list,
+  records: [...list],
   total: list.length,
   current: 1,
   size: list.length,
@@ -205,6 +213,81 @@ const warehouseName = (id: number) => WAREHOUSES.find(w => w.id === id)?.name ||
 
 const demoUserInfo = () => DEMO_USER
 
+/** 写操作落库目标：页面上的新增/编辑/删除直接改内存数组，刷新页面即复位 */
+const COLLECTIONS: Record<string, any[]> = {
+  '/warehouse': WAREHOUSES,
+  '/area': AREAS,
+  '/location': LOCATIONS,
+  '/goods': GOODS,
+  '/goodsType': GOODS_TYPES,
+  '/owner': OWNERS,
+  '/carrier': CARRIERS,
+  '/receipt': RECEIPTS,
+  '/grounding': GROUNDINGS,
+  '/outbound': OUTBOUNDS,
+  '/picking': PICKINGS,
+  '/handover': HANDOVERS,
+  '/stock': STOCKS,
+  '/check': CHECKS,
+  '/checkTask': CHECKS,
+  '/wave': WAVES,
+  '/process': PROCESSES,
+  '/transfer': TRANSFERS,
+  '/stockRecord': STOCK_RECORDS,
+  '/iot/device': DEVICES
+}
+
+const nextId = (list: any[]) => list.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1
+
+/** axios 在 adapter 阶段给到的是序列化后的字符串，这里统一还原成对象 */
+const toObject = (value: any) => {
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value)
+    } catch {
+      return {}
+    }
+  }
+  return value || {}
+}
+
+const stampNow = () => {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** 只处理精确匹配集合路径的写请求，动作型接口（submit/receive 等）交给兜底 */
+function demoWrite(path: string, method: string, config: any) {
+  const list = COLLECTIONS[path]
+  if (!list) return null
+  const payload = toObject(config && config.data)
+  if (method === 'post') {
+    const template = list.length ? { ...list[0] } : {}
+    const row = { ...template, ...payload, id: nextId(list), createTime: stampNow() }
+    list.unshift(row)
+    return { code: 200, msg: '新增成功', data: row }
+  }
+  if (method === 'put') {
+    const hit = list.find(item => String(item.id) === String(payload.id))
+    if (hit) Object.assign(hit, payload)
+    return { code: 200, msg: '修改成功', data: hit || null }
+  }
+  if (method === 'delete') {
+    const raw = (config && config.params && (config.params.id ?? config.params.ids)) ?? payload.id
+    if (raw !== undefined && raw !== null) {
+      String(raw)
+        .split(',')
+        .forEach(one => {
+          const index = list.findIndex(item => String(item.id) === one.trim())
+          if (index >= 0) list.splice(index, 1)
+        })
+    }
+    return { code: 200, msg: '删除成功', data: null }
+  }
+  return null
+}
+
 /** 按路径返回演示数据，未命中的接口给出安全的空结构，避免页面报错 */
 export function resolveDemo(url: string, method: string, config: any): any {
   const path = (url || '').split('?')[0]
@@ -218,6 +301,11 @@ export function resolveDemo(url: string, method: string, config: any): any {
   }
   if (path === '/users/info') {
     return { code: 200, msg: 'ok', data: { user: demoUserInfo() } }
+  }
+
+  if (m !== 'get') {
+    const writeResult = demoWrite(path, m, config)
+    if (writeResult) return writeResult
   }
 
   if (path === '/home/todo') {
@@ -394,13 +482,13 @@ export function resolveDemo(url: string, method: string, config: any): any {
     return { code: 200, msg: 'ok', data: pageOf(GOODS.map(g => ({ ...g, ownerName: ownerName(g.ownerId) }))) }
   }
   if (path === '/goods/list' || path === '/goods/vague') {
-    return { code: 200, msg: 'ok', data: GOODS }
+    return { code: 200, msg: 'ok', data: [...GOODS] }
   }
   if (path === '/goodsType/page' || (path === '/goodsType' && m === 'get')) {
     return { code: 200, msg: 'ok', data: pageOf(GOODS_TYPES) }
   }
   if (path === '/goodsType/vague') {
-    return { code: 200, msg: 'ok', data: GOODS_TYPES }
+    return { code: 200, msg: 'ok', data: [...GOODS_TYPES] }
   }
   if (path === '/area/pageDetail' || path === '/area/page') {
     return { code: 200, msg: 'ok', data: pageOf(AREAS.map(a => ({ ...a, warehouseName: warehouseName(a.warehouseId) }))) }
@@ -415,38 +503,27 @@ export function resolveDemo(url: string, method: string, config: any): any {
     return { code: 200, msg: 'ok', data: pageOf(LOCATIONS.map(l => ({ ...l, areaName: AREAS.find(a => a.id === l.areaId)?.name }))) }
   }
   if (path === '/location/list') {
-    return { code: 200, msg: 'ok', data: LOCATIONS }
+    return { code: 200, msg: 'ok', data: [...LOCATIONS] }
   }
   if (path === '/owner/page' || (path === '/owner' && m === 'get')) {
     return { code: 200, msg: 'ok', data: pageOf(OWNERS) }
   }
   if (path === '/owner/list' || path === '/owner/vague') {
-    return { code: 200, msg: 'ok', data: OWNERS }
+    return { code: 200, msg: 'ok', data: [...OWNERS] }
   }
   if (path === '/warehouse/list' || path === '/warehouse/page') {
     return { code: 200, msg: 'ok', data: path.endsWith('/list') ? WAREHOUSES : pageOf(WAREHOUSES) }
   }
   if (path === '/warehouse' && m === 'get') {
-    return { code: 200, msg: 'ok', data: WAREHOUSES }
+    return { code: 200, msg: 'ok', data: [...WAREHOUSES] }
   }
   if (path === '/carrier/page' || path === '/carrier/list') {
     return {
       code: 200,
       msg: 'ok',
       data: path.endsWith('/list')
-        ? [
-            { id: 1, name: '德邦快运' },
-            { id: 2, name: '顺丰供应链' },
-            { id: 3, name: '顺丰冷链' },
-            { id: 4, name: '京东物流' }
-          ]
-        : pageOf([
-            { id: 1, code: 'CY-001', name: '德邦快运', personName: '王建国', phone: '138****3286', carrierType: '整车 / 零担', status: 1, createTime: '2026-04-02 09:10:00' },
-            { id: 2, code: 'CY-002', name: '顺丰供应链', personName: '张永强', phone: '139****9081', carrierType: '快递 / 仓配', status: 1, createTime: '2026-04-02 09:12:00' },
-            { id: 3, code: 'CY-003', name: '顺丰冷链', personName: '刘海波', phone: '136****7712', carrierType: '冷链运输', status: 1, createTime: '2026-05-08 14:30:00' },
-            { id: 4, code: 'CY-004', name: '京东物流', personName: '赵启明', phone: '137****4415', carrierType: '仓配一体', status: 1, createTime: '2026-05-08 14:32:00' },
-            { id: 5, code: 'CY-005', name: '安能物流', personName: '孙志远', phone: '135****6023', carrierType: '零担', status: 0, createTime: '2026-06-20 10:40:00' }
-          ])
+        ? CARRIERS.map(item => ({ id: item.id, name: item.name }))
+        : pageOf(CARRIERS)
     }
   }
 

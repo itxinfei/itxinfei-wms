@@ -43,7 +43,7 @@ function paintBadge() {
   ribbon.className = 'demo-ribbon'
   const dot = document.createElement('i')
   const text = document.createElement('span')
-  text.textContent = `演示环境 · 数据虚构 · 账号 ${DEMO_ACCOUNT.user} / ${DEMO_ACCOUNT.pwd}`
+  text.textContent = `演示环境 · 数据虚构 · 账号 ${DEMO_ACCOUNT.user} / ${DEMO_ACCOUNT.pwd} · 改动只存在本页内存，刷新即还原`
   ribbon.append(dot, text)
 
   document.body.append(watermark, ribbon)
