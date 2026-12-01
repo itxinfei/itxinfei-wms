@@ -77,10 +77,13 @@ img{max-width:100%;height:auto;display:block}
 .nav a{font-size:var(--fs-14);color:var(--body);padding:var(--sp-1) 0;white-space:nowrap}
 .nav a:hover{color:var(--ink);border-bottom:2px solid var(--amber)}
 .head-actions{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto}
-.platform-link{font-family:var(--mono);font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3)}
-.platform-link:hover{border-color:var(--amber);color:var(--amber-ink)}
-.platform-link[aria-current="true"]{border-color:var(--amber);background:var(--amber-soft);color:var(--amber-ink)}
-.platform-link[aria-current="true"]::before{content:'· ';color:var(--amber-strong)}
+.mirror{display:inline-flex;align-items:stretch;border:1px solid var(--line-2);border-radius:var(--radius-sm);overflow:hidden;font-family:var(--mono);font-size:var(--fs-12);flex:0 0 auto}
+.mirror a{padding:var(--sp-1) var(--sp-3);color:var(--body);display:inline-flex;align-items:center;gap:var(--sp-1);white-space:nowrap;border-left:1px solid var(--line-2)}
+.mirror a:first-child{border-left:0}
+.mirror a:hover{color:var(--amber-ink);background:var(--bg-soft)}
+.mirror a.is-cur{background:var(--amber-soft);color:var(--amber-ink);font-weight:700;cursor:default}
+.mirror a.is-cur::before{content:"";width:5px;height:5px;border-radius:var(--radius-pill);background:var(--amber-strong)}
+.mm-repo{font-family:var(--mono);font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease;white-space:nowrap}
 .btn svg{width:var(--sp-4);height:var(--sp-4)}
 .btn-primary{background:var(--amber);color:#20180A;border-color:var(--amber)}
@@ -253,16 +256,18 @@ img{max-width:100%;height:auto;display:block}
   .final-cta .wrap{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:980px){
+@media (max-width:1100px){
   .nav{display:none}
   .header-in{justify-content:space-between;gap:var(--sp-3)}
-  .head-actions .platform-link{display:none}
+  .head-actions .mirror{display:none}
   .burger{display:flex}
   .mobile-menu{display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:var(--shadow-card);padding:var(--sp-4) var(--sp-6) var(--sp-6)}
   .mobile-menu.is-open{display:block}
   .mobile-menu ul{list-style:none;display:grid;gap:var(--sp-3)}
   .mobile-menu a{font-size:var(--fs-15);color:var(--ink-2)}
-  .mobile-menu .mm-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line)}
+  .mobile-menu .mm-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line)}
+}
+@media (max-width:980px){
   .hero-grid{grid-template-columns:1fr;gap:var(--sp-8)}
   .faq-grid{grid-template-columns:1fr;gap:var(--sp-6)}
   .faq-grid .section-head{margin-bottom:var(--sp-2)}
@@ -326,9 +331,10 @@ img{max-width:100%;height:auto;display:block}
     </nav>
 
     <div class="head-actions">
-      <a class="platform-link" data-platform="cf" href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a>
-      <a class="platform-link" data-platform="gh" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub</a>
-      <a class="platform-link" data-platform="gitee" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
+      <div class="mirror" aria-label="站点镜像切换">
+        <a data-site="cf" href="https://xfwms.pages.dev/xfwms/">Cloudflare Pages</a>
+        <a data-site="gh" href="https://itxinfei.github.io/xfwms/">GitHub Pages</a>
+      </div>
       <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
       <button class="burger" id="burger" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileMenu">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
@@ -347,10 +353,13 @@ img{max-width:100%;height:auto;display:block}
       <li><a href="#faq">边界</a></li>
     </ul>
     <div class="mm-actions">
-      <a class="platform-link" data-platform="cf" href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a>
-      <a class="platform-link" data-platform="gh" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub</a>
-      <a class="platform-link" data-platform="gitee" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
+      <div class="mirror" aria-label="站点镜像切换">
+        <a data-site="cf" href="https://xfwms.pages.dev/xfwms/">Cloudflare Pages</a>
+        <a data-site="gh" href="https://itxinfei.github.io/xfwms/">GitHub Pages</a>
+      </div>
       <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
+      <a class="mm-repo" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
+      <a class="mm-repo" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
     </div>
   </div>
 </header>
@@ -875,10 +884,10 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
         </ul>
       </div>
       <div class="footer-col">
-        <h4>平台</h4>
+        <h4>站点</h4>
         <ul>
-          <li><a href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a></li>
-          <li><a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare Pages</a></li>
+          <li><a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a></li>
           <li><a href="demo/admin/" rel="noopener">在线演示</a></li>
         </ul>
       </div>
@@ -904,12 +913,28 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   var burger = document.getElementById('burger');
   var menu = document.getElementById('mobileMenu');
 
-  // 标出当前所在平台，其余按钮即跨站入口
+  // 两个镜像站互跳：保留当前路径与锚点，标出所在站
+  var MIRROR = { cf: 'https://xfwms.pages.dev', gh: 'https://itxinfei.github.io' };
+  var LABEL = { cf: 'Cloudflare Pages', gh: 'GitHub Pages' };
   var host = location.hostname;
   var cur = host.indexOf('pages.dev') > -1 ? 'cf' : 'gh';
-  document.querySelectorAll('.platform-link[data-platform]').forEach(function (a) {
-    if (a.getAttribute('data-platform') === cur) a.setAttribute('aria-current', 'true');
-  });
+
+  function syncMirror() {
+    var path = location.pathname.indexOf('/xfwms') === 0 ? location.pathname : '/xfwms' + location.pathname;
+    document.querySelectorAll('.mirror a[data-site]').forEach(function (a) {
+      var site = a.getAttribute('data-site');
+      if (site === cur) {
+        a.classList.add('is-cur');
+        a.setAttribute('aria-current', 'true');
+        a.removeAttribute('href');
+      } else {
+        a.href = MIRROR[site] + path + location.search + location.hash;
+        a.setAttribute('title', '切到 ' + LABEL[site] + ' 的同一页面');
+      }
+    });
+  }
+  syncMirror();
+  window.addEventListener('hashchange', syncMirror);
 
   if (burger && menu) {
     burger.addEventListener('click', function () {
