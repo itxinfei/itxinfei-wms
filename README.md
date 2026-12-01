@@ -8,6 +8,16 @@
 
 多租户仓储执行系统 · 入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT
 
+<p>
+  <b>GitHub Pages</b>
+  <a href="https://itxinfei.github.io/xfwms/"><b>🌐 官网</b></a>
+</p>
+
+<p>
+  <b>Cloudflare</b>
+  <a href="https://xfwms.pages.dev/"><b>🌐 官网</b></a>
+</p>
+
 ![Java 25](https://img.shields.io/badge/Java-25-2563eb?style=flat-square)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-2563eb?style=flat-square)
 ![Vue](https://img.shields.io/badge/Vue-3.5-2563eb?style=flat-square)
