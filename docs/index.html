@@ -94,8 +94,8 @@ img{max-width:100%;height:auto;display:block}
 .mm-repo{font-family:var(--mono);font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease;white-space:nowrap}
 .btn svg{width:var(--sp-4);height:var(--sp-4)}
-.btn-primary{background:var(--amber);color:#20180A;border-color:var(--amber)}
-.btn-primary:hover{background:var(--amber-strong);border-color:var(--amber-strong);color:#FFFFFF}
+.btn-primary{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.btn-primary:hover{background:var(--amber-strong);border-color:var(--amber-strong);color:var(--ink-inv)}
 .btn-ghost{background:var(--bg);border-color:var(--line-2);color:var(--ink-2)}
 .btn-ghost:hover{border-color:var(--amber);color:var(--amber-ink)}
 .btn-lg{font-size:var(--fs-15);padding:var(--sp-3) var(--sp-6)}
@@ -107,7 +107,7 @@ img{max-width:100%;height:auto;display:block}
 
 /* ============ Hero ============ */
 .hero{padding:var(--sp-16) 0 var(--sp-12);background:
-  radial-gradient(1200px 420px at 85% -10%, #FFF3D6 0%, rgba(255,243,214,0) 60%),
+  radial-gradient(1200px 420px at 85% -10%, color-mix(in srgb,var(--amber) 12%,var(--bg)) 0%, transparent 60%),
   var(--bg)}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:var(--sp-12);align-items:center;min-width:0}
 .eyebrow{display:inline-flex;align-items:center;gap:var(--sp-2);font-family:var(--mono);font-size:var(--fs-12);letter-spacing:.12em;text-transform:uppercase;color:var(--amber-ink)}
@@ -124,9 +124,9 @@ img{max-width:100%;height:auto;display:block}
 .window{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);overflow:hidden;margin:0}
 .window-bar{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line);background:var(--bg-soft)}
 .wdot{width:var(--sp-2);height:var(--sp-2);border-radius:var(--radius-pill);background:var(--line-2);flex:0 0 auto}
-.wdot.is-red{background:#F0A79E}
-.wdot.is-yellow{background:#F3CE7B}
-.wdot.is-green{background:#A2D5B8}
+.wdot.is-red{background:color-mix(in srgb,var(--red) 65%,var(--bg))}
+.wdot.is-yellow{background:color-mix(in srgb,var(--amber) 85%,var(--bg))}
+.wdot.is-green{background:color-mix(in srgb,var(--ok) 65%,var(--bg))}
 .window-title{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);margin-left:var(--sp-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .window-body{padding:var(--sp-4)}
 .window-body svg{width:100%;height:auto;display:block}
@@ -136,7 +136,7 @@ img{max-width:100%;height:auto;display:block}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0}
 .stat{padding:var(--sp-8) var(--sp-6);border-left:1px solid var(--line);min-width:0}
 .stat:first-child{border-left:0}
-.stat-num{font-family:var(--mono);font-size:var(--fs-32);line-height:1.2;color:var(--ink);font-weight:700}
+.stat-num{font-family:var(--mono);font-size:var(--fs-32);line-height:1.2;color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .stat-num i{font-style:normal;color:var(--amber-strong);font-size:var(--fs-20);margin-left:var(--sp-1)}
 .stat-label{font-size:var(--fs-15);color:var(--ink-2);font-weight:600;margin-top:var(--sp-1)}
 .stat-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-1)}
@@ -187,7 +187,7 @@ img{max-width:100%;height:auto;display:block}
 
 /* ============ 模块清单 ============ */
 .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
-.mod{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0;transition:border-color .15s ease}
+.mod{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0;display:flex;flex-direction:column;gap:var(--sp-3);transition:border-color .15s ease}
 .mod:hover{border-color:var(--line-2)}
 .mod h3{font-size:var(--fs-16);color:var(--ink);font-weight:700;display:flex;align-items:center;gap:var(--sp-2)}
 .mod h3 i{width:6px;height:6px;border-radius:2px;background:var(--amber);flex:none}
@@ -238,15 +238,16 @@ img{max-width:100%;height:auto;display:block}
 .faq details[open]{border-color:var(--line-2)}
 .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) 0;font-size:var(--fs-15);font-weight:600;color:var(--ink)}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:'+';margin-left:auto;font-family:var(--mono);color:var(--muted);font-size:var(--fs-16)}
-.faq details[open] summary::after{content:'−'}
-.faq details p{padding:0 0 var(--sp-4);font-size:var(--fs-14);color:var(--body)}
+.faq summary::after{content:'+';margin-left:auto;font-family:var(--mono);color:var(--muted);font-size:var(--fs-16);width:var(--sp-6);height:var(--sp-6);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--radius-pill);flex:0 0 auto;transition:border-color .15s ease,color .15s ease}
+.faq details[open] summary::after{content:'−';border-color:var(--amber);color:var(--amber-ink)}
+.faq details p{padding:0 0 var(--sp-4);font-size:var(--fs-14);color:var(--body);animation:panel-in .2s ease}
+@keyframes panel-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
 /* ============ 结尾 CTA ============ */
-.final-cta{background:var(--ink);color:#FFFFFF;padding:var(--sp-16) 0}
+.final-cta{background:var(--ink);color:var(--ink-inv);padding:var(--sp-16) 0}
 .final-cta .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp-8);align-items:center;min-width:0}
 .final-cta h2{font-size:var(--fs-32);line-height:1.25;font-weight:800;letter-spacing:-.01em}
-.final-cta p{margin-top:var(--sp-3);color:#C6D2DC;font-size:var(--fs-15);max-width:640px}
+.final-cta p{margin-top:var(--sp-3);color:color-mix(in srgb,var(--ink-inv) 74%,var(--ink));font-size:var(--fs-15);max-width:640px}
 .final-cta p b{color:var(--amber)}
 .cta-actions{display:flex;gap:var(--sp-3);flex-wrap:wrap}
 
@@ -260,6 +261,9 @@ img{max-width:100%;height:auto;display:block}
 .footer-col a{font-size:var(--fs-14);color:var(--body)}
 .footer-col a:hover{color:var(--amber-ink)}
 .license{margin-top:var(--sp-12);padding-top:var(--sp-6);border-top:1px solid var(--line);font-size:var(--fs-12);color:var(--muted);font-family:var(--mono);display:flex;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+.license-right{display:inline-flex;align-items:center;gap:var(--sp-6);flex-wrap:wrap}
+.to-top{color:var(--body);transition:color .15s ease}
+.to-top:hover{color:var(--amber-ink)}
 
 /* ============ 响应式 ============ */
 @media (max-width:1180px){
@@ -333,9 +337,9 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap header-in">
     <a class="brand" href="#top" aria-label="心飞仓储 首页">
       <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="16" stroke="#1A6FA8" stroke-width="1.6"/>
-        <path d="M3 9h18M3 14h18M9 4v16M15 4v16" stroke="#1A6FA8" stroke-width="1.6"/>
-        <rect x="10" y="10" width="4" height="3" fill="#F5A600"/>
+        <rect x="3" y="4" width="18" height="16" stroke="var(--brand)" stroke-width="1.6"/>
+        <path d="M3 9h18M3 14h18M9 4v16M15 4v16" stroke="var(--brand)" stroke-width="1.6"/>
+        <rect x="10" y="10" width="4" height="3" fill="var(--amber)"/>
       </svg>
       心飞仓储 WMS
     </a>
@@ -417,50 +421,50 @@ img{max-width:100%;height:auto;display:block}
         </div>
         <div class="window-body">
           <svg viewBox="0 0 520 330" role="img" aria-label="库位按行列层坐标示意，高亮为当前作业库位">
-            <g font-family="ui-monospace,'JetBrains Mono',Consolas,monospace" font-size="11" fill="#7B8B99">
+            <g font-family="ui-monospace,'JetBrains Mono',Consolas,monospace" font-size="11" fill="var(--muted)">
               <text x="8" y="16">第 1 层 · 2 行 × 4 列</text>
             </g>
-            <g fill="#F7F9FB" stroke="#E4EAF0" stroke-width="1.2">
+            <g fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.2">
               <rect x="8" y="28" width="112" height="52"/>
               <rect x="130" y="28" width="112" height="52"/>
               <rect x="252" y="28" width="112" height="52"/>
-              <rect x="374" y="28" width="112" height="52" fill="#FFF6E2" stroke="#F5A600" stroke-width="2"/>
+              <rect x="374" y="28" width="112" height="52" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2"/>
               <rect x="8" y="90" width="112" height="52"/>
               <rect x="130" y="90" width="112" height="52"/>
               <rect x="252" y="90" width="112" height="52"/>
               <rect x="374" y="90" width="112" height="52"/>
             </g>
-            <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#A6B3BE">
+            <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="var(--muted)">
               <text x="16" y="48">A-01-01</text><text x="138" y="48">A-01-02</text>
               <text x="260" y="48">A-01-03</text>
-              <text x="382" y="48" fill="#8A5A00">A-01-04</text>
+              <text x="382" y="48" fill="var(--amber-ink)">A-01-04</text>
               <text x="16" y="110">A-02-01</text><text x="138" y="110">A-02-02</text>
               <text x="260" y="110">A-02-03</text><text x="382" y="110">A-02-04</text>
             </g>
-            <g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#7B8B99">
+            <g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="var(--muted)">
               <text x="8" y="176">第 2 层 · 1 行 × 3 列</text>
             </g>
-            <g fill="#F7F9FB" stroke="#E4EAF0" stroke-width="1.2">
-              <rect x="8" y="188" width="112" height="52" fill="#E8F2FA" stroke="#1A6FA8" stroke-width="2"/>
+            <g fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.2">
+              <rect x="8" y="188" width="112" height="52" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="2"/>
               <rect x="130" y="188" width="112" height="52"/>
-              <rect x="252" y="188" width="112" height="52" fill="#E8F2FA" stroke="#1A6FA8" stroke-width="2"/>
+              <rect x="252" y="188" width="112" height="52" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="2"/>
             </g>
-            <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#1A6FA8">
+            <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="var(--brand)">
               <text x="16" y="208">B-1-1</text><text x="260" y="208">B-1-3</text>
             </g>
-            <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="#A6B3BE">
+            <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="var(--muted)">
               <text x="138" y="208">空闲</text>
             </g>
-            <g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#7B8B99">
+            <g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="var(--muted)">
               <text x="8" y="274">坐标唯一：行 × 列 × 层</text>
             </g>
-            <g transform="translate(8 286)" fill="#1A6FA8">
+            <g transform="translate(8 286)" fill="var(--brand)">
               <rect x="0" y="0" width="2" height="22"/><rect x="5" y="0" width="1" height="22"/>
               <rect x="9" y="0" width="3" height="22"/><rect x="15" y="0" width="1" height="22"/>
               <rect x="19" y="0" width="2" height="22"/><rect x="24" y="0" width="1" height="22"/>
               <rect x="28" y="0" width="4" height="22"/><rect x="35" y="0" width="1" height="22"/>
             </g>
-            <text x="52" y="302" font-family="ui-monospace,Consolas,monospace" font-size="11" fill="#7B8B99">LOC-A-01-04</text>
+            <text x="52" y="302" font-family="ui-monospace,Consolas,monospace" font-size="11" fill="var(--muted)">LOC-A-01-04</text>
           </svg>
         </div>
       </figure>
@@ -691,38 +695,65 @@ img{max-width:100%;height:auto;display:block}
       <article class="mod">
         <h3><i></i>基础资料</h3>
         <p>仓库、库区、库位、货品、货品类别、货主、承运商、作业组。库位坐标按行 / 列 / 层唯一，仓库挂上架规则，货主挂 FIFO / FEFO 分配策略。</p>
+        <div class="chips">
+          <span class="chip">坐标 行·列·层</span><span class="chip">上架规则</span><span class="chip">FIFO / FEFO</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>入库</h3>
         <p>入库单、收货任务、待上架库存、上架任务。收货按库区 + 货主 + 作业组拆任务，批次与效期随收货进库存，超收直接拦截。</p>
+        <div class="chips">
+          <span class="chip">按库区拆任务</span><span class="chip">超收拦截</span><span class="chip">批次效期</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>出库</h3>
         <p>出库单、库存分配、部分缺货、拣货任务、交接任务。取消只允许在未产生实绩、未开始拣货时执行，取消后回滚冻结量。</p>
+        <div class="chips">
+          <span class="chip">部分缺货</span><span class="chip">冻结回滚</span><span class="chip">交接才完成</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>库存</h3>
         <p>三口径库存、批次效期、安全库存、临期与过期标签、按仓库与货主筛范围、库存流水、冻结解冻、盘盈盘亏损益。</p>
+        <div class="chips">
+          <span class="chip">三口径</span><span class="chip">安全库存</span><span class="chip">临期标签</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>盘点</h3>
         <p>盘点单、盘点任务、差异、复盘、转损益。差异不自动抹平，盘点结果要人工确认后才能改库存。</p>
+        <div class="chips">
+          <span class="chip">差异不抹平</span><span class="chip">人工确认</span><span class="chip">转损益</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>系统与权限</h3>
         <p>租户配额、用户、角色、菜单、按钮权限、登录失败锁定、审计日志。审计表只追加，改不了历史。</p>
+        <div class="chips">
+          <span class="chip">配额 6007</span><span class="chip">按钮权限</span><span class="chip">审计只追加</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>PDA</h3>
         <p>登录绑定、收货、上架、拣货、交接、盘点。扫码先按当前任务行匹配再按编码匹配，<code>LOC-</code>、<code>SKU-</code> 等类型靠提示码判断。</p>
+        <div class="chips">
+          <span class="chip">离线队列</span><span class="chip">提示码判断</span><span class="chip">任务先行</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>AI</h3>
         <p>12 个只读工具，全部走权限校验，最多 4 轮。只查数据给建议，改单、改库存、删除一律拒绝并提示人工处理。</p>
+        <div class="chips">
+          <span class="chip">只读 12 工具</span><span class="chip">最多 4 轮</span><span class="chip">拒绝写操作</span>
+        </div>
       </article>
       <article class="mod">
         <h3><i></i>IOT</h3>
         <p>EMQX / MQTT 接入设备状态、遥测与报警，InfluxDB 存时序。报警有规则、记录、趋势图和 P1 横幅，可按条件导出。</p>
+        <div class="chips">
+          <span class="chip">MQTT 遥测</span><span class="chip">P1 横幅</span><span class="chip">趋势图导出</span>
+        </div>
       </article>
     </div>
   </div>
@@ -732,7 +763,7 @@ img{max-width:100%;height:auto;display:block}
 <section class="section" id="stack">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">04 / Tech stack</div>
+      <div class="kicker">05 / Tech stack</div>
       <h2>两个后端可分开部署，前端按路径分流</h2>
       <p>没有堆框架，用的都是能长期维护的版本；中间件版本与仓库 pom 一致。</p>
     </div>
@@ -784,7 +815,7 @@ img{max-width:100%;height:auto;display:block}
 <section class="section is-soft" id="start">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">05 / Quick start</div>
+      <div class="kicker">06 / Quick start</div>
       <h2>八分钟跑起来</h2>
       <p>照着三步走。不想装环境也行，<b>直接开在线演示</b>，浏览器里就能点完所有流程。</p>
     </div>
@@ -847,7 +878,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   <div class="wrap">
     <div class="faq-grid">
     <div class="section-head">
-      <div class="kicker">06 / Boundaries</div>
+      <div class="kicker">07 / Boundaries</div>
       <h2>哪里能用，哪里没验</h2>
       <p>写清楚边界比写十个“已完成”有用。下面六条都是当前真实状态。</p>
       <ul class="faq-points">
@@ -938,7 +969,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     </div>
     <div class="license">
       <span>License: Apache-2.0 · 以仓库 LICENSE 为准</span>
-      <span>演示数据虚构，不代表真实库存</span>
+      <span class="license-right"><span>演示数据虚构，不代表真实库存</span><a class="to-top" href="#top">回到顶部 ↑</a></span>
     </div>
   </div>
 </footer>
