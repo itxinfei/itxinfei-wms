@@ -32,9 +32,9 @@
   --amber-soft:#FFF6E2;
   /* 辅助：工程蓝 */
   --brand:#2563EB;
+  --brand-soft:#EEF4FF;
   /* 遮罩灰度：仅 SVG mask 内部使用 */
   --mask-on:#FFFFFF; --mask-off:#000000;
-  --brand-soft:#EEF4FF;
   --ok:#1F8A5B;
   --red:#BE3A2C;
   --code-bg:#F6F8FA;
@@ -419,7 +419,7 @@ img{max-width:100%;height:auto;display:block}
         </div>
         <div class="hero-facts">
           <span><i class="dot"></i>演示数据不接后端</span>
-          <span><i class="dot is-amber"></i>2026-12-01 实测</span>
+          <span><i class="dot is-amber"></i>本地压测实测</span>
           <span><i class="dot"></i>Apache-2.0 · 学习研究免费</span>
         </div>
       </div>
@@ -427,7 +427,7 @@ img{max-width:100%;height:auto;display:block}
       <figure class="window">
         <div class="window-bar">
           <i class="wdot is-red"></i><i class="wdot is-yellow"></i><i class="wdot is-green"></i>
-          <span class="window-title">库位视图 · A 区 · WH-01</span>
+          <span class="window-title">库位视图 · WH-01</span>
         </div>
         <div class="window-body">
           <svg viewBox="0 0 520 330" role="img" aria-label="库位按行列层坐标示意，高亮为当前作业库位">
@@ -460,13 +460,13 @@ img{max-width:100%;height:auto;display:block}
               <rect x="252" y="188" width="112" height="52" fill="var(--brand-soft)" stroke="var(--brand)" stroke-width="2"/>
             </g>
             <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="var(--brand)">
-              <text x="16" y="208">B-1-1</text><text x="260" y="208">B-1-3</text>
+              <text x="16" y="208">B-01-01</text><text x="260" y="208">B-01-03</text>
             </g>
             <g font-family="ui-monospace,Consolas,monospace" font-size="10" fill="var(--muted)">
               <text x="138" y="208">空闲</text>
             </g>
             <g font-family="ui-monospace,Consolas,monospace" font-size="11" fill="var(--muted)">
-              <text x="8" y="274">坐标唯一：行 × 列 × 层</text>
+              <text x="8" y="274">坐标唯一：行 × 列 × 层（编码自定义）</text>
             </g>
             <g transform="translate(8 286)" fill="var(--brand)">
               <rect x="0" y="0" width="2" height="22"/><rect x="5" y="0" width="1" height="22"/>
@@ -663,7 +663,7 @@ img{max-width:100%;height:auto;display:block}
       </div>
       <div class="qa-row">
         <div class="qa-q"><span class="qa-no">03</span><b>缺货就整单堵住</b><span class="qa-src">ShortageEntity · wms_shortage</span></div>
-        <div class="qa-a">允许<strong>部分分配</strong>：缺口按货品汇总落 <em>wms_shortage</em>，剩余行继续拣货和交接，只有交接完成后才写出库完成 —— 一条缺货不会把整张出库单卡死。</div>
+        <div class="qa-a">允许<strong>部分分配</strong>：缺口按货品汇总落 <em>wms_shortage</em>，剩余行继续拣货和交接，只有交接完成后才写出库完成——一条缺货不会把整张出库单卡死。</div>
       </div>
       <div class="qa-row">
         <div class="qa-q"><span class="qa-no">04</span><b>上架随手乱放</b><span class="qa-src">MERGE / EMPTY / CAPACITY 上架规则</span></div>
@@ -753,9 +753,9 @@ img{max-width:100%;height:auto;display:block}
       </article>
       <article class="mod">
         <h3><i></i>AI</h3>
-        <p>12 个只读工具，全部走权限校验，最多 4 轮。只查数据给建议，改单、改库存、删除一律拒绝并提示人工处理。</p>
+        <p>12 个只读工具，全部走权限校验。只查数据给建议，改单、改库存、删除一律拒绝并提示人工处理。</p>
         <div class="chips">
-          <span class="chip">只读 12 工具</span><span class="chip">最多 4 轮</span><span class="chip">拒绝写操作</span>
+          <span class="chip">只读 12 工具</span><span class="chip">权限校验</span><span class="chip">拒绝写操作</span>
         </div>
       </article>
       <article class="mod">
@@ -806,7 +806,7 @@ img{max-width:100%;height:auto;display:block}
           <span class="badge">uni-app</span>
           <span class="badge">Vue 3</span>
           <span class="badge">Vite <b>5</b></span>
-          <span class="badge">H5 / AVD 双端</span>
+          <span class="badge">H5 / App 双端</span>
         </div>
       </div>
       <div class="stack-group">
@@ -848,8 +848,8 @@ img{max-width:100%;height:auto;display:block}
         <div class="step">
           <span class="step-no">3</span>
           <div>
-            <h3>用 demo 账号进后台</h3>
-            <p>开发环境租户 <code>default</code>，账号 <code>admin / 123456</code>；生产必须换掉。</p>
+            <h3>用内置账号进后台</h3>
+            <p>源码开发环境租户 <code>default</code>，账号 <code>admin / 123456</code>；在线演示免登录直接进 <code>demo</code> 账号。生产必须换掉。</p>
           </div>
         </div>
       </div>
@@ -879,7 +879,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     <ul class="cmd-list">
       <li>管理端 <code>cd wms-admin-vue &amp;&amp; npm install &amp;&amp; npm run dev</code></li>
       <li>PDA H5 <code>cd wms-pda &amp;&amp; npm install &amp;&amp; npm run dev:h5</code></li>
-      <li>演示站构建 <code>npm run build:demo</code> 产出进 <code>docs/demo/admin</code></li>    </ul>
+      <li>演示站构建 <code>npm run build -- --mode demo</code> 产出进 <code>docs/demo/admin</code></li>
   </div>
 </section>
 
@@ -890,7 +890,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     <div class="section-head">
       <div class="kicker">07 / Boundaries</div>
       <h2>哪里能用，哪里没验</h2>
-      <p>写清楚边界比写十个“已完成”有用。下面六条都是当前真实状态。</p>
+      <p>写清楚边界比写十个「已完成」有用。下面六条都是当前真实状态。</p>
       <ul class="faq-points">
         <li>没验的事写清楚，不当成已完成</li>
         <li>数字来自仓库内压测与测试记录，不写理论值</li>
@@ -912,7 +912,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
       </details>
       <details>
         <summary>PDA 到哪一步了</summary>
-        <p>在 AVD 上跑通了登录绑定、任务列表、盘点提交与键盘模拟扫码；摄像头自动扫码、扫码枪、离线 20 单队列与真机都没验。</p>
+        <p>在 AVD 上跑通了登录绑定、任务列表、盘点提交与键盘模拟扫码；摄像头自动扫码、扫码枪、离线队列与真机都没验。</p>
       </details>
       <details>
         <summary>多实例部署要注意什么</summary>
@@ -923,9 +923,9 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
         <p>没有做过生产部署与长时间稳定性压测。能参考的只有库存扣减的 50 并发实测（0 超卖）。</p>
       </details>
     </div>
+    </div>
   </div>
 </section>
-</main>
 
 <!-- ============ 结尾 CTA ============ -->
 <section class="final-cta">
@@ -941,6 +941,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     </div>
   </div>
 </section>
+</main>
 
 <footer class="footer">
   <div class="wrap">
