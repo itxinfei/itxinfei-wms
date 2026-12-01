@@ -18,6 +18,7 @@
   --muted:#7B8B99;
   --line:#E4EAF0;
   --line-2:#CFD9E2;
+  --ink-inv:#FFFFFF;
   /* 主色：仓储琥珀 */
   --amber:#F5A600;
   --amber-strong:#D98B00;
@@ -30,7 +31,6 @@
   --red:#BE3A2C;
   --code-bg:#F6F8FA;
   --code-ink:#24303B;
-  --mask-ink:#000000;
 
   --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
@@ -60,11 +60,11 @@ img{max-width:100%;height:auto;display:block}
 .mono{font-family:var(--mono)}
 
 /* ============ 公告条 ============ */
-.announce{background:var(--ink);color:#FFFFFF}
+.announce{background:var(--ink);color:var(--ink-inv)}
 .announce-in{display:flex;align-items:center;gap:var(--sp-2);height:36px;font-size:var(--fs-13);min-width:0}
 .announce-tag{font-family:var(--mono);font-size:var(--fs-12);letter-spacing:.08em;color:var(--amber);flex:0 0 auto}
 .announce-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.announce-in a{margin-left:auto;color:#FFFFFF;display:inline-flex;align-items:center;gap:var(--sp-1);flex:0 0 auto}
+.announce-in a{margin-left:auto;color:var(--ink-inv);display:inline-flex;align-items:center;gap:var(--sp-1);flex:0 0 auto}
 .announce-in a:hover{color:var(--amber)}
 .announce-in svg{width:var(--sp-4);height:var(--sp-4)}
 
@@ -79,6 +79,8 @@ img{max-width:100%;height:auto;display:block}
 .head-actions{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto}
 .platform-link{font-family:var(--mono);font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3)}
 .platform-link:hover{border-color:var(--amber);color:var(--amber-ink)}
+.platform-link[aria-current="true"]{border-color:var(--amber);background:var(--amber-soft);color:var(--amber-ink)}
+.platform-link[aria-current="true"]::before{content:'· ';color:var(--amber-strong)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease;white-space:nowrap}
 .btn svg{width:var(--sp-4);height:var(--sp-4)}
 .btn-primary{background:var(--amber);color:#20180A;border-color:var(--amber)}
@@ -106,7 +108,7 @@ img{max-width:100%;height:auto;display:block}
 .hero-facts span{display:inline-flex;align-items:center;gap:var(--sp-2)}
 .dot{width:var(--sp-2);height:var(--sp-2);border-radius:var(--radius-pill);background:var(--ok);flex:0 0 auto}
 .dot.is-amber{background:var(--amber)}
-.window{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);overflow:hidden}
+.window{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-card);overflow:hidden;margin:0}
 .window-bar{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--line);background:var(--bg-soft)}
 .wdot{width:var(--sp-2);height:var(--sp-2);border-radius:var(--radius-pill);background:var(--line-2);flex:0 0 auto}
 .wdot.is-red{background:#F0A79E}
@@ -159,15 +161,28 @@ img{max-width:100%;height:auto;display:block}
 .flow-arrow{flex:0 0 auto;color:var(--line-2);display:flex}
 .flow-arrow svg{width:var(--sp-4);height:var(--sp-4)}
 
-/* ============ 截图 ============ */
-.shots{display:grid;gap:var(--sp-6)}
-.shots img{-webkit-mask-image:linear-gradient(to bottom,var(--mask-ink) 93%,transparent 100%);mask-image:linear-gradient(to bottom,var(--mask-ink) 93%,transparent 100%)}
-.shot-cap{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-2);display:flex;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
+/* ============ 问题 → 处理 ============ */
+.qa{border-top:1px solid var(--line)}
+.qa-row{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:var(--sp-8);padding:var(--sp-6) 0;border-bottom:1px solid var(--line);align-items:start}
+.qa-q{display:flex;gap:var(--sp-3);align-items:baseline;min-width:0}
+.qa-no{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);flex:none}
+.qa-q b{font-size:var(--fs-16);color:var(--ink);font-weight:700}
+.qa-a{font-size:var(--fs-15);color:var(--body);line-height:1.75;min-width:0}
+.qa-a em{font-style:normal;font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:0 var(--sp-1)}
+.qa-a strong{color:var(--ink-2);font-weight:700}
+
+/* ============ 模块清单 ============ */
+.mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
+.mod{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0}
+.mod h3{font-size:var(--fs-16);color:var(--ink);font-weight:700;display:flex;align-items:center;gap:var(--sp-2)}
+.mod h3 i{width:6px;height:6px;border-radius:2px;background:var(--amber);flex:none}
+.mod p{font-size:var(--fs-14);color:var(--body);line-height:1.7;margin-top:var(--sp-2)}
 
 /* ============ 技术栈 ============ */
 .stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6);min-width:0}
 .stack-group{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0;align-self:start}
 .stack-group h3{font-family:var(--mono);font-size:var(--fs-12);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
+.stack-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-4);line-height:1.7}
 .badges{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .badge{font-family:var(--mono);font-size:var(--fs-12);color:var(--ink-2);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-2)}
 .badge b{color:var(--amber-ink);font-weight:700;margin-left:var(--sp-1)}
@@ -179,7 +194,7 @@ img{max-width:100%;height:auto;display:block}
 .step-no{flex:0 0 auto;width:var(--sp-6);height:var(--sp-6);border-radius:var(--radius-pill);background:var(--amber-soft);color:var(--amber-ink);font-family:var(--mono);font-size:var(--fs-12);display:flex;align-items:center;justify-content:center}
 .step h3{font-size:var(--fs-15);color:var(--ink);font-weight:700}
 .step p{font-size:var(--fs-14);color:var(--body)}
-.code-panel{background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.code-panel{background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--sp-6)}
 .code-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line);background:var(--bg)}
 .code-title{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted)}
 .copy-btn{font-family:var(--mono);font-size:var(--fs-12);color:var(--ink-2);background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-2);cursor:pointer}
@@ -251,6 +266,8 @@ img{max-width:100%;height:auto;display:block}
   .hero-grid{grid-template-columns:1fr;gap:var(--sp-8)}
   .faq-grid{grid-template-columns:1fr;gap:var(--sp-6)}
   .faq-grid .section-head{margin-bottom:var(--sp-2)}
+  .qa-row{grid-template-columns:1fr;gap:var(--sp-2);padding:var(--sp-6) 0}
+  .mods{grid-template-columns:repeat(2,minmax(0,1fr))}
   .section{padding:var(--sp-16) 0}
 }
 @media (max-width:640px){
@@ -262,6 +279,7 @@ img{max-width:100%;height:auto;display:block}
   .section-head h2{font-size:var(--fs-24)}
   .bento{grid-template-columns:1fr}
   .tile.is-wide{grid-column:span 1}
+  .mods{grid-template-columns:1fr}
   .stats{grid-template-columns:1fr}
   .stat{border-top:1px solid var(--line)}
   .stat:first-child{border-top:0}
@@ -280,7 +298,7 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap announce-in">
     <span class="announce-tag">LIVE</span>
     <span class="announce-text">同一个站点，两个出口：GitHub Pages 与 Cloudflare Pages 内容一致，挑打得开的那个。</span>
-    <a href="#shots">看真实界面
+    <a href="#edge">看它怎么解问题
       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg>
     </a>
   </div>
@@ -300,16 +318,18 @@ img{max-width:100%;height:auto;display:block}
     <nav class="nav" aria-label="页面导航">
       <a href="#capabilities">核心能力</a>
       <a href="#flow">业务链路</a>
-      <a href="#shots">真实界面</a>
+      <a href="#edge">问题处理</a>
+      <a href="#modules">模块</a>
       <a href="#stack">技术栈</a>
       <a href="#start">快速开始</a>
       <a href="#faq">边界</a>
     </nav>
 
     <div class="head-actions">
-      <a class="platform-link" href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a>
-      <a class="platform-link" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a>
-      <a class="btn btn-primary" href="demo/admin/" rel="noopener">后台演示</a>
+      <a class="platform-link" data-platform="cf" href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a>
+      <a class="platform-link" data-platform="gh" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub</a>
+      <a class="platform-link" data-platform="gitee" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
+      <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
       <button class="burger" id="burger" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileMenu">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
       </button>
@@ -320,15 +340,17 @@ img{max-width:100%;height:auto;display:block}
     <ul>
       <li><a href="#capabilities">核心能力</a></li>
       <li><a href="#flow">业务链路</a></li>
-      <li><a href="#shots">真实界面</a></li>
+      <li><a href="#edge">问题处理</a></li>
+      <li><a href="#modules">模块</a></li>
       <li><a href="#stack">技术栈</a></li>
       <li><a href="#start">快速开始</a></li>
       <li><a href="#faq">边界</a></li>
     </ul>
     <div class="mm-actions">
-      <a class="platform-link" href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a>
-      <a class="platform-link" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a>
-      <a class="btn btn-primary" href="demo/admin/" rel="noopener">后台演示</a>
+      <a class="platform-link" data-platform="cf" href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a>
+      <a class="platform-link" data-platform="gh" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub</a>
+      <a class="platform-link" data-platform="gitee" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
+      <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
     </div>
   </div>
 </header>
@@ -344,12 +366,12 @@ img{max-width:100%;height:auto;display:block}
         <p class="lead">入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT。库存<b>可用、冻结、待上架三口径分开记</b>，单据状态推进走 CAS，PDA 现场五流程可离线。</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">
-            打开后台演示（假数据）
+            在线演示
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg>
           </a>
           <a class="btn btn-ghost btn-lg" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-            GitHub 仓库
+            GitHub
           </a>
         </div>
         <div class="hero-facts">
@@ -359,7 +381,7 @@ img{max-width:100%;height:auto;display:block}
         </div>
       </div>
 
-      <figure class="window" style="margin:0">
+      <figure class="window">
         <div class="window-bar">
           <i class="wdot is-red"></i><i class="wdot is-yellow"></i><i class="wdot is-green"></i>
           <span class="window-title">库位视图 · A 区常温原料 · WH-01 华东一号仓</span>
@@ -434,12 +456,12 @@ img{max-width:100%;height:auto;display:block}
       <div class="stat">
         <div class="stat-num">0<i>超卖</i></div>
         <div class="stat-label">50 并发扣减</div>
-        <div class="stat-note">CAS 条件更新 + 幂等键 + X-Request-Id 三重防重</div>
+        <div class="stat-note">CAS 条件更新、幂等键、请求号三重防重</div>
       </div>
       <div class="stat">
-        <div class="stat-num">5<i>流程</i></div>
-        <div class="stat-label">PDA 离线队列</div>
-        <div class="stat-note">登录绑定、任务列表、盘点提交、键盘模拟扫码已在 AVD 跑通</div>
+        <div class="stat-num">103<i>ms</i></div>
+        <div class="stat-label">10 万行分页 P95</div>
+        <div class="stat-note">仓库内压测脚本实测，不是理论值</div>
       </div>
     </div>
   </div>
@@ -567,41 +589,106 @@ img{max-width:100%;height:auto;display:block}
   </div>
 </section>
 
-<!-- ============ 真实界面 ============ -->
-<section class="section" id="shots">
+<!-- ============ 问题 → 处理 ============ -->
+<section class="section" id="edge">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">03 / Real screens</div>
-      <h2>不是设计稿，是跑起来的界面</h2>
-      <p>下面两张取自<b>在线演示站</b>的真实截图，数据是虚构的，交互和列表逻辑是真的——点按钮能新增、能删除、刷新还在。</p>
+      <div class="kicker">03 / Edge cases</div>
+      <h2>WMS 最容易翻车的九个地方</h2>
+      <p>下面每一条都对应仓库里已经实现的逻辑，不是待办。左侧是现场常见的问题，右侧是这套系统怎么接的。</p>
     </div>
-    <div class="shots">
-      <figure style="margin:0">
-        <div class="window">
-          <div class="window-bar">
-            <i class="wdot is-red"></i><i class="wdot is-yellow"></i><i class="wdot is-green"></i>
-            <span class="window-title">工作台 · 今日入库 / 出库 / 待处理作业</span>
-          </div>
-          <img src="screenshots/demo-dashboard.webp" width="2880" height="1800" alt="心飞仓储后台工作台截图：作业待处理、库区占用、库存占用前十">
-        </div>
-        <figcaption class="shot-cap"><span>工作台：16 项作业待处理，P1 报警置顶</span><span class="mono">1440×900 · 演示环境</span></figcaption>
-      </figure>
-      <figure style="margin:0">
-        <div class="window">
-          <div class="window-bar">
-            <i class="wdot is-red"></i><i class="wdot is-yellow"></i><i class="wdot is-green"></i>
-            <span class="window-title">入库单管理 · 阶段条 / 状态标签 / 明细与取消</span>
-          </div>
-          <img src="screenshots/demo-receipt.webp" width="2880" height="1480" alt="心飞仓储后台入库单列表截图：8 条单据，采购 / 调拨 / 退货类型与收货中、上架中状态">
-        </div>
-        <figcaption class="shot-cap"><span>入库单：8 条单据，阶段计数随状态实时变化</span><span class="mono">1440×900 · 演示环境</span></figcaption>
-      </figure>
+    <div class="qa">
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">01</span><b>库存对不上</b></div>
+        <div class="qa-a">可用、冻结、待上架<strong>三个口径分开计数</strong>：收货先落待上架，上架后转可用，分配先冻结，交接后才扣减。每一笔都能沿库存流水追到来源单号，对账不用拼两张表。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">02</span><b>高并发扣减超卖</b></div>
+        <div class="qa-a">单据状态推进走 <em>CAS</em> 条件更新，提交类接口带幂等键，请求全程贯穿 <em>X-Request-Id</em>。仓库内的压测脚本跑 50 并发扣减，<strong>0 超卖</strong>。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">03</span><b>缺货就整单堵住</b></div>
+        <div class="qa-a">允许<strong>部分分配</strong>：缺口按货品汇总落 <em>wms_shortage</em>，剩余行继续拣货和交接，只有交接完成后才写出库完成 —— 一条缺货不会把整张出库单卡死。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">04</span><b>上架随手乱放</b></div>
+        <div class="qa-a">每个仓库单独配置上架规则：<em>MERGE</em> 同货品合并优先、<em>EMPTY</em> 空库位优先、<em>CAPACITY</em> 容量优先。推荐前再校验货主授权、库位容量、承重、体积与冷链要求，不满足就不推荐。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">05</span><b>出库发错批次</b></div>
+        <div class="qa-a">分配策略按<strong>货品类别 &gt; 货主 &gt; 默认 FEFO</strong> 的顺序生效：FIFO 按入库时间，FEFO 按到期日。同一单据按货品缓存策略，不重复查库。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">06</span><b>盘点走过场</b></div>
+        <div class="qa-a">盘点单 → 任务 → 差异 → 复盘 → 转损益五步都在，差异正负分色显示。系统不会把盘亏悄悄填成 0；要调库存必须走损益单并审批。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">07</span><b>多租户串数据</b></div>
+        <div class="qa-a">共享库 + <em>tenant_id</em> 行级隔离，MyBatis-Plus 租户拦截器自动拼条件，上面再叠一层 Sa-Token RBAC。越权、无权限、资源不存在统一返回 404，不靠前端藏按钮。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">08</span><b>租户无限开号</b></div>
+        <div class="qa-a">新增用户、仓库之前校验 <em>max_user</em>、<em>max_warehouse</em>，<code>0</code> 或空表示不限，超限直接返回 <strong>6007</strong>，配额写死在租户表而不是靠约定。</div>
+      </div>
+      <div class="qa-row">
+        <div class="qa-q"><span class="qa-no">09</span><b>现场只能靠 PDA</b></div>
+        <div class="qa-a">uni-app 一套代码出 H5 和 App：收货、上架、拣货、交接、盘点五条流程都能在手持终端走完。未登记设备拒绝绑定，后登录账号会踢掉前一个；断网时离线队列可继续录单。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 功能模块 ============ -->
+<section class="section is-soft" id="modules">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">04 / Modules</div>
+      <h2>九个模块，各自交代清楚</h2>
+      <p>后台左侧菜单按这九块组织，每一块都有列表、详情和真实可用的写接口，不是只有首页和一张空表。</p>
+    </div>
+    <div class="mods">
+      <article class="mod">
+        <h3><i></i>基础资料</h3>
+        <p>仓库、库区、库位、货品、货品类别、货主、承运商、作业组。库位坐标按行 / 列 / 层唯一，仓库挂上架规则，货主挂 FIFO / FEFO 分配策略。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>入库</h3>
+        <p>入库单、收货任务、待上架库存、上架任务。收货按库区 + 货主 + 作业组拆任务，批次与效期随收货进库存，超收直接拦截。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>出库</h3>
+        <p>出库单、库存分配、部分缺货、拣货任务、交接任务。取消只允许在未产生实绩、未开始拣货时执行，取消后回滚冻结量。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>库存</h3>
+        <p>三口径库存、批次效期、安全库存、临期与过期标签、按仓库与货主筛范围、库存流水、冻结解冻、盘盈盘亏损益。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>盘点</h3>
+        <p>盘点单、盘点任务、差异、复盘、转损益。差异不自动抹平，盘点结果要人工确认后才能改库存。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>系统与权限</h3>
+        <p>租户配额、用户、角色、菜单、按钮权限、登录失败锁定、审计日志。审计表只追加，改不了历史。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>PDA</h3>
+        <p>登录绑定、收货、上架、拣货、交接、盘点。扫码先按当前任务行匹配再按编码匹配，<code>LOC-</code>、<code>SKU-</code> 等类型靠提示码判断。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>AI</h3>
+        <p>12 个只读工具，全部走权限校验，最多 4 轮。只查数据给建议，改单、改库存、删除一律拒绝并提示人工处理。</p>
+      </article>
+      <article class="mod">
+        <h3><i></i>IOT</h3>
+        <p>EMQX / MQTT 接入设备状态、遥测与报警，InfluxDB 存时序。报警有规则、记录、趋势图和 P1 横幅，可按条件导出。</p>
+      </article>
     </div>
   </div>
 </section>
 
 <!-- ============ 技术栈 ============ -->
-<section class="section is-soft" id="stack">
+<section class="section" id="stack">
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">04 / Tech stack</div>
@@ -654,7 +741,7 @@ img{max-width:100%;height:auto;display:block}
 </section>
 
 <!-- ============ 快速开始 ============ -->
-<section class="section" id="start">
+<section class="section is-soft" id="start">
   <div class="wrap">
     <div class="section-head">
       <div class="kicker">05 / Quick start</div>
@@ -695,11 +782,11 @@ img{max-width:100%;height:auto;display:block}
           <span class="chip">MySQL 8.4.13</span>
           <span class="chip">Redis 8.10.3</span>
         </div>
-        <p style="font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-4)">建表脚本在本地 <code>docs/sql</code>，内部资料不随仓库分发。</p>
+        <p class="stack-note">建表脚本在本地 <code>docs/sql</code>，内部资料不随仓库分发。</p>
       </aside>
     </div>
 
-    <div class="code-panel" style="margin-top:var(--sp-6)">
+    <div class="code-panel">
       <div class="code-head">
         <span class="code-title">bash · 两个后端服务</span>
         <button class="copy-btn" id="copyBtn" type="button">复制命令</button>
@@ -718,7 +805,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
 </section>
 
 <!-- ============ 边界 FAQ ============ -->
-<section class="section is-soft" id="faq">
+<section class="section" id="faq">
   <div class="wrap">
     <div class="faq-grid">
     <div class="section-head">
@@ -760,12 +847,12 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
 <section class="final-cta">
   <div class="wrap">
     <div>
-      <h2>想动一下试试？<br>后台演示随便改。</h2>
+      <h2>想动一下试试？<br>在线演示随便改。</h2>
       <p>演示站不接后端，所有数据是假的，改动<b>只存在你自己的浏览器里</b>；左下角有「重置演示数据」，随时回到种子。</p>
     </div>
     <div class="cta-actions">
-      <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">打开后台演示</a>
-      <a class="btn btn-ghost btn-lg" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee 仓库</a>
+      <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">在线演示</a>
+      <a class="btn btn-ghost btn-lg" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
     </div>
   </div>
 </section>
@@ -782,7 +869,8 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
         <ul>
           <li><a href="#capabilities">核心能力</a></li>
           <li><a href="#flow">业务链路</a></li>
-          <li><a href="#shots">真实界面</a></li>
+          <li><a href="#edge">问题处理</a></li>
+          <li><a href="#modules">模块</a></li>
           <li><a href="#stack">技术栈</a></li>
         </ul>
       </div>
@@ -790,8 +878,8 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
         <h4>平台</h4>
         <ul>
           <li><a href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare</a></li>
-          <li><a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a></li>
-          <li><a href="demo/admin/" rel="noopener">后台演示</a></li>
+          <li><a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="demo/admin/" rel="noopener">在线演示</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -815,6 +903,13 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   var pre = document.getElementById('quickstartCode');
   var burger = document.getElementById('burger');
   var menu = document.getElementById('mobileMenu');
+
+  // 标出当前所在平台，其余按钮即跨站入口
+  var host = location.hostname;
+  var cur = host.indexOf('pages.dev') > -1 ? 'cf' : 'gh';
+  document.querySelectorAll('.platform-link[data-platform]').forEach(function (a) {
+    if (a.getAttribute('data-platform') === cur) a.setAttribute('aria-current', 'true');
+  });
 
   if (burger && menu) {
     burger.addEventListener('click', function () {
