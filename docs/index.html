@@ -90,6 +90,21 @@ a{color:inherit;text-decoration:none}
 .card h3{font-size:17px;color:var(--ink);font-weight:700}
 .card p{font-size:14px;color:var(--body)}
 
+/* ---------- 在线站点（平台 × 官网/演示） ---------- */
+.stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4)}
+.station{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-4)}
+.station-head{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.station-badge{font-family:var(--mono);font-size:11px;color:var(--brand);border:1px solid var(--line-strong);border-radius:4px;padding:2px var(--sp-2);letter-spacing:.08em}
+.station-title{font-size:16px;color:var(--ink);font-weight:700}
+.station-domain{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:auto}
+.station-row{display:flex;flex-direction:column;gap:var(--sp-2)}
+.station-link{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:4px;background:var(--surface-2);text-decoration:none}
+.station-link:hover{border-color:var(--brand)}
+.station-link .kind{color:var(--ink);font-size:14px;font-weight:700}
+.station-link .kind i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:var(--sp-2);letter-spacing:.06em}
+.station-link .path{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.station-note{font-size:13px;color:var(--muted);line-height:1.7}
+
 /* ---------- 业务链路（三条巷道） ---------- */
 .lanes{display:grid;gap:0}
 .lane{display:flex;align-items:flex-start;gap:var(--sp-4);padding:var(--sp-6) 0;border-top:1px solid var(--line)}
@@ -151,12 +166,14 @@ a{color:inherit;text-decoration:none}
   .section{padding:var(--sp-12) 0}
   .section-head h2{font-size:24px}
   .cards{grid-template-columns:1fr}
+  .stations{grid-template-columns:1fr}
+  .station-domain{margin-left:0;width:100%}
   .lane{flex-direction:column;gap:var(--sp-3)}
   .lane-tag{flex:0 0 auto;padding-top:0}
   .flow{flex-direction:column}
   .flow-arrow{transform:rotate(90deg);align-self:center}
   .flow-step{flex:1 1 auto;width:100%}
-  .topbar-inner{height:auto;padding:var(--sp-3) 0;gap:var(--sp-3)}
+  .topbar-inner{height:auto;padding:var(--sp-3) var(--sp-4);gap:var(--sp-3)}
   .nav{margin-left:0;width:100%}
   .station-links{width:100%}
   .footer-grid{flex-direction:column}
@@ -179,12 +196,8 @@ a{color:inherit;text-decoration:none}
       <a href="#capabilities">核心能力</a>
       <a href="#flow">业务链路</a>
       <a href="#stack">技术栈</a>
+      <a href="#stations">在线站点</a>
       <a href="#start">快速开始</a>
-      <span class="station-links">
-        <a href="./demo/admin/" target="_blank" rel="noopener">后台演示</a>
-        <a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a>
-        <a href="https://xfwms.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
-      </span>
     </nav>
   </div>
 </header>
@@ -199,11 +212,11 @@ a{color:inherit;text-decoration:none}
         <h1>从入库单到库存流水，<br>一套能跑通的多租户 WMS</h1>
         <p class="lead">入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT。库存可用、冻结、待上架三口径分开记，单据状态推进走 CAS，PDA 现场五流程可离线。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="./demo/admin/" target="_blank" rel="noopener">
+          <a class="btn btn-primary" href="https://xfwms.pages.dev/demo/admin/" target="_blank" rel="noopener">
             后台演示（假数据）
             <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6"/></svg>
           </a>
-          <a class="btn btn-ghost" href="https://xfwms.pages.dev/" target="_blank" rel="noopener">在线站点</a>
+          <a class="btn btn-ghost" href="#stations">两个平台地址</a>
           <a class="btn btn-ghost" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
             GitHub 仓库
@@ -278,10 +291,58 @@ a{color:inherit;text-decoration:none}
 </section>
 
 <!-- ============ 核心能力 ============ -->
+<section class="section" id="stations">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">01 / LIVE SITES</div>
+      <h2>在线站点</h2>
+      <p>同一份构建产物分别发布到两个平台，内容完全一致。演示站是管理端真实构建的工程，接口由本地假数据接管，不发任何网络请求，打开即用。</p>
+    </div>
+    <div class="stations">
+      <article class="station">
+        <div class="station-head">
+          <span class="station-badge">GH</span>
+          <span class="station-title">GitHub Pages</span>
+          <span class="station-domain">itxinfei.github.io</span>
+        </div>
+        <div class="station-row">
+          <a class="station-link" href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">
+            <span class="kind">官网<i>介绍页</i></span>
+            <span class="path">/xfwms/</span>
+          </a>
+          <a class="station-link" href="https://itxinfei.github.io/xfwms/demo/admin/" target="_blank" rel="noopener">
+            <span class="kind">后台演示<i>假数据</i></span>
+            <span class="path">/xfwms/demo/admin/</span>
+          </a>
+        </div>
+        <p class="station-note">master 分支 docs 目录，推送后由 GitHub 构建发布。</p>
+      </article>
+      <article class="station">
+        <div class="station-head">
+          <span class="station-badge">CF</span>
+          <span class="station-title">Cloudflare Pages</span>
+          <span class="station-domain">xfwms.pages.dev</span>
+        </div>
+        <div class="station-row">
+          <a class="station-link" href="https://xfwms.pages.dev/" target="_blank" rel="noopener">
+            <span class="kind">官网<i>介绍页</i></span>
+            <span class="path">/</span>
+          </a>
+          <a class="station-link" href="https://xfwms.pages.dev/demo/admin/" target="_blank" rel="noopener">
+            <span class="kind">后台演示<i>假数据</i></span>
+            <span class="path">/demo/admin/</span>
+          </a>
+        </div>
+        <p class="station-note">同一仓库 docs 目录，Cloudflare Pages 直连 GitHub，推送即部署。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="section" id="capabilities">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">01 / CAPABILITIES</div>
+      <div class="kicker">02 / CAPABILITIES</div>
       <h2>核心能力</h2>
       <p>全链路有状态：列表能筛、详情能看下一步动作，异常与取消都有记录和库存回滚。</p>
     </div>
@@ -324,7 +385,7 @@ a{color:inherit;text-decoration:none}
 <section class="section" id="flow">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">02 / BUSINESS FLOW</div>
+      <div class="kicker">03 / BUSINESS FLOW</div>
       <h2>业务链路</h2>
       <p>入库、出库、盘点三条线都有阶段计数、阶段条和下一步动作；取消只允许在还没产生实绩、还没开始拣货时执行。</p>
     </div>
@@ -380,7 +441,7 @@ a{color:inherit;text-decoration:none}
 <section class="section" id="stack">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">03 / TECH STACK</div>
+      <div class="kicker">04 / TECH STACK</div>
       <h2>技术栈</h2>
       <p>两个后端服务可分开部署，前端按路径分流。</p>
     </div>
@@ -432,7 +493,7 @@ a{color:inherit;text-decoration:none}
 <section class="section" id="start">
   <div class="wrap">
     <div class="section-head">
-      <div class="kicker">04 / QUICK START</div>
+      <div class="kicker">05 / QUICK START</div>
       <h2>快速开始</h2>
       <p>环境要求 JDK 25、Maven、Node.js 26.13.1、MySQL 8.4.13、Redis 8.10.3。建表脚本在本地 docs/sql，内部资料不随仓库分发。</p>
     </div>
@@ -462,10 +523,12 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
         同一份静态站点部署在 GitHub Pages 与 Cloudflare Pages，内容一致，按自己的网络选一个打得开的。
       </div>
       <div class="footer-links">
-        <a href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
-        <a href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a>
-        <a href="https://xfwms.pages.dev/" target="_blank" rel="noopener">Cloudflare Pages</a>
+        <a href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee 仓库</a>
+        <a href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages · 官网</a>
+        <a href="https://itxinfei.github.io/xfwms/demo/admin/" target="_blank" rel="noopener">GitHub Pages · 后台演示</a>
+        <a href="https://xfwms.pages.dev/" target="_blank" rel="noopener">Cloudflare · 官网</a>
+        <a href="https://xfwms.pages.dev/demo/admin/" target="_blank" rel="noopener">Cloudflare · 后台演示</a>
       </div>
     </div>
     <div class="license">License: Apache-2.0 · 以仓库 LICENSE 为准</div>
