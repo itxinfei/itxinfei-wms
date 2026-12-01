@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>心飞仓储 · XINFEI WMS｜多租户仓储执行系统</title>
 <meta name="description" content="心飞仓储 XINFEI WMS：多租户仓储执行系统，入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT；库存三口径不超卖，PDA 五流程离线可用。">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%230D1B26'/%3E%3Crect x='6.5' y='5.5' width='11' height='13' fill='none' stroke='%23F5A600' stroke-width='1.6'/%3E%3Cpath d='M6.5 9.5h11M6.5 13.5h11M12 5.5v13' stroke='%23F5A600' stroke-width='1.6'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="心飞仓储 · XINFEI WMS">
+<meta property="og:title" content="心飞仓储 WMS｜多租户仓储执行系统">
+<meta property="og:description" content="入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT。库存三口径不超卖，缺货不堵单，PDA 五流程可离线。">
+<meta name="twitter:card" content="summary">
 <style>
 :root{
   /* 中性 */
@@ -47,13 +53,14 @@
   --maxw:1160px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;scroll-padding-top:var(--sp-16)}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--sp-16) + var(--sp-4))}
 body{
   background:var(--bg);color:var(--body);
   font-family:var(--sans);font-size:var(--fs-16);line-height:1.7;
   -webkit-font-smoothing:antialiased;overflow-x:clip;
 }
 a{color:inherit;text-decoration:none}
+p,li,dd{text-wrap:pretty}
 img{max-width:100%;height:auto;display:block}
 :focus-visible{outline:2px solid var(--amber-strong);outline-offset:3px;border-radius:var(--radius-sm)}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--sp-6);width:100%;min-width:0}
@@ -69,7 +76,8 @@ img{max-width:100%;height:auto;display:block}
 .announce-in svg{width:var(--sp-4);height:var(--sp-4)}
 
 /* ============ 顶栏 ============ */
-.header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line);transition:box-shadow .2s ease}
+.header.is-scrolled{box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 7%,transparent)}
 .header-in{display:flex;align-items:center;gap:var(--sp-6);height:var(--sp-16);min-width:0}
 .brand{display:flex;align-items:center;gap:var(--sp-2);font-weight:700;font-size:var(--fs-16);color:var(--ink);flex:0 0 auto}
 .brand-mark{width:var(--sp-6);height:var(--sp-6);flex:0 0 auto}
@@ -91,6 +99,8 @@ img{max-width:100%;height:auto;display:block}
 .btn-ghost{background:var(--bg);border-color:var(--line-2);color:var(--ink-2)}
 .btn-ghost:hover{border-color:var(--amber);color:var(--amber-ink)}
 .btn-lg{font-size:var(--fs-15);padding:var(--sp-3) var(--sp-6)}
+.btn-on-dark{background:transparent;border-color:color-mix(in srgb,var(--ink-inv) 26%,transparent);color:var(--ink-inv)}
+.btn-on-dark:hover{border-color:var(--amber);color:var(--amber)}
 .burger{display:none;background:var(--bg);border:1px solid var(--line-2);border-radius:var(--radius-sm);width:var(--sp-8);height:var(--sp-8);align-items:center;justify-content:center;cursor:pointer}
 .burger svg{width:var(--sp-4);height:var(--sp-4);color:var(--ink)}
 .mobile-menu{display:none}
@@ -142,8 +152,8 @@ img{max-width:100%;height:auto;display:block}
 
 /* ============ 能力 bento ============ */
 .bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);min-width:0}
-.tile{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-3);min-width:0}
-.tile.is-wide{grid-column:span 2}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-3);min-width:0;transition:border-color .15s ease}
+.tile:hover{border-color:var(--line-2)}
 .tile-top{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
 .tile-icon{width:var(--sp-8);height:var(--sp-8);border-radius:var(--radius-md);background:var(--amber-soft);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .tile-icon svg{width:var(--sp-4);height:var(--sp-4);color:var(--amber-strong)}
@@ -154,15 +164,16 @@ img{max-width:100%;height:auto;display:block}
 .chip{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--sp-1) var(--sp-2)}
 
 /* ============ 业务链路 ============ */
-.lanes{display:grid;gap:var(--sp-4)}
-.lane{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-4) var(--sp-6);display:flex;align-items:center;gap:var(--sp-4);min-width:0}
-.lane-tag{flex:0 0 auto;font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-2)}
-.flow{list-style:none;display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;flex:1 1 0;min-width:0}
-.flow-step{display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-14);color:var(--ink-2);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--sp-1) var(--sp-3);min-width:0}
-.flow-no{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted)}
+.lanes{display:grid;gap:0;border-top:1px solid var(--line)}
+.lane{padding:var(--sp-4) 0;display:flex;align-items:center;gap:var(--sp-4);min-width:0;border-bottom:1px solid var(--line)}
+.lane-tag{flex:0 0 auto;min-width:var(--sp-16);font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink)}
+.flow{list-style:none;display:flex;align-items:center;gap:var(--sp-2);justify-content:space-between;flex-wrap:wrap;flex:1 1 0;min-width:0}
+.flow-step{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-14);color:var(--ink-2);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-pill);padding:var(--sp-1) var(--sp-3);min-width:0}
+.flow-no{font-family:var(--mono);font-size:var(--fs-12);line-height:1.5;color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:0 var(--sp-1)}
 .flow-step h3{font-size:var(--fs-14);font-weight:600;color:var(--ink-2);white-space:nowrap}
-.flow-arrow{flex:0 0 auto;color:var(--line-2);display:flex}
-.flow-arrow svg{width:var(--sp-4);height:var(--sp-4)}
+.flow-arrow{flex:1 1 auto;min-width:var(--sp-6);color:var(--muted);display:flex;align-items:center;justify-content:flex-end;opacity:.75}
+.flow-arrow::before{content:"";flex:1 1 auto;height:1px;background:var(--line-2);margin-right:var(--sp-1)}
+.flow-arrow svg{width:var(--sp-4);height:var(--sp-4);flex:0 0 auto}
 
 /* ============ 问题 → 处理 ============ */
 .qa{border-top:1px solid var(--line)}
@@ -176,14 +187,18 @@ img{max-width:100%;height:auto;display:block}
 
 /* ============ 模块清单 ============ */
 .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4)}
-.mod{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0}
+.mod{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0;transition:border-color .15s ease}
+.mod:hover{border-color:var(--line-2)}
 .mod h3{font-size:var(--fs-16);color:var(--ink);font-weight:700;display:flex;align-items:center;gap:var(--sp-2)}
 .mod h3 i{width:6px;height:6px;border-radius:2px;background:var(--amber);flex:none}
 .mod p{font-size:var(--fs-14);color:var(--body);line-height:1.7;margin-top:var(--sp-2)}
 
 /* ============ 技术栈 ============ */
-.stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6);min-width:0}
-.stack-group{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0;align-self:start}
+.stack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);min-width:0;align-items:stretch}
+.stack-group,.env-card{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-6);min-width:0;display:flex;flex-direction:column;transition:border-color .15s ease}
+.stack-group:hover,.env-card:hover{border-color:var(--line-2)}
+.env-card .chips{margin-top:var(--sp-3)}
+.stack-group.is-full{grid-column:span 3}
 .stack-group h3{font-family:var(--mono);font-size:var(--fs-12);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
 .stack-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-4);line-height:1.7}
 .badges{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
@@ -209,12 +224,16 @@ img{max-width:100%;height:auto;display:block}
 .cmd-list li{display:flex;gap:var(--sp-2);align-items:flex-start;flex-wrap:wrap}
 .cmd-list li::before{content:'$';color:var(--amber-strong);font-family:var(--mono);flex:0 0 auto}
 .cmd-list code{font-family:var(--mono);font-size:var(--fs-12);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:0 var(--sp-1);color:var(--ink-2)}
+.cmd-list li:last-child{grid-column:1/-1}
 
 /* ============ 边界 FAQ ============ */
 .faq-grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:var(--sp-12);align-items:start}
 .faq-grid .section-head{margin-bottom:0;max-width:none}
 .faq-grid .section-head h2{font-size:var(--fs-32);line-height:1.25}
 .faq{display:grid;gap:var(--sp-2)}
+.faq-points{list-style:none;margin-top:var(--sp-6);padding-top:var(--sp-4);border-top:1px solid var(--line);display:grid;gap:var(--sp-2)}
+.faq-points li{font-size:var(--fs-13);color:var(--muted);display:flex;gap:var(--sp-2);line-height:1.65}
+.faq-points li::before{content:"—";color:var(--amber-strong);flex:0 0 auto}
 .faq details{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:0 var(--sp-6)}
 .faq details[open]{border-color:var(--line-2)}
 .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-4) 0;font-size:var(--fs-15);font-weight:600;color:var(--ink)}
@@ -247,11 +266,9 @@ img{max-width:100%;height:auto;display:block}
   .hero h1{font-size:var(--fs-40)}
   .section-head h2{font-size:var(--fs-32)}
   .bento{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .tile.is-wide{grid-column:span 2}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stat{border-left:0;border-top:1px solid var(--line)}
   .stat:first-child,.stat:nth-child(2){border-top:0}
-  .stack{grid-template-columns:1fr}
   .start{grid-template-columns:1fr}
   .final-cta .wrap{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -273,9 +290,12 @@ img{max-width:100%;height:auto;display:block}
   .faq-grid .section-head{margin-bottom:var(--sp-2)}
   .qa-row{grid-template-columns:1fr;gap:var(--sp-2);padding:var(--sp-6) 0}
   .mods{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stack{grid-template-columns:1fr}
+  .stack-group.is-full{grid-column:span 1}
   .section{padding:var(--sp-16) 0}
 }
 @media (max-width:640px){
+  .announce-text{display:none}
   .wrap{padding:0 var(--sp-4)}
   .hero{padding:var(--sp-12) 0 var(--sp-8)}
   .hero h1{font-size:var(--fs-32)}
@@ -393,7 +413,7 @@ img{max-width:100%;height:auto;display:block}
       <figure class="window">
         <div class="window-bar">
           <i class="wdot is-red"></i><i class="wdot is-yellow"></i><i class="wdot is-green"></i>
-          <span class="window-title">库位视图 · A 区常温原料 · WH-01 华东一号仓</span>
+          <span class="window-title">库位视图 · A 区 · WH-01</span>
         </div>
         <div class="window-body">
           <svg viewBox="0 0 520 330" role="img" aria-label="库位按行列层坐标示意，高亮为当前作业库位">
@@ -485,7 +505,7 @@ img{max-width:100%;height:auto;display:block}
       <p>列表能筛、详情能看下一步动作，取消与缺货都有记录和库存回滚。下面六条是这个系统真正稳住的地方。</p>
     </div>
     <div class="bento">
-      <article class="tile is-wide">
+      <article class="tile">
         <div class="tile-top">
           <span class="tile-icon"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 13V6l3-2 3 2v7M8 13V4l3-2 3 2v9" stroke="currentColor" stroke-width="1.6"/><path d="M1 13h14" stroke="currentColor" stroke-width="1.6"/></svg></span>
           <span class="tag">STOCK</span>
@@ -504,6 +524,9 @@ img{max-width:100%;height:auto;display:block}
         </div>
         <h3>库存不超卖</h3>
         <p>CAS 条件更新 + 幂等键 + X-Request-Id，50 并发扣减实测 0 超卖；取消出库会同步回滚冻结量。</p>
+        <div class="chips">
+          <span class="chip">CAS</span><span class="chip">幂等键</span><span class="chip">请求号</span>
+        </div>
       </article>
       <article class="tile">
         <div class="tile-top">
@@ -512,6 +535,9 @@ img{max-width:100%;height:auto;display:block}
         </div>
         <h3>缺货不堵单</h3>
         <p>允许部分分配，缺货按货品汇总留痕，剩余继续拣货与交接，交接后才写出库完成。</p>
+        <div class="chips">
+          <span class="chip">部分分配</span><span class="chip">缺货留痕</span><span class="chip">继续交接</span>
+        </div>
       </article>
       <article class="tile">
         <div class="tile-top">
@@ -520,6 +546,9 @@ img{max-width:100%;height:auto;display:block}
         </div>
         <h3>上架有规则</h3>
         <p>同货品合并 / 空库位 / 容量优先三选一，再校验授权、容量、承重、体积与冷链条件。</p>
+        <div class="chips">
+          <span class="chip">合并优先</span><span class="chip">空位优先</span><span class="chip">容量优先</span><span class="chip">冷链限制</span>
+        </div>
       </article>
       <article class="tile">
         <div class="tile-top">
@@ -528,8 +557,11 @@ img{max-width:100%;height:auto;display:block}
         </div>
         <h3>多租户硬边界</h3>
         <p>tenant_id 行级隔离 + Sa-Token RBAC，越权与不存在统一返回 404，配额超限返回 6007。</p>
+        <div class="chips">
+          <span class="chip">行级隔离</span><span class="chip">RBAC</span><span class="chip">统一 404</span><span class="chip">6007</span>
+        </div>
       </article>
-      <article class="tile is-wide">
+      <article class="tile">
         <div class="tile-top">
           <span class="tile-icon"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="4.5" y="2" width="7" height="12" rx="1.2" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 11h3" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 4h3v2h-3z" stroke="currentColor" stroke-width="1.6"/></svg></span>
           <span class="tag">PDA · AI · IOT</span>
@@ -551,7 +583,7 @@ img{max-width:100%;height:auto;display:block}
     <div class="section-head">
       <div class="kicker">02 / Business flow</div>
       <h2>三条线，每一步都有下一步</h2>
-      <p>入库、出库、盘点各自有阶段计数、阶段条与下一步动作；取消只允许在还没产生实绩、还没开始拣货时执行。</p>
+      <p>入库、出库、盘点各自有阶段计数、阶段条与下一步动作。取消只允许在尚未产生实绩、尚未开始拣货之前。</p>
     </div>
     <div class="lanes">
       <div class="lane">
@@ -705,8 +737,8 @@ img{max-width:100%;height:auto;display:block}
       <p>没有堆框架，用的都是能长期维护的版本；中间件版本与仓库 pom 一致。</p>
     </div>
     <div class="stack">
-      <div class="stack-group">
-        <h3>后端</h3>
+      <div class="stack-group is-full">
+        <h3>后端 · 数据</h3>
         <div class="badges">
           <span class="badge">Java <b>25</b></span>
           <span class="badge">Spring Boot <b>4.0.10</b></span>
@@ -742,7 +774,6 @@ img{max-width:100%;height:auto;display:block}
           <span class="badge">EMQX <b>6.3.0</b></span>
           <span class="badge">MQTT</span>
           <span class="badge">InfluxDB <b>3.12.1 Core</b></span>
-          <span class="badge">部署 <b>Maven 多模块</b></span>
         </div>
       </div>
     </div>
@@ -782,12 +813,11 @@ img{max-width:100%;height:auto;display:block}
         </div>
       </div>
 
-      <aside class="stack-group">
+      <aside class="env-card">
         <h3>环境清单</h3>
         <div class="chips">
           <span class="chip">JDK 25</span>
-          <span class="chip">Maven</span>
-          <span class="chip">Node.js 26.13.1</span>
+          <span class="chip">Node 26.13.1</span>
           <span class="chip">MySQL 8.4.13</span>
           <span class="chip">Redis 8.10.3</span>
         </div>
@@ -808,8 +838,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     <ul class="cmd-list">
       <li>管理端 <code>cd wms-admin-vue &amp;&amp; npm install &amp;&amp; npm run dev</code></li>
       <li>PDA H5 <code>cd wms-pda &amp;&amp; npm install &amp;&amp; npm run dev:h5</code></li>
-      <li>演示站构建 <code>npm run build:demo</code> 产出进 <code>docs/demo/admin</code></li>
-    </ul>
+      <li>演示站构建 <code>npm run build:demo</code> 产出进 <code>docs/demo/admin</code></li>    </ul>
   </div>
 </section>
 
@@ -821,6 +850,11 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
       <div class="kicker">06 / Boundaries</div>
       <h2>哪里能用，哪里没验</h2>
       <p>写清楚边界比写十个“已完成”有用。下面六条都是当前真实状态。</p>
+      <ul class="faq-points">
+        <li>没验的事写清楚，不当成已完成</li>
+        <li>数字来自仓库内压测与测试记录，不写理论值</li>
+        <li>能跑通的范围是本地开发环境，不是生产</li>
+      </ul>
     </div>
     <div class="faq">
       <details open>
@@ -861,7 +895,8 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     </div>
     <div class="cta-actions">
       <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">在线演示</a>
-      <a class="btn btn-ghost btn-lg" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
+      <a class="btn btn-on-dark btn-lg" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-on-dark btn-lg" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
     </div>
   </div>
 </section>
@@ -881,6 +916,8 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
           <li><a href="#edge">问题处理</a></li>
           <li><a href="#modules">模块</a></li>
           <li><a href="#stack">技术栈</a></li>
+          <li><a href="#start">快速开始</a></li>
+          <li><a href="#faq">边界</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -935,6 +972,14 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   }
   syncMirror();
   window.addEventListener('hashchange', syncMirror);
+
+  // 滚动后给吸顶导航加一层阴影，和正文分开
+  var header = document.querySelector('.header');
+  function onScroll() {
+    if (header && header.classList) header.classList.toggle('is-scrolled', window.scrollY > 6);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 
   if (burger && menu) {
     burger.addEventListener('click', function () {
