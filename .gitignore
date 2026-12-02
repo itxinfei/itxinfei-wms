@@ -143,3 +143,6 @@ dist-demo/
 /docs/.hallmark/
 # 分享封面（og:image 引用，必须入库）
 !/docs/og-cover.png
+# 官网界面预览截图（docs/index.html 引用，必须入库）
+!/docs/img/ui/
+!/docs/img/ui/**
