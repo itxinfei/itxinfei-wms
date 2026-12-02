@@ -210,10 +210,6 @@ img{max-width:100%;height:auto;display:block}
 .qa-a{font-size:var(--fs-15);color:var(--body);line-height:1.75;min-width:0}
 .qa-a em{font-style:normal;font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:0 var(--sp-1)}
 .qa-a strong{color:var(--ink-2);font-weight:600}
-.more-fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--tap);padding:var(--sp-4) 0;font-size:var(--fs-14);font-weight:600;color:var(--amber-ink);border-bottom:1px solid var(--line)}
-.more-fold summary::-webkit-details-marker{display:none}
-.more-fold summary::after{content:'+';margin-left:auto;color:var(--muted);font-size:var(--fs-16);width:var(--sp-6);height:var(--sp-6);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--radius-pill);flex:0 0 auto}
-.more-fold[open] summary::after{content:'−';border-color:var(--amber);color:var(--amber-ink)}
 
 /* ============ 模块清单 ============ */
 .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid)}
@@ -328,7 +324,7 @@ img{max-width:100%;height:auto;display:block}
   .hero-grid{grid-template-columns:1fr;gap:var(--sp-8)}
   .faq-grid{grid-template-columns:1fr;gap:var(--sp-6)}
   .faq-grid .section-head{margin-bottom:var(--sp-2)}
-  .qa-row{grid-template-columns:1fr;gap:var(--sp-3);padding:var(--sp-6) 0}
+  .qa-row{grid-template-columns:1fr;gap:var(--sp-4);padding:var(--sp-6) 0}
   .mods{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stack{grid-template-columns:1fr}
   .stack-group.is-full{grid-column:span 1}
@@ -607,13 +603,13 @@ img{max-width:100%;height:auto;display:block}
 <section class="section" id="edge">
   <div class="wrap">
     <div class="section-head">
-      <h2>WMS 最容易翻车的九个地方</h2>
-      <p>先看最常翻的三个：库存口径、超卖、缺货堵单。其余六条都在仓库里实现完了，展开看同一个格式：左边是现场问题与代码位置，右边是这套系统怎么接的。</p>
+      <h2>六个地方最容易翻车</h2>
+      <p>库存口径、并发超卖、缺货堵单、上架与批次、盘点、权限与配额。每条先讲现场问题与代码位置，再给这套系统的接法。</p>
     </div>
     <div class="qa">
       <div class="qa-row">
         <div class="qa-q"><h3>库存对不上</h3><p class="qa-src">StockEntity / StockRecordEntity</p></div>
-        <div class="qa-a">总量、冻结、可用<strong>三个口径分开计数</strong>：收货先落「待上架」货位（同一张库存表按货位区分），上架后转可用，分配先冻结，交接后才扣减。每一笔都能沿库存流水追到来源单号，对账不用拼两张表。</div>
+        <div class="qa-a">总量、冻结、可用<strong>三个口径分开计数</strong>：收货先落「待上架」货位，上架后转可用，分配先冻结，交接后才扣减。每一笔都能沿库存流水追到来源单号，对账不用拼两张表。</div>
       </div>
       <div class="qa-row">
         <div class="qa-q"><h3>高并发扣减超卖</h3><p class="qa-src">tools/perf/MixedWrite.ps1</p></div>
@@ -623,33 +619,18 @@ img{max-width:100%;height:auto;display:block}
         <div class="qa-q"><h3>缺货就整单堵住</h3><p class="qa-src">ShortageEntity / wms_shortage</p></div>
         <div class="qa-a">允许<strong>部分分配</strong>：缺口按货品汇总落 <em>wms_shortage</em>，剩余行继续拣货和交接，只有交接完成后才写出库完成；一条缺货卡不死整张出库单。</div>
       </div>
-      <details class="more-fold">
-      <summary>展开其余六个问题</summary>
       <div class="qa-row">
-        <div class="qa-q"><h3>上架随手乱放</h3><p class="qa-src">merchant_putaway_rule 表</p></div>
-        <div class="qa-a">每个仓库单独配置上架规则：<em>merge</em> 同货品合并优先、<em>empty</em> 空库位优先、<em>capacity</em> 容量优先。推荐前再校验货主授权、库位容量、承重、体积与冷链要求，不满足就不推荐。</div>
-      </div>
-      <div class="qa-row">
-        <div class="qa-q"><h3>出库发错批次</h3><p class="qa-src">OwnerEntity / GoodsTypeEntity</p></div>
-        <div class="qa-a">分配策略按货品类别、货主、默认三层<strong>依次生效</strong>：默认先到期先出，按到期日排；配置成先进先出时按入库时间排。同一单据按货品缓存策略，不重复查库。</div>
+        <div class="qa-q"><h3>上架乱放、批次发错</h3><p class="qa-src">merchant_putaway_rule / OwnerEntity</p></div>
+        <div class="qa-a">每个仓库单独配上架规则：同货品合并、空库位优先、容量优先，推荐前校验货主授权、容量、承重、体积与冷链。分配按货品类别、货主、默认三层<strong>依次生效</strong>，默认先到期先出，配置先进先出时按入库时间排。</div>
       </div>
       <div class="qa-row">
         <div class="qa-q"><h3>盘点走过场</h3><p class="qa-src">CheckEntity / CheckTaskEntity</p></div>
         <div class="qa-a">盘点单、任务、差异、复盘、转损益五步都在，差异正负分色显示。系统不会把盘亏悄悄填成 0；要调库存必须走损益单并审批。</div>
       </div>
       <div class="qa-row">
-        <div class="qa-q"><h3>多租户串数据</h3><p class="qa-src">MybatisPlusConfig / 租户拦截</p></div>
-        <div class="qa-a">共享库加 <em>tenant_id</em> 行级隔离，MyBatis-Plus 租户拦截器自动拼条件，上面再叠一层 Sa-Token RBAC。越权、无权限、资源不存在统一返回 404，不靠前端藏按钮。</div>
+        <div class="qa-q"><h3>多租户越权、无限开号</h3><p class="qa-src">MybatisPlusConfig / TenantQuota</p></div>
+        <div class="qa-a">共享库加 <em>tenant_id</em> 行级隔离，拦截器自动拼条件，上面叠 Sa-Token RBAC，越权与不存在统一返回 404。新增用户、仓库前校验 <em>max_user</em>、<em>max_warehouse</em>，超限返回 <strong>6007</strong>。</div>
       </div>
-      <div class="qa-row">
-        <div class="qa-q"><h3>租户无限开号</h3><p class="qa-src">SysTenantEntity / TenantQuota</p></div>
-        <div class="qa-a">新增用户、仓库之前校验 <em>max_user</em>、<em>max_warehouse</em>，<code>0</code> 或空表示不限，超限直接返回 <strong>6007</strong>，配额写死在租户表而不是靠约定。</div>
-      </div>
-      <div class="qa-row">
-        <div class="qa-q"><h3>现场只能靠 PDA</h3><p class="qa-src">wms-pda / uni-app</p></div>
-        <div class="qa-a">uni-app 一套代码出 H5 和 App：收货、上架、拣货、交接、盘点五条流程都能在手持终端走完。未登记设备拒绝绑定，后登录账号会踢掉前一个；断网时离线队列可继续录单。</div>
-      </div>
-      </details>
     </div>
   </div>
 </section>
@@ -658,52 +639,22 @@ img{max-width:100%;height:auto;display:block}
 <section class="section is-soft" id="modules">
   <div class="wrap">
     <div class="section-head">
-      <h2>九个模块，各自交代清楚</h2>
-      <p>后台左侧菜单按这九块组织，每一块都有列表、详情和真实可用的写接口。先列最常用的三块，其余六个展开看。</p>
+      <h2>九块菜单，三组讲清</h2>
+      <p>后台左侧菜单共九块，每一块都有列表、详情和真实可用的写接口。按基础作业、库存现场、系统智能归成三组。</p>
     </div>
     <div class="mods">
       <article class="mod">
-        <h3>基础资料</h3>
-        <p>仓库、库区、库位、货品、货品类别、货主、承运商、作业组。库位坐标按行、列、层唯一，仓库挂上架规则，货主挂先进先出或先到期先出策略。</p>
+        <h3>基础与作业</h3>
+        <p>仓库、库位、货品、货主、承运商等基础资料；入库单→收货→待上架→上架；出库单→分配→拣货→交接。取消只允许在未产生实绩、未开始拣货时执行。</p>
       </article>
       <article class="mod">
-        <h3>入库</h3>
-        <p>入库单、收货任务、待上架库存、上架任务。收货按库区、货主、作业组拆任务，批次与效期随收货进库存，超收直接拦截。</p>
+        <h3>库存与现场</h3>
+        <p>三口径库存、批次效期、临期标签、库存流水；盘点单、差异、复盘、转损益；PDA 收货、上架、拣货、交接、盘点，断网走离线队列。</p>
       </article>
       <article class="mod">
-        <h3>出库</h3>
-        <p>出库单、库存分配、部分缺货、拣货任务、交接任务。取消只允许在未产生实绩、未开始拣货时执行，取消后回滚冻结量。</p>
+        <h3>系统与智能</h3>
+        <p>租户配额（超限返回 6007）、用户与按钮权限、审计只追加；AI 12 个只读工具全走权限校验；IoT 经 EMQX、MQTT 接设备，报警带趋势图和 P1 横幅。</p>
       </article>
-    </div>
-      <details class="more-fold">
-      <summary>展开其余六个模块</summary>
-      <div class="mods">
-      <article class="mod">
-        <h3>库存</h3>
-        <p>三口径库存、批次效期、安全库存、临期与过期标签、按仓库与货主筛范围、库存流水、冻结解冻、盘盈盘亏损益。</p>
-      </article>
-      <article class="mod">
-        <h3>盘点</h3>
-        <p>盘点单、盘点任务、差异、复盘、转损益。差异不自动抹平，盘点结果要人工确认后才能改库存。</p>
-      </article>
-      <article class="mod">
-        <h3>系统与权限</h3>
-        <p>租户配额、用户、角色、菜单、按钮权限、登录失败锁定、审计日志。审计表只追加，改不了历史。</p>
-      </article>
-      <article class="mod">
-        <h3>PDA</h3>
-        <p>登录绑定、收货、上架、拣货、交接、盘点。扫码先按当前任务行匹配再按编码匹配，<code>LOC-</code>、<code>SKU-</code> 等类型靠提示码判断。</p>
-      </article>
-      <article class="mod">
-        <h3>AI</h3>
-        <p>12 个只读工具，全部走权限校验。只查数据给建议，改单、改库存、删除一律拒绝并提示人工处理。</p>
-      </article>
-      <article class="mod">
-        <h3>IoT</h3>
-        <p>EMQX、MQTT 接入设备状态、遥测与报警，InfluxDB 存时序。报警有规则、记录、趋势图和 P1 横幅，可按条件导出。</p>
-      </article>
-    </div>
-      </details>
     </div>
   </div>
 </section>
