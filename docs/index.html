@@ -212,12 +212,14 @@ img{max-width:100%;height:auto;display:block}
 .stack-group.is-full{grid-column:span 3}
 .stack-group h3{font-family:var(--mono);font-size:var(--fs-12);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:var(--sp-3);font-weight:600}
 .stack-note{font-size:var(--fs-13);color:var(--muted);margin-top:var(--sp-4);line-height:1.7}
+.stack-group .stack-note{margin-top:auto;padding-top:var(--sp-4)}
 .badges{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .badge{font-family:var(--mono);font-size:var(--fs-12);color:var(--ink-2);background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-2)}
 .badge b{color:var(--amber-ink);font-weight:700;margin-left:var(--sp-1)}
 
 /* ============ 快速开始 ============ */
 .start{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--sp-6);align-items:start;min-width:0}
+.start-side{display:grid;gap:var(--sp-4);align-content:start;min-width:0}
 .steps{display:grid;gap:var(--sp-4)}
 .step{display:flex;gap:var(--sp-3);align-items:flex-start;min-width:0}
 .step-no{flex:0 0 auto;width:var(--sp-6);height:var(--sp-6);border-radius:var(--radius-pill);background:var(--amber-soft);color:var(--amber-ink);font-family:var(--mono);font-size:var(--fs-12);display:flex;align-items:center;justify-content:center}
@@ -799,6 +801,7 @@ img{max-width:100%;height:auto;display:block}
           <span class="badge">Vite <b>7.2.2</b></span>
           <span class="badge">Element Plus <b>2.11</b></span>
         </div>
+        <p class="stack-note">菜单与按钮权限由后端下发，前端不自己藏按钮。</p>
       </div>
       <div class="stack-group">
         <h3>PDA</h3>
@@ -808,6 +811,7 @@ img{max-width:100%;height:auto;display:block}
           <span class="badge">Vite <b>5</b></span>
           <span class="badge">H5 / App 双端</span>
         </div>
+        <p class="stack-note">uni-app 一套代码出 H5 与 App；摄像头自动扫码与真机尚未验收。</p>
       </div>
       <div class="stack-group">
         <h3>IOT</h3>
@@ -816,6 +820,7 @@ img{max-width:100%;height:auto;display:block}
           <span class="badge">MQTT</span>
           <span class="badge">InfluxDB <b>3.12.1 Core</b></span>
         </div>
+        <p class="stack-note">只接 EMQX 模拟设备，未接真实硬件；遥测写 InfluxDB，报警在后台置顶。</p>
       </div>
     </div>
   </div>
@@ -853,16 +858,28 @@ img{max-width:100%;height:auto;display:block}
         </div>
       </div>
 
-      <aside class="env-card">
-        <h3>环境清单</h3>
-        <div class="chips">
-          <span class="chip">JDK 25</span>
-          <span class="chip">Node 26.13.1</span>
-          <span class="chip">MySQL 8.4.13</span>
-          <span class="chip">Redis 8.10.3</span>
-        </div>
-        <p class="stack-note">建表脚本在本地 <code>docs/sql</code>，内部资料不随仓库分发。</p>
-      </aside>
+      <div class="start-side">
+        <aside class="env-card">
+          <h3>环境清单</h3>
+          <div class="chips">
+            <span class="chip">JDK 25</span>
+            <span class="chip">Node 26.13.1</span>
+            <span class="chip">MySQL 8.4.13</span>
+            <span class="chip">Redis 8.10.3</span>
+          </div>
+          <p class="stack-note">建表脚本在本地 <code>docs/sql</code>，内部资料不随仓库分发。</p>
+        </aside>
+        <aside class="env-card">
+          <h3>端口与产物</h3>
+          <div class="chips">
+            <span class="chip">base 8773</span>
+            <span class="chip">biz 8774</span>
+            <span class="chip">管理端 5173</span>
+            <span class="chip">演示预览 8082</span>
+          </div>
+          <p class="stack-note">演示站构建产物直接落到 <code>docs/demo/admin</code>，和官网是同一份站点，两个平台镜像发布。</p>
+        </aside>
+      </div>
     </div>
 
     <div class="code-panel">
