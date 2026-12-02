@@ -220,3 +220,24 @@ body.mode-desktop{background:#E9EBEF;display:flex;justify-content:center;padding
   body.mode-desktop{padding:var(--sp-3)}
   .prize-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ================= 演示扫码层（真开摄像头，识别不了给示例码） ================= */
+.demo-scan{position:fixed;inset:0;z-index:9000;background:#0B0D10;display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-4);color:#fff}
+body.demo-scan-lock{overflow:hidden}
+.demo-scan-top{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto}
+.demo-scan-top b{font-size:16px;font-weight:600}
+.demo-scan-x{height:32px;padding:0 14px;border:1px solid rgba(255,255,255,.18);border-radius:var(--radius-sm);background:rgba(255,255,255,.08);color:#fff;font:13px var(--font);cursor:pointer}
+.demo-scan-view{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-lg);overflow:hidden;background:#000}
+.demo-scan-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.demo-scan-frame{position:relative;width:min(68vw,260px);aspect-ratio:1/1;max-height:100%}
+.demo-scan-frame i{position:absolute;width:24px;height:24px;border:0 solid #4ADE80}
+.demo-scan-frame i:nth-child(1){top:0;left:0;border-top-width:3px;border-left-width:3px;border-top-left-radius:4px}
+.demo-scan-frame i:nth-child(2){top:0;right:0;border-top-width:3px;border-right-width:3px;border-top-right-radius:4px}
+.demo-scan-frame i:nth-child(3){bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;border-bottom-left-radius:4px}
+.demo-scan-frame i:nth-child(4){bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;border-bottom-right-radius:4px}
+.demo-scan-bottom{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
+.demo-scan-tip{margin:0;font-size:13px;line-height:1.5;color:rgba(255,255,255,.86);text-align:center}
+.demo-scan-demo{width:100%;max-width:320px;height:44px;border:0;border-radius:var(--radius-md);background:var(--brand);color:#fff;font:600 14px var(--font);cursor:pointer}
+.demo-scan-note{margin:0;font-size:11px;line-height:1.5;color:rgba(255,255,255,.5);text-align:center}
+.demo-toast{position:fixed;left:50%;bottom:15%;z-index:9500;max-width:86vw;transform:translateX(-50%);padding:10px 16px;border-radius:var(--radius-md);background:rgba(17,19,23,.92);color:#fff;font-size:13px;line-height:1.5;text-align:center;transition:opacity .35s ease,transform .35s ease}
+.demo-toast.is-out{opacity:0;transform:translateX(-50%) translateY(6px)}
