@@ -25,7 +25,7 @@
       </aside>
 
       <section class="login-form">
-        <h2 class="form-title">登录管理端</h2>
+        <h1 class="form-title">登录管理端</h1>
         <p class="form-subtitle">请使用租户编码和账号密码登录</p>
 
         <div v-if="isDemo" class="demo-hint" role="status">
