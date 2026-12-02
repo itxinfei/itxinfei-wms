@@ -93,7 +93,6 @@ h1,h2{text-wrap:balance}
 img{max-width:100%;height:auto;display:block}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-sm)}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--sp-6);width:100%;min-width:0}
-.mono{font-family:var(--mono)}
 
 /* ============ 公告条 ============ */
 .announce{background:var(--ink);color:var(--ink-inv)}
@@ -126,14 +125,10 @@ img{max-width:100%;height:auto;display:block}
 .mirror a.is-cur{background:var(--amber-soft);color:var(--amber-ink);font-weight:600;cursor:default}
 .mm-repo{font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);min-height:var(--tap);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease;white-space:nowrap;flex:0 0 auto;cursor:pointer}
-.btn svg{width:var(--sp-4);height:var(--sp-4)}
 .btn-primary{background:var(--amber);color:var(--ink);border-color:var(--amber)}
 .btn-primary:hover{background:var(--amber-strong);border-color:var(--amber-strong);color:var(--ink)}
 .btn-primary:active{transform:translateY(1px)}
-.btn-ghost{background:transparent;border-color:var(--line-2);color:var(--ink-2)}
-.btn-ghost:hover{border-color:var(--amber);color:var(--amber-ink)}
-.btn-ghost:active{background:var(--bg-soft)}
-.btn:disabled,.btn-primary:disabled,.btn-ghost:disabled{opacity:.45;cursor:not-allowed}
+.btn:disabled,.btn-primary:disabled{opacity:.45;cursor:not-allowed}
 .btn-lg{font-size:var(--fs-15);padding:var(--sp-3) var(--sp-6)}
 .btn-on-dark{background:transparent;border-color:color-mix(in srgb,var(--ink-inv) 26%,transparent);color:var(--ink-inv)}
 .btn-on-dark:hover{border-color:var(--amber);color:var(--amber)}
@@ -263,14 +258,14 @@ img{max-width:100%;height:auto;display:block}
 .faq-points{list-style:none;margin-top:var(--sp-6);padding-top:var(--sp-4);border-top:1px solid var(--line);display:grid;gap:var(--sp-2)}
 .faq-points li{font-size:var(--fs-13);color:var(--muted);display:flex;gap:var(--sp-2);line-height:1.65}
 .faq-points li::before{content:"—";color:var(--amber-ink);flex:0 0 auto}
-.faq details{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-4) var(--sp-6) calc(var(--sp-12) + var(--sp-1))}
+.faq details{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-2) var(--sp-6)}
 .faq details[open]{border-color:var(--line-2)}
 .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;min-height:var(--tap);font-size:var(--fs-15);font-weight:600;color:var(--ink)}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{content:'+';margin-left:auto;color:var(--muted);font-size:var(--fs-16);width:var(--sp-6);height:var(--sp-6);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--radius-pill);flex:0 0 auto;transition:border-color .15s ease,color .15s ease}
 .faq details[open] summary::after{content:'−';border-color:var(--amber);color:var(--amber-ink)}
-.faq details p{padding:0 0 var(--sp-3);font-size:var(--fs-14);color:var(--body);line-height:1.7;animation:panel-in .2s ease}
-@keyframes panel-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.faq details p{padding:0 0 var(--sp-3);font-size:var(--fs-14);color:var(--body);line-height:1.7}
+.faq details:not([open]) p{display:none}
 
 /* ============ 结尾 CTA ============ */
 .final-cta{background:var(--ink);color:var(--ink-inv);padding:var(--sp-16) 0}
@@ -309,7 +304,7 @@ img{max-width:100%;height:auto;display:block}
   .header-in{justify-content:space-between;gap:var(--sp-3)}
   .head-actions .mirror{display:none}
   .burger{display:flex}
-  .mobile-menu{position:fixed;inset:var(--chrome) 0 auto 0;width:auto;max-width:none;max-height:calc(100dvh - var(--chrome));margin:0;padding:0;border:0;background:var(--bg);box-shadow:var(--shadow-card);overflow:auto;display:none}
+  .mobile-menu{position:fixed;inset:calc(var(--sp-16) + var(--tap) + 1px) 0 auto 0;width:auto;max-width:none;max-height:calc(100dvh - var(--sp-16) - var(--tap) - 1px);margin:0;padding:0;border:0;background:var(--bg);box-shadow:var(--shadow-card);overflow:auto;display:none}
   .mobile-menu[open]{display:block}
   .mobile-menu::backdrop{background:color-mix(in srgb,var(--ink) 32%,transparent)}
   .mobile-menu .mm-inner{padding:var(--sp-4) var(--sp-6) var(--sp-6)}
@@ -334,6 +329,7 @@ img{max-width:100%;height:auto;display:block}
   .stack-group.is-full{grid-column:span 1}
   .lane{grid-template-columns:1fr;gap:var(--sp-3)}
   .section{padding:var(--sp-16) 0}
+  #capabilities{padding-top:var(--sp-16)}
 }
 @media (max-width:640px){
   .wrap{padding:0 var(--sp-4)}
@@ -345,6 +341,10 @@ img{max-width:100%;height:auto;display:block}
   .caps{gap:var(--sp-6)}
   .mods{grid-template-columns:1fr}
   .stat{padding:var(--sp-2) 0}
+  .flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+  .flow-step{justify-content:center}
+  .flow-step:last-of-type{grid-column:1/-1}
+  .section-head{margin-bottom:var(--sp-6)}
   .flow-arrow{display:none}
   .cmd-list{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr;gap:var(--sp-6)}
@@ -354,7 +354,6 @@ img{max-width:100%;height:auto;display:block}
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
   .header,.btn,.copy-btn,.faq summary::after,.to-top{transition:none}
-  .faq details p{animation:none}
 }
 </style>
 </head>
@@ -952,13 +951,22 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   syncMirror();
   window.addEventListener('hashchange', syncMirror);
 
-  // 滚动后给吸顶导航加一层阴影，和正文分开
+  // 滚动后给吸顶导航加一层阴影，和正文分开（rAF 合帧，状态不变不写 class）
   var header = document.querySelector('.header');
+  var rafPending = false;
+  function applyScrollState() {
+    rafPending = false;
+    if (!header || !header.classList) return;
+    var want = window.scrollY > 6;
+    if (header.classList.contains('is-scrolled') !== want) header.classList.toggle('is-scrolled', want);
+  }
   function onScroll() {
-    if (header && header.classList) header.classList.toggle('is-scrolled', window.scrollY > 6);
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(applyScrollState);
   }
   window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  applyScrollState();
 
   if (burger && menu) {
     burger.addEventListener('click', function () {
