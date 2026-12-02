@@ -141,3 +141,5 @@ dist-demo/
 !/docs/demo/**
 # 设计审计产物（截图与基线，本地留存不上传）
 /docs/.hallmark/
+# 分享封面（og:image 引用，必须入库）
+!/docs/og-cover.png
