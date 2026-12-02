@@ -17,9 +17,9 @@
 
 <p>
   <b>Cloudflare</b>
-  <a href="https://xfwms.pages.dev/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei-xfwms.pages.dev/xfwms/"><b>🌐 官网</b></a>
   ·
-  <a href="https://xfwms.pages.dev/xfwms/demo/admin/"><b>🖥 后台演示</b></a>
+  <a href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/"><b>🖥 后台演示</b></a>
 </p>
 
 <sub>演示站免登录，自动进入 <code>demo</code> 账号；数据全部本地虚构，不请求后端。</sub>
