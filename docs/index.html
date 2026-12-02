@@ -231,10 +231,11 @@ img{max-width:100%;height:auto;display:block}
 /* ============ 快速开始 ============ */
 .start{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:var(--gap-grid);align-items:start;min-width:0}
 .start-side{display:grid;gap:var(--gap-grid);align-content:start;min-width:0}
-.steps{display:grid;gap:var(--sp-6);list-style:none}
-.step{min-width:0}
-.step h3{font-size:var(--fs-15);color:var(--ink);font-weight:600}
-.step p{font-size:var(--fs-14);color:var(--body);margin-top:var(--sp-1);line-height:1.75}
+.steps{display:grid;gap:0;list-style:none}
+.step{min-width:0;border-top:1px solid var(--line-2);padding:var(--sp-4) 0}
+.step:first-child{border-top:2px solid var(--ink)}
+.step h3{font-size:var(--fs-16);color:var(--ink);font-weight:600}
+.step p{font-size:var(--fs-14);color:var(--body);margin-top:var(--sp-2);line-height:1.75}
 .code-panel{background:var(--code-bg);border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden;margin-top:var(--sp-6)}
 .code-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line);background:var(--bg)}
 .code-title{font-family:var(--mono);font-size:var(--fs-12);color:var(--muted)}
@@ -256,9 +257,6 @@ img{max-width:100%;height:auto;display:block}
 .faq-grid .section-head{margin-bottom:0;max-width:none}
 .faq-grid .section-head h2{font-size:var(--fs-32);line-height:1.25}
 .faq{display:grid;gap:var(--sp-2)}
-.faq-points{list-style:none;margin-top:var(--sp-6);padding-top:var(--sp-4);border-top:1px solid var(--line);display:grid;gap:var(--sp-2)}
-.faq-points li{font-size:var(--fs-13);color:var(--muted);display:flex;gap:var(--sp-2);line-height:1.65}
-.faq-points li::before{content:"—";color:var(--amber-ink);flex:0 0 auto}
 .faq details{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-2) var(--sp-6)}
 .faq details[open]{border-color:var(--line-2)}
 .faq summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;min-height:var(--tap);font-size:var(--fs-15);font-weight:600;color:var(--ink)}
@@ -437,7 +435,7 @@ img{max-width:100%;height:auto;display:block}
     <div class="hero-grid">
       <div class="hero-copy">
         <h1>从入库单到库存流水，一套跑得通的 WMS</h1>
-        <p class="lead">九块能力拼成一条线：库存按总量、冻结、可用分开记，PDA 断网也能继续录单。</p>
+        <p class="lead">库存按总量、冻结、可用分开记，PDA 断网也能继续录单，异常和缺货都有去处。</p>
         <div class="hero-actions">
           <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">在线演示</a>
           <a class="hero-acct" href="demo/admin/" rel="noopener">演示账号 admin / 123456</a>
@@ -511,7 +509,7 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap">
     <div class="section-head">
       <h2>全链路有状态，异常也有去处</h2>
-      <p>列表能筛、详情能看下一步动作，取消与缺货都有记录和库存回滚。下面六条是这个系统真正稳住的地方。</p>
+      <p>列表能筛、详情能看到下一步动作，取消与缺货都有记录和库存回滚。六条都在仓库里跑通。</p>
     </div>
     <div class="caps">
       <article class="cap cap-lead">
@@ -525,23 +523,23 @@ img{max-width:100%;height:auto;display:block}
       </article>
       <article class="cap cap-mid">
         <h3>库存不超卖</h3>
-        <p>CAS（只更新没被别人改过的行）加幂等键，重复提交只算一次，请求全程贯穿 X-Request-Id。50 并发扣减实测 0 超卖。</p>
+        <p>CAS（只更新没被别人改过的行）加幂等键，重复提交只算一次。50 并发扣减实测 0 超卖，压测脚本在仓库 tools/perf，可以自己重跑。</p>
       </article>
       <article class="cap cap-mid">
         <h3>缺货不堵单</h3>
-        <p>允许部分分配，缺货按货品汇总留痕，剩余行继续拣货与交接，交接后才写出库完成。</p>
+        <p>允许部分分配：缺口按货品汇总留痕，剩余行继续拣货与交接，缺的货单独列出来等着补。</p>
       </article>
       <article class="cap cap-wide">
         <h3>上架有规则</h3>
-        <p>同货品合并、空库位、容量优先三选一，再校验授权、容量、承重、体积与冷链条件，不满足就不推荐。</p>
+        <p>同货品合并、空库位、容量优先三选一，再校验授权、承重、体积与冷链。</p>
       </article>
       <article class="cap cap-wide">
         <h3>多租户硬边界</h3>
         <p>tenant_id 行级隔离加 Sa-Token RBAC，越权与不存在统一返回 404，配额超限返回 6007。</p>
       </article>
       <article class="cap cap-wide">
-        <h3>现场与智能都不越权</h3>
-        <p>PDA 五流程带离线队列与设备绑定；AI 12 个只读工具走同一套权限；EMQX、MQTT 与 InfluxDB 接设备遥测与报警。</p>
+        <h3>三类接入同一套权限</h3>
+        <p>PDA 五流程带离线队列与设备绑定；AI 12 个只读工具；IoT 经 MQTT 接遥测与报警。三者的权限都由后端下发。</p>
       </article>
     </div>
   </div>
@@ -552,7 +550,7 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap">
     <div class="section-head">
       <h2>三条线，每一步都有下一步</h2>
-      <p>入库、出库、盘点各自有阶段计数、阶段条与下一步动作。取消只允许在尚未产生实绩、尚未开始拣货之前。</p>
+      <p>入库、出库、盘点各自有阶段计数、阶段条与下一步动作，每一步都能看到还剩什么没做。</p>
     </div>
     <div class="lanes">
       <div class="lane">
@@ -645,7 +643,7 @@ img{max-width:100%;height:auto;display:block}
     <div class="mods">
       <article class="mod">
         <h3>基础与作业</h3>
-        <p>仓库、库位、货品、货主、承运商等基础资料；入库单→收货→待上架→上架；出库单→分配→拣货→交接。取消只允许在未产生实绩、未开始拣货时执行。</p>
+        <p>仓库、库位、货品、货主、承运商等基础资料；入库单→收货→待上架→上架；出库单→分配→拣货→交接。</p>
       </article>
       <article class="mod">
         <h3>库存与现场</h3>
@@ -664,7 +662,7 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap">
     <div class="section-head">
       <h2>两个后端可分开部署，前端按路径分流</h2>
-      <p>没有堆框架，用的都是能长期维护的版本；中间件版本与仓库 pom 一致。</p>
+      <p>base 与 biz 各自部署，管理端与 PDA 按路径分流到对应接口；下面列的都是与仓库 pom 一致的版本。</p>
     </div>
     <div class="stack">
       <div class="stack-group is-full">
@@ -676,8 +674,6 @@ img{max-width:100%;height:auto;display:block}
           <span class="badge">Sa-Token <b>1.46.0</b></span>
           <span class="badge">MySQL <b>8.4.13 LTS</b></span>
           <span class="badge">Redis <b>8.10.3</b></span>
-          <span class="badge">springdoc</span>
-          <span class="badge">Actuator</span>
         </div>
       </div>
       <div class="stack-group">
@@ -723,8 +719,8 @@ img{max-width:100%;height:auto;display:block}
     <div class="start">
       <ol class="steps">
         <li class="step">
-          <h3>第一步：装依赖、起两个后端</h3>
-          <p>base 8773 负责登录、权限与主数据；biz 8774 负责入库、出库、库存、盘点、AI 与 IoT。</p>
+          <h3>第一步：起两个后端</h3>
+          <p>base 8773 管登录、权限与主数据；biz 8774 管入库、出库、库存、盘点、AI 与 IoT。</p>
         </li>
         <li class="step">
           <h3>第二步：起管理端与 PDA</h3>
@@ -745,7 +741,7 @@ img{max-width:100%;height:auto;display:block}
             <span class="badge">MySQL 8.4.13</span>
             <span class="badge">Redis 8.10.3</span>
           </div>
-          <p class="stack-note">建表脚本在本地 <code>docs/sql</code>，内部资料不随仓库分发。</p>
+          <p class="stack-note">建表脚本在仓库 <code>docs/sql</code>。</p>
         </aside>
         <aside class="env-card">
           <h3>端口与产物</h3>
@@ -786,11 +782,6 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
     <div class="section-head">
       <h2>哪里能用，哪里没验</h2>
       <p>写清楚边界比写十个「已完成」有用。下面六条都是当前真实状态。</p>
-      <ul class="faq-points">
-        <li>没验的事写清楚，不当成已完成</li>
-        <li>数字来自仓库内压测与测试记录，不写理论值</li>
-        <li>能跑通的范围是本地开发环境，不是生产</li>
-      </ul>
     </div>
     <div class="faq">
       <details open>
@@ -827,7 +818,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   <div class="wrap">
     <div>
       <h2>想动一下试试？在线演示随便改。</h2>
-      <p>演示站不接后端，所有数据是假的，改动<b>只存在你自己的浏览器里</b>；进去先到登录页，<b>账号 admin / 123456 已填好</b>，点「立即登录」就进后台；左下角有「重置演示数据」，随时回到种子。</p>
+      <p>演示站不接后端，改动<b>只存在你自己的浏览器里</b>；进去先到登录页，<b>账号 admin&nbsp;/&nbsp;123456 已填好</b>，点「立即登录」就进后台；左下角有「重置演示数据」，随时回到种子。</p>
     </div>
     <div class="cta-actions">
       <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">在线演示</a>
