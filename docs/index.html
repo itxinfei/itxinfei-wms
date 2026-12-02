@@ -392,7 +392,7 @@ img{max-width:100%;height:auto;display:block}
 
     <div class="head-actions">
       <div class="mirror" aria-label="站点镜像切换，同内容双站">
-        <a data-site="cf" href="https://xfwms.pages.dev/xfwms/">Cloudflare</a>
+        <a data-site="cf" href="https://itxinfei-xfwms.pages.dev/xfwms/">Cloudflare</a>
         <a data-site="gh" href="https://itxinfei.github.io/xfwms/">GitHub</a>
       </div>
       <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
@@ -418,7 +418,7 @@ img{max-width:100%;height:auto;display:block}
     </ul>
     <div class="mm-actions">
       <div class="mirror" aria-label="站点镜像切换">
-        <a data-site="cf" href="https://xfwms.pages.dev/xfwms/">Cloudflare Pages</a>
+        <a data-site="cf" href="https://itxinfei-xfwms.pages.dev/xfwms/">Cloudflare Pages</a>
         <a data-site="gh" href="https://itxinfei.github.io/xfwms/">GitHub Pages</a>
       </div>
       <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
@@ -901,7 +901,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
       <div class="footer-col">
         <h3>站点</h3>
         <ul>
-          <li><a href="https://xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare Pages</a></li>
+          <li><a href="https://itxinfei-xfwms.pages.dev/xfwms/" target="_blank" rel="noopener">Cloudflare Pages</a></li>
           <li><a href="https://itxinfei.github.io/xfwms/" target="_blank" rel="noopener">GitHub Pages</a></li>
           <li><a href="demo/admin/" rel="noopener">在线演示</a></li>
         </ul>
@@ -929,7 +929,7 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   var menu = document.getElementById('mobileMenu');
 
   // 两个镜像站互跳：保留当前路径与锚点，标出所在站
-  var MIRROR = { cf: 'https://xfwms.pages.dev', gh: 'https://itxinfei.github.io' };
+  var MIRROR = { cf: 'https://itxinfei-xfwms.pages.dev', gh: 'https://itxinfei.github.io' };
   var LABEL = { cf: 'Cloudflare Pages', gh: 'GitHub Pages' };
   var host = location.hostname;
   var cur = host.indexOf('pages.dev') > -1 ? 'cf' : 'gh';
