@@ -173,12 +173,13 @@ img{max-width:100%;height:auto;display:block}
 .section.is-soft{background:var(--bg-soft);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .section-head{max-width:46em;margin-bottom:var(--sp-12)}
 .section-head h2{font-size:var(--fs-40);line-height:1.2;color:var(--ink);font-weight:800;letter-spacing:-.01em}
+#edge .section-head h2,#modules .section-head h2{font-size:var(--fs-32)}
 .section-head p{margin-top:var(--sp-4);font-size:var(--fs-16);line-height:1.75}
 .section-head p b{color:var(--ink-2);font-weight:600}
 
 /* ============ 能力：12 列非对称排版，无卡片无图标块 ============ */
-.caps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);align-items:start;min-width:0}
-.cap{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0}
+.caps{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid);align-items:stretch;min-width:0}
+.cap{border-top:1px solid var(--line-2);padding-top:var(--sp-4);min-width:0;display:flex;flex-direction:column}
 .cap-lead{grid-column:span 6;border-top:2px solid var(--ink);padding-top:var(--sp-4)}
 .cap-mid{grid-column:span 3}
 .cap-wide{grid-column:span 4}
@@ -193,10 +194,10 @@ img{max-width:100%;height:auto;display:block}
 .lanes{display:grid;gap:var(--sp-8)}
 .lane{border-top:1px solid var(--line);padding-top:var(--sp-4);display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--gap-grid);align-items:center;min-width:0}
 .lane-title{font-size:var(--fs-14);font-weight:600;color:var(--amber-ink)}
-.flow{list-style:none;display:flex;align-items:center;gap:var(--sp-2);justify-content:space-between;flex-wrap:wrap;min-width:0}
-.flow-step{flex:0 0 auto;display:inline-flex;align-items:center;font-size:var(--fs-14);color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-1) var(--sp-3);min-width:0}
+.flow{list-style:none;display:flex;align-items:center;gap:var(--sp-1);justify-content:flex-start;flex-wrap:wrap;min-width:0}
+.flow-step{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-14);color:var(--ink-2);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--sp-1) var(--sp-3);min-width:0}
 .flow-step h3{font-size:var(--fs-14);font-weight:600;color:var(--ink-2);white-space:nowrap}
-.flow-arrow{flex:1 1 auto;min-width:var(--sp-6);color:var(--muted);display:flex;align-items:center;justify-content:flex-end;opacity:.7}
+.flow-arrow{flex:0 0 var(--sp-8);min-width:0;color:var(--muted);display:flex;align-items:center;justify-content:flex-end;opacity:.7}
 .flow-arrow::before{content:"";flex:1 1 auto;height:1px;background:var(--line-2);margin-right:var(--sp-1)}
 .flow-arrow svg{width:var(--sp-4);height:var(--sp-4);flex:0 0 auto}
 
@@ -209,6 +210,10 @@ img{max-width:100%;height:auto;display:block}
 .qa-a{font-size:var(--fs-15);color:var(--body);line-height:1.75;min-width:0}
 .qa-a em{font-style:normal;font-family:var(--mono);font-size:var(--fs-13);color:var(--amber-ink);background:var(--amber-soft);border-radius:var(--radius-sm);padding:0 var(--sp-1)}
 .qa-a strong{color:var(--ink-2);font-weight:600}
+.more-fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-2);min-height:var(--tap);padding:var(--sp-4) 0;font-size:var(--fs-14);font-weight:600;color:var(--amber-ink);border-bottom:1px solid var(--line)}
+.more-fold summary::-webkit-details-marker{display:none}
+.more-fold summary::after{content:'+';margin-left:auto;color:var(--muted);font-size:var(--fs-16);width:var(--sp-6);height:var(--sp-6);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--radius-pill);flex:0 0 auto}
+.more-fold[open] summary::after{content:'−';border-color:var(--amber);color:var(--amber-ink)}
 
 /* ============ 模块清单 ============ */
 .mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-8) var(--gap-grid)}
@@ -603,7 +608,7 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap">
     <div class="section-head">
       <h2>WMS 最容易翻车的九个地方</h2>
-      <p>下面每一条都对应仓库里已经实现的逻辑，不是待办。左侧是现场常见问题与对应代码位置，右侧是这套系统怎么接的。</p>
+      <p>先看最常翻的三个：库存口径、超卖、缺货堵单。其余六条都在仓库里实现完了，展开看同一个格式：左边是现场问题与代码位置，右边是这套系统怎么接的。</p>
     </div>
     <div class="qa">
       <div class="qa-row">
@@ -618,6 +623,8 @@ img{max-width:100%;height:auto;display:block}
         <div class="qa-q"><h3>缺货就整单堵住</h3><p class="qa-src">ShortageEntity / wms_shortage</p></div>
         <div class="qa-a">允许<strong>部分分配</strong>：缺口按货品汇总落 <em>wms_shortage</em>，剩余行继续拣货和交接，只有交接完成后才写出库完成；一条缺货卡不死整张出库单。</div>
       </div>
+      <details class="more-fold">
+      <summary>展开其余六个问题</summary>
       <div class="qa-row">
         <div class="qa-q"><h3>上架随手乱放</h3><p class="qa-src">merchant_putaway_rule 表</p></div>
         <div class="qa-a">每个仓库单独配置上架规则：<em>merge</em> 同货品合并优先、<em>empty</em> 空库位优先、<em>capacity</em> 容量优先。推荐前再校验货主授权、库位容量、承重、体积与冷链要求，不满足就不推荐。</div>
@@ -642,6 +649,7 @@ img{max-width:100%;height:auto;display:block}
         <div class="qa-q"><h3>现场只能靠 PDA</h3><p class="qa-src">wms-pda / uni-app</p></div>
         <div class="qa-a">uni-app 一套代码出 H5 和 App：收货、上架、拣货、交接、盘点五条流程都能在手持终端走完。未登记设备拒绝绑定，后登录账号会踢掉前一个；断网时离线队列可继续录单。</div>
       </div>
+      </details>
     </div>
   </div>
 </section>
@@ -651,7 +659,7 @@ img{max-width:100%;height:auto;display:block}
   <div class="wrap">
     <div class="section-head">
       <h2>九个模块，各自交代清楚</h2>
-      <p>后台左侧菜单按这九块组织，每一块都有列表、详情和真实可用的写接口，不是只有首页和一张空表。</p>
+      <p>后台左侧菜单按这九块组织，每一块都有列表、详情和真实可用的写接口。先列最常用的三块，其余六个展开看。</p>
     </div>
     <div class="mods">
       <article class="mod">
@@ -666,6 +674,10 @@ img{max-width:100%;height:auto;display:block}
         <h3>出库</h3>
         <p>出库单、库存分配、部分缺货、拣货任务、交接任务。取消只允许在未产生实绩、未开始拣货时执行，取消后回滚冻结量。</p>
       </article>
+    </div>
+      <details class="more-fold">
+      <summary>展开其余六个模块</summary>
+      <div class="mods">
       <article class="mod">
         <h3>库存</h3>
         <p>三口径库存、批次效期、安全库存、临期与过期标签、按仓库与货主筛范围、库存流水、冻结解冻、盘盈盘亏损益。</p>
@@ -690,6 +702,8 @@ img{max-width:100%;height:auto;display:block}
         <h3>IoT</h3>
         <p>EMQX、MQTT 接入设备状态、遥测与报警，InfluxDB 存时序。报警有规则、记录、趋势图和 P1 横幅，可按条件导出。</p>
       </article>
+    </div>
+      </details>
     </div>
   </div>
 </section>
