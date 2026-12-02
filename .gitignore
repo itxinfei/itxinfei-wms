@@ -139,3 +139,5 @@ dist-demo/
 # 演示站产物（含 js/css，必须入库，覆盖 /docs/**/*.js|css 规则）
 !/docs/demo/
 !/docs/demo/**
+# 设计审计产物（截图与基线，本地留存不上传）
+/docs/.hallmark/
