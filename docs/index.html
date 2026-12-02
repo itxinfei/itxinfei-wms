@@ -96,14 +96,8 @@ img{max-width:100%;height:auto;display:block}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--radius-sm)}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--sp-6);width:100%;min-width:0}
 
-/* ============ 平台栏：并入顶栏主行，与主按钮同款 ============ */
-.head-actions{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto}
-.mirror{display:inline-flex;align-items:stretch;border:1px solid var(--line-2);border-radius:var(--radius-sm);overflow:hidden;font-size:var(--fs-12);flex:0 0 auto}
-.mirror a{padding:var(--sp-1) var(--sp-3);color:var(--body);display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-left:1px solid var(--line-2);flex:0 0 auto;min-height:var(--sp-8)}
-.mirror a:first-child{border-left:0}
-.mirror a:hover{color:var(--amber-ink);background:var(--bg-soft)}
-.mirror a:active{background:var(--amber-soft)}
-.mirror a.is-cur{background:var(--amber-soft);color:var(--amber-ink);font-weight:600;cursor:default}
+/* ============ 平台栏：两个平台的演示站入口，并入顶栏主行 ============ */
+.plat{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto;min-width:0}
 .final-cta a:focus-visible{outline-color:var(--focus-inv)}
 
 /* ============ 顶栏 ============ */
@@ -124,7 +118,6 @@ img{max-width:100%;height:auto;display:block}
 .nav{display:flex;align-items:center;gap:var(--sp-6);margin:0 auto;min-width:0}
 .nav a{font-size:var(--fs-14);color:var(--body);padding:var(--sp-1) 0;white-space:nowrap;transition:color .15s ease,box-shadow .15s ease}
 .nav a:hover{color:var(--ink);box-shadow:0 2px 0 0 var(--amber)}
-.head-actions{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto}
 .mm-repo{font-size:var(--fs-12);color:var(--body);border:1px solid var(--line-2);border-radius:var(--radius-sm);padding:var(--sp-1) var(--sp-3);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);font-size:var(--fs-14);font-weight:600;padding:var(--sp-2) var(--sp-4);min-height:var(--tap);border-radius:var(--radius-pill);border:1px solid transparent;transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .12s ease-out;white-space:nowrap;flex:0 0 auto;cursor:pointer}
 .btn-primary{background:var(--amber);color:var(--ink);border-color:var(--amber)}
@@ -152,13 +145,10 @@ img{max-width:100%;height:auto;display:block}
 .hero{min-height:calc(100svh - var(--chrome));display:flex;flex-direction:column;padding:var(--sp-1) 0}
 .hero .wrap{flex:1 1 auto;display:flex;flex-direction:column}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap-grid);align-items:stretch;width:100%;min-width:0;flex:1 1 auto}
-.hero-copy{min-width:0;overflow-wrap:break-word;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-start;gap:var(--sp-2)}
+.hero-copy{min-width:0;overflow-wrap:break-word;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:var(--sp-2)}
 .hero h1{font-size:clamp(var(--fs-32),4.6vw,var(--fs-52));line-height:1.08;color:var(--ink);font-weight:800;letter-spacing:-.025em;font-optical-sizing:auto}
 .lead{font-size:var(--fs-18);color:var(--body);max-width:32em;margin-top:var(--sp-4);line-height:1.65}
-.hero-actions{display:flex;align-items:center;gap:var(--sp-3);margin-top:auto;flex-wrap:wrap;padding-top:var(--sp-6)}
-.hero-acct{display:inline-flex;align-items:center;min-height:var(--tap);font-size:var(--fs-15);color:var(--amber-ink);text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--amber-ink) 50%,transparent);text-underline-offset:4px}
-.hero-acct:hover{color:var(--ink);text-decoration-color:var(--amber-ink)}
-.hero-acct-row{margin-top:var(--sp-1)}
+.hero-actions{display:flex;align-items:center;gap:var(--sp-3);margin-top:var(--sp-4);flex-wrap:wrap;padding-top:var(--sp-6)}
 .loc-figure{align-self:center;background:var(--bg-soft);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-8);margin:0;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .loc-figure svg{width:100%;height:auto;display:block}
 .loc-figure text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
@@ -321,6 +311,7 @@ img{max-width:100%;height:auto;display:block}
 @media (max-width:1100px){
   .nav{display:none}
   .header-in{justify-content:space-between;gap:var(--sp-3)}
+  .plat{margin-left:auto}
   .burger{display:flex}
   .mobile-menu{position:fixed;inset:calc(var(--sp-16) + 1px) 0 auto 0;width:auto;max-width:none;max-height:calc(100dvh - var(--sp-16) - 1px);margin:0;padding:0;border:0;background:var(--bg);box-shadow:var(--shadow-card);overflow:auto;display:none}
   .mobile-menu[open]{display:block}
@@ -330,8 +321,7 @@ img{max-width:100%;height:auto;display:block}
   .mobile-menu ul{list-style:none;display:grid;gap:0}
   .mobile-menu ul a{font-size:var(--fs-15);color:var(--ink-2);display:block;padding:var(--sp-3) 0}
   .mobile-menu .mm-actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line)}
-  .mobile-menu .mirror{display:flex;width:100%}
-  .mobile-menu .mirror a{flex:1 1 0;justify-content:center;padding:var(--sp-1) var(--sp-2)}
+  .mobile-menu .plat{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);width:100%}
   .mobile-menu .mm-actions .btn{width:100%}
 }
 @media (max-width:980px){
@@ -353,12 +343,13 @@ img{max-width:100%;height:auto;display:block}
 }
 @media (max-width:640px){
   .wrap{padding:0 var(--sp-4)}
-  /* 窄屏顶栏：logo、在线演示、汉堡排一行，镜像切换收进移动菜单 */
+  /* 窄屏顶栏分两行：logo 与汉堡一行，两个平台演示入口独占第二行 */
   :root{--chrome:113px}
   .header-in{height:auto;flex-wrap:wrap;row-gap:var(--sp-2);padding-block:var(--sp-2)}
-  .head-actions .mirror{display:none}
+  .brand{order:0}
+  .burger{order:1;margin-left:auto}
+  .plat{order:2;flex:1 1 100%;width:100%;justify-content:flex-start;margin-left:0}
   .hero-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:var(--sp-2)}
-  .hero-actions .btn-primary{grid-column:1/-1}
   .hero h1{font-size:var(--fs-32)}
   .lead{font-size:var(--fs-15)}
   .section-head h2{font-size:var(--fs-24)}
@@ -376,6 +367,7 @@ img{max-width:100%;height:auto;display:block}
   .footer-grid{grid-template-columns:1fr;gap:var(--sp-6)}
   .final-cta{padding:var(--sp-12) 0}
   .final-cta h2{font-size:var(--fs-24)}
+  .final-cta .cta-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:var(--sp-2)}
 }
 @media (prefers-reduced-motion: reduce){
   html{scroll-behavior:auto}
@@ -414,16 +406,14 @@ img{max-width:100%;height:auto;display:block}
       <a href="#faq">边界</a>
     </nav>
 
-    <div class="head-actions">
-      <div class="mirror" aria-label="站点镜像切换，同内容双站">
-        <a data-site="cf" href="https://itxinfei-xfwms.pages.dev/xfwms/">Cloudflare</a>
-        <a data-site="gh" href="https://itxinfei.github.io/xfwms/">GitHub</a>
-      </div>
-      <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
-      <button class="burger" id="burger" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileMenu">
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
-      </button>
-    </div>
+    <nav class="plat" aria-label="在线演示入口">
+      <a class="btn btn-primary btn-sm" href="https://itxinfei.github.io/xfwms/demo/admin/" rel="noopener">GitHub 在线演示</a>
+      <a class="btn btn-primary btn-sm" href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/" rel="noopener">Cloudflare 在线演示</a>
+    </nav>
+
+    <button class="burger" id="burger" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="mobileMenu">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.6"/></svg>
+    </button>
   </div>
 
   <dialog class="mobile-menu" id="mobileMenu" aria-label="站点导航" closedby="any">
@@ -442,11 +432,10 @@ img{max-width:100%;height:auto;display:block}
       <li><a href="#faq">边界</a></li>
     </ul>
     <div class="mm-actions">
-      <div class="mirror" aria-label="站点镜像切换">
-        <a data-site="cf" href="https://itxinfei-xfwms.pages.dev/xfwms/">Cloudflare Pages</a>
-        <a data-site="gh" href="https://itxinfei.github.io/xfwms/">GitHub Pages</a>
-      </div>
-      <a class="btn btn-primary" href="demo/admin/" rel="noopener">在线演示</a>
+      <nav class="plat" aria-label="在线演示入口">
+        <a class="btn btn-primary" href="https://itxinfei.github.io/xfwms/demo/admin/" rel="noopener">GitHub 在线演示</a>
+        <a class="btn btn-primary" href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/" rel="noopener">Cloudflare 在线演示</a>
+      </nav>
       <a class="mm-repo" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
       <a class="mm-repo" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
     </div>
@@ -463,11 +452,9 @@ img{max-width:100%;height:auto;display:block}
         <h1>从入库单到库存流水，一套跑得通的 WMS</h1>
         <p class="lead">给中小仓库、以及做仓储系统出租的团队用。收货、上架、拣货、交接、盘点全流程能走完，库存按总量、冻结、可用分开记，手持终端断网也能继续录单。</p>
         <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">在线演示</a>
           <a class="btn btn-repo btn-lg" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener noreferrer"><svg class="ico-gitee" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.984 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.016 0zm6.09 5.333c.328 0 .593.266.592.593v1.482a.594.594 0 0 1-.593.592H9.777c-.982 0-1.778.796-1.778 1.778v5.63c0 .327.266.592.593.592h5.63c.982 0 1.778-.796 1.778-1.778v-.296a.593.593 0 0 0-.592-.593h-4.15a.592.592 0 0 1-.592-.592v-1.482a.593.593 0 0 1 .593-.592h6.815c.327 0 .593.265.593.592v3.408a4 4 0 0 1-4 4H5.926a.593.593 0 0 1-.593-.593V9.778a4.444 4.444 0 0 1 4.445-4.444h8.296Z"/></svg>Gitee</a>
           <a class="btn btn-repo btn-lg" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener noreferrer"><svg class="ico-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>GitHub</a>
         </div>
-        <p class="hero-acct-row"><a class="hero-acct" href="demo/admin/" rel="noopener">演示账号 admin / 123456</a></p>
       </div>
 
       <figure class="loc-figure">
@@ -786,7 +773,7 @@ img{max-width:100%;height:auto;display:block}
         </li>
         <li class="step">
           <h3>第三步：用内置账号进后台</h3>
-          <p>源码开发环境租户 <code>default</code>、账号 <code>admin / 123456</code>；在线演示是租户 <code>DEMO</code> 加同一套账号密码，登录页已经预填好，直接点「立即登录」进后台。生产必须换掉。</p>
+          <p>源码开发环境租户 <code>default</code>、账号 <code>admin / 123456</code>，登录后即可建仓建库；生产环境必须换掉。</p>
         </li>
       </ol>
 
@@ -880,12 +867,12 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   <div class="wrap">
     <div>
       <h2>想动一下试试？在线演示随便改。</h2>
-      <p>演示站不接后端，改动<b>只存在你自己的浏览器里</b>；进去先到登录页，<b>账号 admin&nbsp;/&nbsp;123456 已填好</b>，点「立即登录」就进后台；左下角有「重置演示数据」，随时回到种子。</p>
+      <p>演示站不接后端，改动<b>只存在你自己的浏览器里</b>；进去就是登录页，<b>账号已预填</b>，点「立即登录」直接进后台；左下角有「重置演示数据」，随时回到种子。</p>
     </div>
     <div class="cta-actions">
-      <a class="btn btn-primary btn-lg" href="demo/admin/" rel="noopener">在线演示</a>
-      <a class="btn btn-on-dark btn-lg" href="https://gitee.com/itxinfei/xfwms" target="_blank" rel="noopener">Gitee</a>
-      <a class="btn btn-on-dark btn-lg" href="https://github.com/itxinfei/xfwms" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary btn-lg" href="https://itxinfei.github.io/xfwms/demo/admin/" target="_blank" rel="noopener">GitHub 在线演示</a>
+      <a class="btn btn-primary btn-lg" href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/" target="_blank" rel="noopener">Cloudflare 在线演示</a>
+    </div>
     </div>
   </div>
 </div>
@@ -920,7 +907,8 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
       <div class="footer-col">
         <h3>入口</h3>
         <ul>
-          <li><a href="demo/admin/" rel="noopener">在线演示</a></li>
+          <li><a href="https://itxinfei.github.io/xfwms/demo/admin/" target="_blank" rel="noopener">GitHub 在线演示</a></li>
+          <li><a href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/" target="_blank" rel="noopener">Cloudflare 在线演示</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -944,29 +932,6 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   var pre = document.getElementById('quickstartCode');
   var burger = document.getElementById('burger');
   var menu = document.getElementById('mobileMenu');
-
-  // 两个镜像站互跳：保留当前路径与锚点，标出所在站
-  var MIRROR = { cf: 'https://itxinfei-xfwms.pages.dev', gh: 'https://itxinfei.github.io' };
-  var LABEL = { cf: 'Cloudflare Pages', gh: 'GitHub Pages' };
-  var host = location.hostname;
-  var cur = host.indexOf('pages.dev') > -1 ? 'cf' : 'gh';
-
-  function syncMirror() {
-    var path = location.pathname.indexOf('/xfwms') === 0 ? location.pathname : '/xfwms' + location.pathname;
-    document.querySelectorAll('.mirror a[data-site]').forEach(function (a) {
-      var site = a.getAttribute('data-site');
-      if (site === cur) {
-        a.classList.add('is-cur');
-        a.setAttribute('aria-current', 'true');
-        a.removeAttribute('href');
-      } else {
-        a.href = MIRROR[site] + path + location.search + location.hash;
-        a.setAttribute('title', '切到 ' + LABEL[site] + '（同内容镜像站）的同一页面');
-      }
-    });
-  }
-  syncMirror();
-  window.addEventListener('hashchange', syncMirror);
 
   // 滚动后给吸顶导航加一层阴影，和正文分开（rAF 合帧，状态不变不写 class）
   var header = document.querySelector('.header');
