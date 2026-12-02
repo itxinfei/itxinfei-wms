@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>页面不存在 · 心飞仓储 WMS</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFFFF">
+<style>
+:root{
+  --bg:#FFFFFF;
+  --ink:#0D1B26;
+  --ink-2:#1E2F3D;
+  --body:#48596A;
+  --muted:#5F6F7D;
+  --line:#E4EAF0;
+  --line-2:#CFD9E2;
+  --amber:#F5A600;
+  --amber-ink:#8A5A00;
+  --amber-soft:#FFF6E2;
+  --radius-md:8px;
+  --radius-lg:12px;
+  --radius-pill:999px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px; --sp-12:48px;
+  --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:grid;place-items:center;padding:var(--sp-6);background:
+  radial-gradient(900px 320px at 80% -10%, color-mix(in srgb, var(--amber) 12%, var(--bg)) 0%, transparent 60%),
+  var(--bg);
+  color:var(--body);font-family:var(--sans);line-height:1.7;-webkit-font-smoothing:antialiased}
+main{max-width:560px;width:100%}
+.eyebrow{display:inline-flex;align-items:center;gap:var(--sp-2);font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--amber-ink)}
+.eyebrow::before{content:"";width:var(--sp-6);height:2px;background:var(--amber)}
+h1{font-size:clamp(28px, 6vw, 40px);line-height:1.2;letter-spacing:-.02em;font-weight:800;color:var(--ink);margin:var(--sp-4) 0}
+p{font-size:16px}
+.hint{margin-top:var(--sp-6);font-size:13px;color:var(--muted)}
+.hint code{font-family:var(--mono);font-size:12px;background:var(--amber-soft);color:var(--amber-ink);border-radius:var(--radius-sm, 4px);padding:0 var(--sp-1)}
+.actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-6)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-pill);border:1px solid transparent;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.btn-primary{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.btn-primary:hover{background:#D98B00;color:var(--ink)}
+.btn-ghost{background:var(--bg);color:var(--ink-2);border-color:var(--line-2)}
+.btn-ghost:hover{border-color:var(--amber);color:var(--amber-ink)}
+:focus-visible{outline:2px solid var(--amber-ink);outline-offset:3px;border-radius:var(--radius-md)}
+</style>
+</head>
+<body>
+<main>
+  <span class="eyebrow">404 · NOT FOUND</span>
+  <h1>这个地址没有页面</h1>
+  <p>可能是链接过期、地址拼错，或者这个页面还没发布。下面几个入口都能回去，站点只有官网和在线演示两块。</p>
+  <div class="actions">
+    <a class="btn btn-primary" id="home" href="/xfwms/">回到官网首页</a>
+    <a class="btn btn-ghost" id="demo" href="/xfwms/demo/admin/">在线演示</a>
+    <a class="btn btn-ghost" href="https://gitee.com/itxinfei/xfwms" rel="noopener">Gitee</a>
+    <a class="btn btn-ghost" href="https://github.com/itxinfei/xfwms" rel="noopener">GitHub</a>
+  </div>
+  <p class="hint">当前站点根路径是 <code id="baseText">/xfwms/</code>，地址栏改回这一段就能打开。</p>
+</main>
+<script>
+(function () {
+  var p = location.pathname;
+  var base = p.indexOf('/xfwms/') === 0 ? '/xfwms/' : '/';
+  document.getElementById('home').setAttribute('href', base);
+  document.getElementById('demo').setAttribute('href', base + 'demo/admin/');
+  document.getElementById('baseText').textContent = base;
+})();
+</script>
+</body>
+</html>
