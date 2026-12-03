@@ -314,6 +314,10 @@ img{max-width:100%;height:auto;display:block}
 .footer-col ul{list-style:none;display:grid;gap:var(--sp-2)}
 .footer-col a{font-size:var(--fs-14);color:var(--body)}
 .footer-col a:hover{color:var(--amber-ink)}
+.footer-contact{margin-top:var(--sp-4);display:grid;gap:var(--sp-1);font-size:var(--fs-13);color:var(--muted);line-height:1.7;max-width:26em}
+.footer-contact b{color:var(--body);font-weight:600}
+.footer-contact a{color:var(--body);overflow-wrap:anywhere}
+.footer-contact a:hover{color:var(--amber-ink)}
 .license{margin-top:var(--sp-12);padding-top:var(--sp-6);border-top:1px solid var(--line);font-size:var(--fs-12);color:var(--muted);display:flex;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap}
 .license-right{display:inline-flex;align-items:center;gap:var(--sp-6);flex-wrap:wrap}
 .to-top{color:var(--body);transition:color .15s ease}
@@ -943,8 +947,16 @@ mvn -f wms-biz-server/pom.xml spring-boot:run    # biz 8774</code></pre>
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <span class="brand-glyph">WMS</span><span class="brand-txt"><b>心飞仓储</b><i>WMS</i></span>
+        <a class="brand" href="#top" aria-label="心飞仓储 WMS 回到顶部">
+          <span class="brand-glyph">WMS</span><span class="brand-txt"><b>心飞仓储</b><i>WMS</i></span>
+        </a>
         <p>多租户仓储执行系统。入库、上架、拣货、交接、盘点一整条线，库存三口径分开记，PDA 断网也能继续录单。</p>
+        <div class="footer-contact">
+          <span>作者：心飞为你飞・itxinfei</span>
+          <span>邮箱：<a href="mailto:747011882@qq.com">747011882@qq.com</a></span>
+          <span>Q Q：747011882・Q群：661543188</span>
+          <span>来信请说明来意 —— 项目问题、使用反馈或合作。</span>
+        </div>
       </div>
       <div class="footer-col">
         <h3>页面</h3>
