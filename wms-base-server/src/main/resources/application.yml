@@ -90,7 +90,7 @@ info:
 logging:
   level:
     root: info
-    com.itxinfei.wms: debug
-    com.itxinfei.wms.dao: debug
+    com.itxinfei.xfwms: debug
+    com.itxinfei.xfwms.dao: debug
   pattern:
     level: "%5p [%X{traceId:-}]"

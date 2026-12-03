@@ -108,6 +108,6 @@ info:
 logging:
   level:
     root: info
-    com.itxinfei.wms: debug
+    com.itxinfei.xfwms: debug
   pattern:
     level: "%5p [%X{traceId:-}]"
