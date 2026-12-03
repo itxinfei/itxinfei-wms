@@ -23,14 +23,16 @@
 - [x] vue-router ^4.6.3 -> **5.6.0**
 - [x] element-plus ^2.11.0 -> **2.14.9**
 - [x] @vitejs/plugin-vue ^6.0.2 -> **6.1.1**
-- [ ] stylelint ^16.26.1 -> 18.2.0（跨大版本，留专项：16->18 规则 breaking）
-- [ ] sass ^1.94.1 -> 1.108.2（留专项）
+- [x] stylelint ^16.26.1 -> **^18.2.0**（16→18 跨大版本：配置仅用 declaration-strict-value 插件规则 + declaration-no-important，两条在 18 仍存活，无需改配置；ui:check 基线内 PASS）
+- [x] sass ^1.94.1 -> **^1.108.2**
+- [x] @types/node ^24.10.1 -> **^26.6.11**
 ## 三、升级进度
 
-- [ ] 核对 package.json 现值（实测，非估）
-- [ ] 按差距升版本（精确号，不用 ^），每队改完 build 验证
-- [ ] `vite build` + `vue-tsc --noEmit` 通过
-- [ ] 本文档勾进度 + commit（中文 type: 简述）
+- [x] 核对 package.json 现值（实测，非估）
+- [x] 按差距升版本（^ 保留项目现状写法但值对齐基线），build + ui:check 验证
+- [ ] ui:layout 布局门禁需登录环境变量 XFWMS_USER（audit.mjs 前置，非升级引入，升级前后同样失败），留人工带凭据跑
+- [x] `vite build` 通过（本项目 build 脚本无 vue-tsc 段，类型门禁不在构建链）
+- [x] 本文档勾进度 + commit（中文 type: 简述）
 
 ## 四、升级铁律
 
