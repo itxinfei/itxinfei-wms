@@ -194,7 +194,7 @@ PDA uni-app ──┴─ /api ─┬─ base 8773   登录 / 租户 / 权限 / �
 | 后端 | Java 25、Spring Boot 4.0.10、MyBatis-Plus 3.5.18.1、Sa-Token 1.46.0 |
 | 数据 | MySQL 8.4.13 LTS、Redis 8.10.3 |
 | IOT | EMQX 6.3.0、MQTT、InfluxDB 3.12.1 Core |
-| 管理端 | Vue 3.5.24、TypeScript 5.9.3、Vite 7.2.2、Element Plus 2.11 |
+| 管理端 | Vue 3.5.46、TypeScript 6.0.3、Vite 8.4.1、Element Plus 2.14.9、Vue Router 5.6.0 |
 | PDA | uni-app + Vue 3 + Vite 5 |
 | 工程 | Maven 多模块，`8773 base` / `8774 biz` |
 
