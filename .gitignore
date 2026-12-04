@@ -146,3 +146,13 @@ dist-demo/
 # 官网界面预览截图（docs/index.html 引用，必须入库）
 !/docs/img/ui/
 !/docs/img/ui/**
+
+# --- Astro 官网构建产物必须入库：GH Pages 只托管 docs，忽略会导致白屏 ---
+!/docs/_astro/
+!/docs/_astro/**
+!/docs/logo-light.png
+!/docs/logo-dark.png
+!/docs/xfwms-workbench.png
+!/docs/sitemap-*.xml
+!/docs/_headers
+!/docs/_redirects

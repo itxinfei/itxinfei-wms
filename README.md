@@ -22,7 +22,7 @@
   <a href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/"><b>🖥 后台演示</b></a>
 </p>
 
-<sub>演示站免登录，自动进入 <code>demo</code> 账号；数据全部本地虚构，不请求后端。</sub>
+<sub>演示站先登录，统一账号 <code>admin</code> / 密码 <code>123456</code>；数据全部本地虚构，不请求后端。</sub>
 
 ![Java 25](https://img.shields.io/badge/Java-25-2563eb?style=flat-square)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-2563eb?style=flat-square)
@@ -248,3 +248,4 @@ npm run dev:h5
 Apache-2.0，见 [LICENSE](LICENSE)。
 
 仓库：[https://gitee.com/itxinfei/xfwms](https://gitee.com/itxinfei/xfwms)
+

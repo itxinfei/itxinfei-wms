@@ -7,10 +7,62 @@
 <meta name="description" content="心飞仓储PDA演示：收货、上架、拣货、交接、盘点五条流程的任务台。">
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="../assets/demo.css">
+<style>
+  .pda-gate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#f5f7fb;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .pda-gate-card{width:100%;max-width:360px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 24px;box-shadow:0 18px 44px -30px rgba(15,23,42,.35)}
+  .pda-gate-brand{display:flex;align-items:center;gap:10px;color:#2563eb;font-weight:700;font-size:15px;letter-spacing:.02em}
+  .pda-gate-brand i{display:inline-flex;width:32px;height:32px;border-radius:9px;background:#2563eb;color:#fff;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+  .pda-gate h1{margin:20px 0 6px;font-size:22px;line-height:1.3;color:#0f172a}
+  .pda-gate p{margin:0;color:#64748b;font-size:13px;line-height:1.7}
+  .pda-field{display:block;margin-top:16px}
+  .pda-field span{display:block;font-size:12px;color:#475569;margin-bottom:6px}
+  .pda-field input{width:100%;box-sizing:border-box;height:42px;border:1px solid #cbd5e1;border-radius:9px;padding:0 12px;font-size:15px;color:#0f172a;background:#fff}
+  .pda-field input:focus{outline:2px solid #2563eb;outline-offset:1px;border-color:#2563eb}
+  .pda-gate button{width:100%;height:44px;margin-top:20px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+  .pda-gate button:active{transform:scale(.985)}
+  .pda-gate .err{min-height:18px;margin-top:10px;color:#dc2626;font-size:12px}
+  .pda-gate .note{margin-top:14px;color:#94a3b8;font-size:12px;line-height:1.7}
+</style>
 </head>
 <body>
+<div class="pda-gate" id="pda-gate">
+  <div class="pda-gate-card">
+    <div class="pda-gate-brand"><i>WMS</i>心飞仓储 · PDA 演示</div>
+    <h1>登录 PDA 任务台</h1>
+    <p>收货 / 上架 / 拣货 / 交接 / 盘点，五条流程都在这一屏。</p>
+    <label class="pda-field"><span>账号</span><input id="pda-user" value="admin" autocomplete="username"></label>
+    <label class="pda-field"><span>密码</span><input id="pda-pass" type="password" value="123456" autocomplete="current-password"></label>
+    <button id="pda-login-btn" type="button">登录</button>
+    <div class="err" id="pda-err"></div>
+    <p class="note">演示环境 · 心飞软件；数据全部本地虚构，不写入任何后端。</p>
+  </div>
+</div>
 <div id="app"></div>
 <script id="demo-data" type="application/json">{"mode":"mobile","project":"xfwms","name":"心飞仓储","glyph":"WMS","brand":"#2563EB","page":"1 号仓 · A 区","clock":"09:42","tabs":["收货","上架","拣货","交接","盘点"],"cards":[{"title":"ASN-20261202-018 · 立白华中仓","meta":"预约 09:30 · 预计 12 箱 / 96 件","status":"待收货","tone":"warn","tab":"收货","rows":[["收货月台","D-02"],["到货方式","整车 · 厢式货车"],["温控要求","常温"]],"actions":["开始收货"],"primary":0},{"title":"上架 · 收货单 ASN-018","meta":"24 件待上架 · 已扫 0/24","status":"待上架","tone":"brand","tab":"上架","rows":[["推荐库位","A-01-03 / A-02-05"],["商品","洗护套装 SKU-4821"],["批次","B20261128 · 效期 2027-11"]],"actions":["扫库位上架"],"primary":0},{"title":"PK-20261202-041 · 波次 W3","meta":"12 行 / 28 件 · 已拣 9 行","status":"进行中","tone":"brand","tab":"拣货","rows":[["拣货位","B-04-02 → B-06-01"],["订单","3 张（达人专营店）"],["复核","扫件码逐件核对"]],"actions":["继续拣货"],"primary":0},{"title":"HO-20261202-009 · 顺丰","meta":"18 件 · 装车口 T-01","status":"待交接","tone":"warn","tab":"交接","rows":[["司机","王师傅 · 鄂 A·3F27"],["面单","已打印 18/18"],["异常","1 件外箱破损待确认"]],"actions":["扫码交接"],"primary":0},{"title":"PD-20261202-004 · A 区抽查","meta":"08–12 货架 · 30 个库位","status":"差异 2","tone":"down","tab":"盘点","rows":[["已盘","22/30 库位"],["差异","A-09-02 少 1 件 · A-11-04 多 2 件"],["处理","提交差异单转损益"]],"actions":["进入盘点"],"primary":0}],"tabbar":["任务","扫码","我的"]}</script>
-<script src="../assets/demo.js"></script>
+<script>
+(function () {
+  var KEY = 'xfwms:pda:authed';
+  var gate = document.getElementById('pda-gate');
+  function load() {
+    if (document.getElementById('pda-app-js')) return;
+    var s = document.createElement('script');
+    s.id = 'pda-app-js';
+    s.src = '../assets/demo.js';
+    document.body.appendChild(s);
+  }
+  if (sessionStorage.getItem(KEY) === '1') { gate.style.display = 'none'; load(); return; }
+  document.getElementById('pda-login-btn').addEventListener('click', function () {
+    var u = document.getElementById('pda-user').value.trim();
+    var p = document.getElementById('pda-pass').value;
+    if (u === 'admin' && p === '123456') {
+      sessionStorage.setItem(KEY, '1');
+      gate.style.display = 'none';
+      load();
+      return;
+    }
+    document.getElementById('pda-err').textContent = '账号或密码不对，演示账号 admin / 123456';
+  });
+})();
+</script>
 </body>
 </html>
