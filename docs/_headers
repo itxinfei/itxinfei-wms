@@ -1,2 +1,52 @@
+# Cloudflare Pages 响应头规则
+#
+# Pages 默认给所有文件发 Cache-Control: public, max-age=0, must-revalidate，
+# 带内容哈希的 js/css/图片每次都要重新协商。这里按「文件名带 hash = 内容永不变」长缓存，HTML 短缓存。
+# 约束：_headers 每条 URL 只允许一个 *（官方文档），多通配规则无效，因此按实际目录逐条写；上限 100 条。
+# 说明：_redirects 会把 /xfwms/** 内部重写到 /**，两套路径各写一份。
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# 演示端静态资源
+/xfwms/demo/admin/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/demo/admin/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/xfwms/demo/admin/img/brand/*
+  Cache-Control: public, max-age=31536000, immutable
+/demo/admin/img/brand/*
+  Cache-Control: public, max-age=31536000, immutable
+/xfwms/demo/admin/img/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+/demo/admin/img/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+/xfwms/demo/admin/tinymce/langs/*
+  Cache-Control: public, max-age=31536000, immutable
+/demo/admin/tinymce/langs/*
+  Cache-Control: public, max-age=31536000, immutable
+/xfwms/demo/admin/tinymce/skins/*
+  Cache-Control: public, max-age=31536000, immutable
+/demo/admin/tinymce/skins/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 官网图片
+/xfwms/screenshots/*
+  Cache-Control: public, max-age=604800
+/screenshots/*
+  Cache-Control: public, max-age=604800
+/xfwms/brand/*
+  Cache-Control: public, max-age=604800
+/brand/*
+  Cache-Control: public, max-age=604800
+
+# HTML 保持短缓存，发版即生效
+/xfwms/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Astro 构建产物
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
