@@ -247,6 +247,15 @@ npm run dev:h5
 - 租户配额锁是单实例 JVM 锁，多实例部署要换成数据库行锁或分布式锁。
 - 没做生产部署和长时间稳定性压测，不能按生产可用宣传。
 
+## 联系
+
+技术问题、bug 反馈、合作与闭源商用授权，都可以直接找我：
+
+- 邮箱：[747011882@qq.com](mailto:747011882@qq.com)
+- QQ：747011882 · QQ 群：[661543188](https://qm.qq.com/cgi-bin/qm/qr?k=gNgch-wCkfUu-QbI7DZSudrax2BN7vY0)
+- 微信公众号：心飞为你飞
+- Gitee：[gitee.com/itxinfei](https://gitee.com/itxinfei) · GitHub：[github.com/itxinfei](https://github.com/itxinfei)
+
 ## License
 
 Apache-2.0，见 [LICENSE](LICENSE)。
