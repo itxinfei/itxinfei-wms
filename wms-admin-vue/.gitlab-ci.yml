@@ -6,11 +6,11 @@ build-develop:
   script:
     - yarn --registry https://registry.npm.taobao.org
     - yarn build:prod
-    # wms-admin.itheima.net
+    # xinfei-wms-admin
     - sudo rm -rf /data/nginx/html/${CI_PROJECT_NAME}/*
     - sudo cp -rf ./dist/* /data/nginx/html/${CI_PROJECT_NAME}/
     - sudo chown nginx.nginx -R /data/nginx/html/${CI_PROJECT_NAME}
-    # wms-admin-mock.itheima.net
+    # xinfei-wms-admin-mock
     - sudo rm -rf /data/nginx/html/${CI_PROJECT_NAME}-mock/*
     - sudo cp -rf ./dist/* /data/nginx/html/${CI_PROJECT_NAME}-mock/
     - sudo chown nginx.nginx -R /data/nginx/html/${CI_PROJECT_NAME}-mock
