@@ -1,5 +1,5 @@
 {
-  "name": "wms-admin",
+  "name": "itxinfei-wms-admin",
   "version": "1.0.0",
   "private": true,
   "description": "心飞 WMS 管理端（Vue3 + TypeScript + Vite + Element Plus）",
