@@ -105,7 +105,7 @@ export function validateLoginUser(rule: any, value: any, callback: any) {
 // 校验规则：   -----   1.不能为空，为空提示2.密码不一致提示
 export function validateLoginPwd(rule: any, value: any, callback: any) {
   if (value) {
-    if (value === '111111' || value === '888itcast.CN764%...') {
+    if (value === '111111' || value === '888itxinfei.CN764%...') {
       callback()
     } else {
       callback(new Error('密码错误，请重新输入'))

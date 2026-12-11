@@ -6,15 +6,15 @@
 
 - 前端+mock
 
-https://wms-admin-mock.itheima.net
+
 
 - 前端+java-api
 
-https://wms-admin.itheima.net
+
 
 ## sonar
 
-http://sonar.research.itheima.net/dashboard?id=gitlab%3Adevelop%3Aproject-wms-admin-vue-ts
+
 
 ## 产品设计
 
@@ -31,11 +31,11 @@ https://shimo.im/sheets/VMAPVmzvBPfNB9qg/MODOC
 
 # git
 
-http://git.itcast.cn/development/project-wms-admin-vue-ts
+
 
 # mcok
 
-https://mock.boxuegu.com/project/1298/interface/api
+https://mock.itxinfei.com/project/1298/interface/api
 
 # 组件
 
