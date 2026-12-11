@@ -28,6 +28,17 @@
     <script type="module" crossorigin src="/itxinfei-wms/demo/admin/assets/index-Dyo6ZVVk.js"></script>
     <link rel="stylesheet" crossorigin href="/itxinfei-wms/demo/admin/assets/index-BajTIWqA.css">
   <script src="../assets/gate/demo-gate.js" data-demo-project="xfwms" data-demo-title="心飞仓储 WMS · 管理端" data-demo-code="itxinfei" data-demo-qrcode="../assets/gate/qrcode.jpg" data-demo-mp-name="心飞为你飞" data-demo-standalone="1"></script>
+  <script>
+  /* 演示首屏固定落登录页：该端默认路由是工作台，演示环境没有后端，进来就是空白/报错 */
+  (function () {
+    try {
+      var KEY = 'xfwms:demo:login-entry'
+      if (location.hash.indexOf('/login') > -1 || sessionStorage.getItem(KEY)) return
+      sessionStorage.setItem(KEY, '1')
+      location.replace(location.pathname + location.search + '#/login')
+    } catch (e) {}
+  })()
+  </script>
 </head>
   <body>
     <div id="app"></div>
