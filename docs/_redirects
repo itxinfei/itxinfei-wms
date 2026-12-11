@@ -1,3 +1,9 @@
+
+# 仓库改名后的新前缀（GitHub Pages 原生路径），CF 侧重写到根
+/itxinfei-wms/       /            200
+
+/itxinfei-wms        /itxinfei-wms/      301
+/itxinfei-wms/*      /:splat       200
 # 站点路径规则（Cloudflare Pages）
 #
 # 背景：GitHub Pages 因仓库名，站点根天然带 /xfwms/ 前缀；
