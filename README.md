@@ -19,11 +19,11 @@
 
 <p>
   <b>Cloudflare</b>
-  <a href="https://itxinfei-xfwms.pages.dev/xfwms/"><b>🌐 官网</b></a>
+  <a href="https://itxinfei-wms.pages.dev/"><b>🌐 官网</b></a>
   ·
-  <a href="https://itxinfei-xfwms.pages.dev/xfwms/demo/admin/"><b>🖥 后台演示</b></a>
+  <a href="https://itxinfei-wms.pages.dev/demo/admin/"><b>🖥 后台演示</b></a>
   ·
-  <a href="https://itxinfei-xfwms.pages.dev/xfwms/demo/pda/"><b>📟 PDA 手持端</b></a>
+  <a href="https://itxinfei-wms.pages.dev/demo/pda/"><b>📟 PDA 手持端</b></a>
 </p>
 
 <sub>演示站先登录，统一账号 <code>admin</code> / 密码 <code>123456</code>；数据全部本地虚构，不请求后端。</sub>
