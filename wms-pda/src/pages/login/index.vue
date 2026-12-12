@@ -1,7 +1,7 @@
 <template>
   <view :class="['page', isDark ? 'dark' : '']">
     <view class="brand">
-      <image class="logo" src="/static/xfwms-mark-white.png" mode="aspectFit" />
+      <image class="logo" src="/static/itxinfei-wms-mark-white.png" mode="aspectFit" />
       <view class="title">WMS 手持作业端</view>
       <view class="sub">收货 · 上架 · 拣货 · 交接 · 盘点</view>
     </view>

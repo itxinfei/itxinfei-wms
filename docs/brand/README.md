@@ -32,22 +32,22 @@ docs/brand/
 
 | 文件 | 尺寸 | 用途 |
 | --- | --- | --- |
-| `source/xfwms-logo-horizontal.svg` | 480×160（3:1） | 浅底横版主标，官网、后台顶栏、文档页眉 |
-| `source/xfwms-logo-horizontal-dark.svg` | 480×160 | 深底反白横标，登录页深色侧栏、深色 Banner |
-| `source/xfwms-logo-horizontal-mono.svg` | 480×160 | 单色黑横标，单色印刷、传真、合同页眉 |
-| `source/xfwms-logo-horizontal-white.svg` | 480×160 | 纯白横标，深色照片或复杂底图 |
-| `source/xfwms-logo-stacked.svg` | 480×600（4:5） | 竖版组合，窄幅海报、包装侧面、登录页 |
-| `source/xfwms-logo-stacked-dark.svg` | 480×600 | 深底竖版 |
+| `source/itxinfei-wms-logo-horizontal.svg` | 480×160（3:1） | 浅底横版主标，官网、后台顶栏、文档页眉 |
+| `source/itxinfei-wms-logo-horizontal-dark.svg` | 480×160 | 深底反白横标，登录页深色侧栏、深色 Banner |
+| `source/itxinfei-wms-logo-horizontal-mono.svg` | 480×160 | 单色黑横标，单色印刷、传真、合同页眉 |
+| `source/itxinfei-wms-logo-horizontal-white.svg` | 480×160 | 纯白横标，深色照片或复杂底图 |
+| `source/itxinfei-wms-logo-stacked.svg` | 480×600（4:5） | 竖版组合，窄幅海报、包装侧面、登录页 |
+| `source/itxinfei-wms-logo-stacked-dark.svg` | 480×600 | 深底竖版 |
 
 `png/` 下每个组合都有 1440、960、480、240 等常用宽度，竖版有 960、480、240。另外 `png/` 还放了 2 张展示图（README Banner 和品牌板），不要和尺寸图混用。不要拿 480 的图去放大到 1440，直接选对应尺寸。
 
 ### 图形标
 
-`source/xfwms-mark.svg`、`xfwms-mark-white.svg`、`xfwms-mark-black.svg` 分别是蓝、白、黑三个版本。`png/` 下有 1024、512、256、128、64、48、32、16 八档。图形标是正方形，四周留白已经按 1/4 图形高度预留，放进按钮或头像框时不要再额外裁边。
+`source/itxinfei-wms-mark.svg`、`itxinfei-wms-mark-white.svg`、`itxinfei-wms-mark-black.svg` 分别是蓝、白、黑三个版本。`png/` 下有 1024、512、256、128、64、48、32、16 八档。图形标是正方形，四周留白已经按 1/4 图形高度预留，放进按钮或头像框时不要再额外裁边。
 
 ### 应用图标
 
-`source/xfwms-app-icon.svg` 是标准应用图标，1024×1024，圆角 220；`xfwms-app-icon-maskable.svg` 是满版蒙版版，给 Android 自适应图标用。`png/` 下有 1024 到 16 共 23 档，标准版和蒙版版各一套。
+`source/itxinfei-wms-app-icon.svg` 是标准应用图标，1024×1024，圆角 220；`itxinfei-wms-app-icon-maskable.svg` 是满版蒙版版，给 Android 自适应图标用。`png/` 下有 1024 到 16 共 23 档，标准版和蒙版版各一套。
 
 `icons/` 里是 28 个已经按平台命名的站点图标文件（27 个 PNG + `favicon.ico`）：
 
@@ -82,7 +82,7 @@ docs/brand/
 - `wms-admin-vue/public/img/brand/`：SVG 源文件和分享图，供后台页面直接引用。
 - `wms-admin-vue/src/layout/index.vue`：侧栏 Logo 已换成应用图标。
 - `wms-admin-vue/src/module-base/pages/login/index.vue`：登录页品牌标已换成应用图标。
-- `wms-pda/src/static/xfwms-app-icon.png`：PDA 登录页品牌标。
+- `wms-pda/src/static/itxinfei-wms-app-icon.png`：PDA 登录页品牌标。
 
 ## 改稿方式
 

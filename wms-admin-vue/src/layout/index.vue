@@ -2,7 +2,7 @@
   <div class="layout">
     <aside class="layout-aside" :class="{ 'is-collapsed': menuCollapsed }">
       <div class="layout-logo">
-        <img class="logo-mark-img" src="/img/brand/xfwms-app-icon.svg" alt="心飞 WMS" />
+        <img class="logo-mark-img" src="/img/brand/itxinfei-wms-app-icon.svg" alt="心飞 WMS" />
         <span v-if="!menuCollapsed" class="logo-text">心飞 WMS</span>
       </div>
       <el-menu

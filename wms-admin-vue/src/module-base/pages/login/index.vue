@@ -2,7 +2,7 @@
   <div class="login-page">
     <div class="login-card">
       <aside class="login-brand">
-        <img class="brand-logo" src="/img/brand/xfwms-logo-horizontal-dark.svg" alt="心飞 WMS" />
+        <img class="brand-logo" src="/img/brand/itxinfei-wms-logo-horizontal-dark.svg" alt="心飞 WMS" />
         <p class="brand-desc">多租户仓储作业系统</p>
         <dl class="brand-spec">
           <div class="brand-spec-row">
