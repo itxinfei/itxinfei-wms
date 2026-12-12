@@ -261,5 +261,5 @@ npm run dev:h5
 
 Apache-2.0，见 [LICENSE](LICENSE)。
 
-仓库：[https://gitee.com/itxinfei/xfwms](https://gitee.com/itxinfei/xfwms)
+仓库：[https://gitee.com/itxinfei/wms](https://gitee.com/itxinfei/wms)
 

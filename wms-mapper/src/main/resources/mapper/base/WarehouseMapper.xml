@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.itxinfei.xfwms.dao.WarehouseMapper">
+<mapper namespace="com.itxinfei.wms.dao.WarehouseMapper">
 
-    <resultMap id="BaseResultMap" type="com.itxinfei.xfwms.entity.WarehouseEntity">
+    <resultMap id="BaseResultMap" type="com.itxinfei.wms.entity.WarehouseEntity">
         <id column="id" jdbcType="BIGINT" property="id"/>
         <result column="tenant_id" jdbcType="BIGINT" property="tenantId"/>
         <result column="code" jdbcType="VARCHAR" property="code"/>
