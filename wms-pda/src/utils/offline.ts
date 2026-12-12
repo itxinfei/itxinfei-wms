@@ -1,6 +1,6 @@
 declare const plus: any
 
-const DB_NAME = 'xfwms'
+const DB_NAME = 'itxinfei_wms'
 const DB_PATH = '_doc/xfwms.db'
 const STORE = 'kv'
 
