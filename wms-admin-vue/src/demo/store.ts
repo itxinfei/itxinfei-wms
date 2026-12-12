@@ -1,7 +1,7 @@
 /**
  * 作者：心飞为你飞
  * 主页：https://gitee.com/itxinfei
- * 仓库：https://gitee.com/itxinfei/xfwms
+ * 仓库：https://gitee.com/itxinfei/itxinfei-wms
  * 描述：演示站本地持久化层，把采集的假数据存在浏览器里，刷新、跳页都不丢
  */
 

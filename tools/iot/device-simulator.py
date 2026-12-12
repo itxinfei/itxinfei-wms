@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""XFWMS IOT 设备模拟器：上报遥测、维护在线状态、接收并回执下行指令。"""
+"""心飞 WMS IOT 设备模拟器：上报遥测、维护在线状态、接收并回执下行指令。"""
 
 import argparse
 import json
@@ -107,7 +107,7 @@ class DeviceSimulator:
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description="XFWMS MQTT 设备模拟器")
+    parser = argparse.ArgumentParser(description="心飞 WMS MQTT 设备模拟器")
     parser.add_argument("--broker", default="192.168.20.88")
     parser.add_argument("--port", type=int, default=1883)
     parser.add_argument("--tenant-id", default="2125109264488890369")

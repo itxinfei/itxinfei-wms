@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
-        settings.setUserAgentString(settings.getUserAgentString() + " XFWMS-PDA/1.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " ItxinfeiWMS-PDA/1.0");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             WebView.setWebContentsDebuggingEnabled(true);
         }
@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         view.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
-                android.util.Log.i("XFWMS", "console: " + message.message());
+                android.util.Log.i("ITXINFEI-WMS", "console: " + message.message());
                 return true;
             }
             @Override
