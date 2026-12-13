@@ -152,7 +152,7 @@ dist-demo/
 !/docs/_astro/**
 !/docs/logo-light.png
 !/docs/logo-dark.png
-!/docs/xfwms-workbench.png
+!/docs/itxinfei-wms-workbench.png
 !/docs/sitemap-*.xml
 !/docs/_headers
 !/docs/_redirects
@@ -166,3 +166,6 @@ dist-demo/
 *.tmp/
 shots/
 dist-demo/
+
+# 站点根 robots.txt 必须入库（Actions 从 git 取产物，未入库会线上 404）
+!/docs/robots.txt
