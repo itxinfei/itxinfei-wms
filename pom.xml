@@ -16,7 +16,7 @@
     <version>1.0.0</version>
     <packaging>pom</packaging>
     <name>${project.artifactId}</name>
-    <description>xfwms 仓库管理系统</description>
+    <description>itxinfei-wms 仓库管理系统</description>
 
     <modules>
         <module>wms-common</module>

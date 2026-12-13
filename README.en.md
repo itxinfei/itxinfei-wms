@@ -1,4 +1,4 @@
-# Xinfei WMS (xfwms)
+# Xinfei WMS
 
 [中文](README.md) · English
 
