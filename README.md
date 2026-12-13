@@ -8,21 +8,17 @@
 
 多租户仓储执行系统 · 入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT
 
-<p>
-  <b>GitHub Pages</b>
-  <a href="https://itxinfei.github.io/itxinfei-wms/"><b>🌐 官网</b></a>
-  ·
-  <a href="https://itxinfei.github.io/itxinfei-wms/demo/admin/"><b>🖥 后台演示</b></a>
-  ·
+<p align="center">
+  <b>GitHub Pages</b>　
+  <a href="https://itxinfei.github.io/itxinfei-wms/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-wms/demo/admin/"><b>🖥 后台演示</b></a> ·
   <a href="https://itxinfei.github.io/itxinfei-wms/demo/pda/"><b>📟 PDA 手持端</b></a>
 </p>
 
-<p>
-  <b>Cloudflare</b>
-  <a href="https://itxinfei-wms.pages.dev/"><b>🌐 官网</b></a>
-  ·
-  <a href="https://itxinfei-wms.pages.dev/demo/admin/"><b>🖥 后台演示</b></a>
-  ·
+<p align="center">
+  <b>Cloudflare</b>　
+  <a href="https://itxinfei-wms.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-wms.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
   <a href="https://itxinfei-wms.pages.dev/demo/pda/"><b>📟 PDA 手持端</b></a>
 </p>
 
@@ -204,7 +200,7 @@ PDA uni-app ──┴─ /api ─┬─ base 8773   登录 / 租户 / 权限 / �
 
 ## 启动
 
-环境要求：JDK 25、Maven、Node.js 26.13.1、MySQL 8.4.13、Redis 8.10.3。
+环境要求：JDK 25、Maven、Node.js 24.16.0（见 `.nvmrc`）、MySQL 8.4.13、Redis 8.10.3。
 
 ```bash
 # 1. 初始化数据库：本地 docs/sql 按文件名顺序执行 V*.sql（内部资料，不随仓库分发）
@@ -261,5 +257,5 @@ npm run dev:h5
 
 Apache-2.0，见 [LICENSE](LICENSE)。
 
-仓库：[https://gitee.com/itxinfei/wms](https://gitee.com/itxinfei/wms)
+仓库：[https://gitee.com/itxinfei/itxinfei-wms](https://gitee.com/itxinfei/itxinfei-wms)
 
