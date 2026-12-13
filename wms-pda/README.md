@@ -61,7 +61,7 @@ pwsh -NoProfile -File android-shell\build-apk.ps1
 
 - 依赖：JDK 17（`D:\Program Files\Java\jdk-17.0.19`）、Android SDK（`D:\Android\Sdk`，含 `platforms;android-35`、`build-tools;35.0.0`）。
 - 产物：`dist\wms-pda-1.0.0-shell.apk`，包名 `com.itxinfei.wms.pda`，minSdk 29 / targetSdk 35。
-- 调试签名：`android-shell\.debug.keystore`（密码 `xfwms123456`，别名 `wms-pda`），仅用于调试，不提交仓库。
+- 调试签名：`android-shell\.debug.keystore`（密码 `itxinfei_wms_2026`，别名 `wms-pda`），仅用于调试，不提交仓库。
 - 已在他 AVD `xfdj` 安装并验证：登录页渲染、账号登录进入待办、登录页扫码入口手输条码回填。摄像头自动识别受模拟器限制，真机需再验。
 - WebView 壳的 H5 资源通过 `127.0.0.1` 本地服务加载；业务请求默认走 `http://192.168.20.88:8773`，现场可在登录页改地址。
 

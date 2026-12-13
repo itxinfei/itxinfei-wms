@@ -101,8 +101,8 @@ try {
         & (Join-Path $JdkHome 'bin\keytool.exe') -genkeypair `
             -keystore $keystore `
             -storetype PKCS12 `
-            -storepass 'xfwms123456' `
-            -keypass 'xfwms123456' `
+            -storepass 'itxinfei_wms_2026' `
+            -keypass 'itxinfei_wms_2026' `
             -alias 'wms-pda' `
             -keyalg RSA `
             -keysize 2048 `
@@ -115,8 +115,8 @@ try {
     New-Item -ItemType Directory -Force -Path (Split-Path $signed) | Out-Null
     & (Join-Path $buildTools 'apksigner.bat') sign `
         --ks $keystore `
-        --ks-pass 'pass:xfwms123456' `
-        --key-pass 'pass:xfwms123456' `
+        --ks-pass 'pass:itxinfei_wms_2026' `
+        --key-pass 'pass:itxinfei_wms_2026' `
         --ks-key-alias 'wms-pda' `
         --out $signed `
         $aligned
