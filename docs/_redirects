@@ -1,15 +1,12 @@
-
-# 仓库改名后的新前缀（GitHub Pages 原生路径），CF 侧重写到根
-/itxinfei-wms/       /            200
-
-/itxinfei-wms        /itxinfei-wms/      301
-/itxinfei-wms/*      /:splat       200
 # 站点路径规则（Cloudflare Pages）
 #
-# 背景：GitHub Pages 因仓库名，站点根天然带 /xfwms/ 前缀；
-#       Cloudflare 以 docs/ 作为站点根，没有这一层，因此把 /xfwms/** 内部映射回根。
+# 背景：GitHub Pages 因仓库名，站点根天然带 /itxinfei-wms/ 前缀；
+#       Cloudflare 以 docs/ 作为站点根，没有这一层，因此把 /itxinfei-wms/** 内部映射回根。
 # 顺序敏感：_redirects 逐行匹配，首条命中即生效，具体规则必须在前。
 
-# 1) 无尾斜杠 → 补 301（Cloudflare 不会给目录自动补斜杠，/xfwms 会 404）
+# 1) 无尾斜杠 → 补 301（Cloudflare 不会给目录自动补斜杠，/itxinfei-wms 会 404）
+/itxinfei-wms        /itxinfei-wms/        301
 
 # 2) 前缀映射回根目录
+/itxinfei-wms/       /            200
+/itxinfei-wms/*      /:splat       200
