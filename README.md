@@ -22,8 +22,10 @@
   <a href="https://itxinfei-wms.pages.dev/demo/pda/"><b>📟 PDA 手持端</b></a>
 </p>
 
-<sub>演示站先登录，统一账号 <code>admin</code> / 密码 <code>123456</code>；数据全部本地虚构，不请求后端。</sub>
+<sub>演示站打开即用，先登录：账号 <code>admin</code> / 密码 <code>123456</code>；数据全部本地虚构、不请求后端，无需部署即可体验。</sub>
 
+<a href="https://gitee.com/itxinfei/itxinfei-wms/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-wms/badge/star.svg?theme=gvp" alt="star"></a>
+<a href="https://gitee.com/itxinfei/itxinfei-wms/members"><img src="https://gitee.com/itxinfei/itxinfei-wms/badge/fork.svg?theme=gvp" alt="fork"></a>
 ![Java 25](https://img.shields.io/badge/Java-25-2563eb?style=flat-square)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-2563eb?style=flat-square)
 ![Vue](https://img.shields.io/badge/Vue-3.5-2563eb?style=flat-square)
