@@ -6,6 +6,7 @@ import java.util.Calendar;
 import java.util.Date;
 
 public class DateBuilder {
+private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DateBuilder.class);
 
 //    public static void main(String[] args) {
 //        System.out.println("当天24点时间：" + getTimesnight().toLocaleString());
@@ -117,7 +118,7 @@ public class DateBuilder {
             c.set(Calendar.DATE, 1);
             now = longSdf.parse(shortSdf.format(c.getTime()) + " 00:00:00");
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("获取当前季度开始时间失败", e);
         }
         return now;
     }

@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "ui:check": "node scripts/ui-style.mjs",
+    "ui:baseline": "node scripts/ui-style.mjs --update-baseline",
     "dev:h5": "uni",
     "build:h5": "uni build",
     "dev:app": "uni -p app",
@@ -21,6 +23,11 @@
     "@dcloudio/uni-cli-shared": "3.0.0-alpha-5030820261124002",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5030820261124002",
     "@vue/tsconfig": "^0.5.1",
+    "postcss-html": "^2.0.1",
+    "postcss-less": "^9.0.0",
+    "postcss-scss": "^4.0.9",
+    "stylelint": "^16.26.1",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "typescript": "^5.4.5",
     "vite": "5.2.8"
   },
