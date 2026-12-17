@@ -1,38 +1,50 @@
+<p align="center"><img src="docs/brand/banner.png" alt="心飞仓储 · ITXINFEI WMS" width="100%"/></p>
+
+<h1 align="center">心飞仓储</h1>
+
 <p align="center">
-  <img src="docs/brand/banner.png" alt="心飞仓储 · XINFEI WMS" width="100%">
+  <b>多租户仓储执行系统：入库 / 上架 / 拣货 / 交接 / 盘点 / 库存，PC 后台与 PDA 共用一套库存</b><br/>
+  2 个可启动服务（base 8773 + biz 8774）+ 3 个公共模块，CAS 防超卖、批次效期可追溯、PDA 离线作业、AI 只读工具与 IoT 监控
 </p>
-
-<div align="center">
-
-**从入库单到库存流水，一套能跑通的多租户 WMS。**
-
-多租户仓储执行系统 · 入库 / 上架 / 拣货 / 交接 / 盘点 / 库存 / PDA / AI / IOT
 
 <p align="center">
   <b>GitHub Pages</b>　
   <a href="https://itxinfei.github.io/itxinfei-wms/"><b>🌐 官网</b></a> ·
   <a href="https://itxinfei.github.io/itxinfei-wms/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-wms/demo/pda/"><b>📟 PDA 手持端</b></a>
+  <a href="https://itxinfei.github.io/itxinfei-wms/demo/pda/"><b>📟 PDA 手持端</b></a> ·
+  <a href="https://itxinfei.github.io/itxinfei-wms/demo/screen/"><b>📊 库存看板</b></a>
 </p>
 
 <p align="center">
   <b>Cloudflare</b>　
   <a href="https://itxinfei-wms.pages.dev/"><b>🌐 官网</b></a> ·
   <a href="https://itxinfei-wms.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei-wms.pages.dev/demo/pda/"><b>📟 PDA 手持端</b></a>
+  <a href="https://itxinfei-wms.pages.dev/demo/pda/"><b>📟 PDA 手持端</b></a> ·
+  <a href="https://itxinfei-wms.pages.dev/demo/screen/"><b>📊 库存看板</b></a>
 </p>
 
-<sub>演示站打开即用，先登录：账号 <code>admin</code> / 密码 <code>123456</code>；数据全部本地虚构、不请求后端，无需部署即可体验。</sub>
+<p align="center">
+  <a href="https://gitee.com/itxinfei/itxinfei-wms" target="_blank">Gitee</a> ·
+  <a href="https://github.com/itxinfei/itxinfei-wms" target="_blank">GitHub</a> ·
+  <a href="https://gitee.com/itxinfei/itxinfei-wms/releases">版本发布</a>
+</p>
 
-<a href="https://gitee.com/itxinfei/itxinfei-wms/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-wms/badge/star.svg?theme=gvp" alt="star"></a>
-<a href="https://gitee.com/itxinfei/itxinfei-wms/members"><img src="https://gitee.com/itxinfei/itxinfei-wms/badge/fork.svg?theme=gvp" alt="fork"></a>
-![Java 25](https://img.shields.io/badge/Java-25-2563eb?style=flat-square)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.10-2563eb?style=flat-square)
-![Vue](https://img.shields.io/badge/Vue-3.5-2563eb?style=flat-square)
-![MySQL](https://img.shields.io/badge/MySQL-8.4%20LTS-2563eb?style=flat-square)
-![License](https://img.shields.io/badge/License-Apache--2.0-2563eb?style=flat-square)
+<p align="center">
+  <a href="https://gitee.com/itxinfei/itxinfei-wms/stargazers"><img src="https://gitee.com/itxinfei/itxinfei-wms/badge/star.svg?theme=gvp" alt="star"></a>
+  <a href="https://gitee.com/itxinfei/itxinfei-wms/members"><img src="https://gitee.com/itxinfei/itxinfei-wms/badge/fork.svg?theme=gvp" alt="fork"></a>
+</p>
 
-</div>
+<p align="center">
+  <img src="docs/badges/jdk.svg" alt="Java 25"/>
+  <img src="docs/badges/spring-boot.svg" alt="Spring Boot 4.0.10"/>
+  <img src="docs/badges/license.svg" alt="License Apache-2.0"/>
+</p>
+
+<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
+
+<p align="center"><sub>演示站为静态 mock 数据，不对接真实后端；入口访问码 <code>itxinfei</code>（Cloudflare 与 GitHub Pages 一致），演示账号 <code>admin / 123456</code> 已预填，各端登录页直接点「登录」即可。完整后端需按「启动」本地部署。GitHub Pages 为备用镜像。</sub></p>
+
+---
 
 **是什么：** 从单据到库存、从后台到 PDA、从权限到审计，一套已经在本地跑通真实接口的多租户 WMS。
 
