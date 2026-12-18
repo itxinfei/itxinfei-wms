@@ -169,3 +169,7 @@ dist-demo/
 
 # 站点根 robots.txt 必须入库（Actions 从 git 取产物，未入库会线上 404）
 !/docs/robots.txt
+
+# --- 本仓商业交付方案（对外可公开，放行 docx）---
+!/docs/paid/
+!/docs/paid/**
