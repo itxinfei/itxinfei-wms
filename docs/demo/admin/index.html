@@ -32,7 +32,7 @@
   /* 演示首屏固定落登录页：该端默认路由是工作台，演示环境没有后端，进来就是空白/报错 */
   (function () {
     try {
-      var KEY = 'xfwms:demo:login-entry'
+      var KEY = 'itxinfei-wms:demo:login-entry'
       if (location.hash.indexOf('/login') > -1 || sessionStorage.getItem(KEY)) return
       sessionStorage.setItem(KEY, '1')
       location.replace(location.pathname + location.search + '#/login')

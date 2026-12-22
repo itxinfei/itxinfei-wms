@@ -18,7 +18,7 @@ param(
     [string]$MysqlHost = "192.168.20.88",
     [string]$MysqlUser = "xf",
     [string]$MysqlPassword = "123456",
-    [string]$MysqlDb = "xfwms",
+    [string]$MysqlDb = "itxinfei_wms",
     [switch]$KeepData
 )
 

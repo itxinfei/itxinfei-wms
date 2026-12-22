@@ -145,12 +145,12 @@
       "url": "http://127.0.0.1:8773/users/login",
       "method": "POST",
       "body": {
-        "user": "${XFWMS_USER}",
-        "pwd": "${XFWMS_PWD}",
+        "user": "${ITXINFEI_WMS_USER}",
+        "pwd": "${ITXINFEI_WMS_PWD}",
         "tenantCode": "default"
       },
       "tokenPath": "data.token",
-      "cookieName": "xfwms_access_token",
+      "cookieName": "itxinfei-wms_access_token",
       "cookieDomain": "127.0.0.1",
       "cookiePath": "/"
     }

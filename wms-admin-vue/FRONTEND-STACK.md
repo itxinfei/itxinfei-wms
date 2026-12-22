@@ -30,7 +30,7 @@
 
 - [x] 核对 package.json 现值（实测，非估）
 - [x] 按差距升版本（^ 保留项目现状写法但值对齐基线），build + ui:check 验证
-- [ ] ui:layout 布局门禁需登录环境变量 XFWMS_USER（audit.mjs 前置，非升级引入，升级前后同样失败），留人工带凭据跑
+- [ ] ui:layout 布局门禁需登录环境变量 ITXINFEI_WMS_USER（audit.mjs 前置，非升级引入，升级前后同样失败），留人工带凭据跑
 - [x] `vite build` 通过（本项目 build 脚本无 vue-tsc 段，类型门禁不在构建链）
 - [x] 本文档勾进度 + commit（中文 type: 简述）
 

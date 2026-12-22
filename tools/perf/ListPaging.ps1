@@ -14,7 +14,7 @@ param(
     [string]$MysqlHost = "192.168.20.88",
     [string]$MysqlUser = "xf",
     [string]$MysqlPassword = "123456",
-    [string]$MysqlDb = "xfwms",
+    [string]$MysqlDb = "itxinfei_wms",
     [switch]$KeepData
 )
 
@@ -50,7 +50,7 @@ INSERT INTO wms_warehouse (id,tenant_id,code,name,type,province,city,area,person
 WITH RECURSIVE seq AS (SELECT 1 n UNION ALL SELECT n+1 FROM seq WHERE n < $Rows)
 SELECT $BaseId + n, $tenantId, CONCAT('PERF',LPAD(n,6,'0')), CONCAT('压测仓',n), 'ZZ','湖北','武汉','洪山','压测',1,1,0,DATE_ADD('2026-01-01', INTERVAL n SECOND),'admin' FROM seq;
 "@
-$seedFile = Join-Path $env:TEMP "xfwms_perf_seed.sql"
+$seedFile = Join-Path $env:TEMP "itxinfei-wms_perf_seed.sql"
 [IO.File]::WriteAllText($seedFile, $seedSql, [Text.UTF8Encoding]::new($false))
 cmd /c "mysql -h $MysqlHost -u $MysqlUser --password=$MysqlPassword -D $MysqlDb < `"$seedFile`""
 Remove-Item $seedFile -Force

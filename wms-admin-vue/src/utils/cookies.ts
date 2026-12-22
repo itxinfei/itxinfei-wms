@@ -8,7 +8,7 @@ const sizeKey = 'wms_size'
 export const getSize = () => Cookies.get(sizeKey)
 export const setSize = (size: string) => Cookies.set(sizeKey, size, { expires: 30 })
 
-const tokenKey = 'xfwms_access_token'
+const tokenKey = 'itxinfei-wms_access_token'
 export const getToken = () => Cookies.get(tokenKey)
 export const setToken = (token: string) => Cookies.set(tokenKey, token, { expires: 7 })
 export const removeToken = () => Cookies.remove(tokenKey)

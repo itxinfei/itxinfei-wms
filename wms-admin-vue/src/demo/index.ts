@@ -11,7 +11,7 @@ import { resolveDemo } from './mock'
 import { resetDemoData } from './store'
 import './demo.scss'
 
-const TOKEN_KEY = 'xfwms_access_token'
+const TOKEN_KEY = 'itxinfei-wms_access_token'
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 

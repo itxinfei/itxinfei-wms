@@ -77,7 +77,7 @@ import { registerAsyncRoutes } from '@/router'
 
 defineOptions({ name: 'Login' })
 
-const REMEMBER_KEY = 'xfwms_tenant_code'
+const REMEMBER_KEY = 'itxinfei-wms_tenant_code'
 
 const router = useRouter()
 const route = useRoute()

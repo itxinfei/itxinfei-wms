@@ -107,7 +107,7 @@ try {
             -keyalg RSA `
             -keysize 2048 `
             -validity 10000 `
-            -dname 'CN=XFWMS, OU=PDA, O=itxinfei, L=Wuhan, ST=Hubei, C=CN' `
+            -dname 'CN=itxinfei-wms, OU=PDA, O=itxinfei, L=Wuhan, ST=Hubei, C=CN' `
             -noprompt
         if ($LASTEXITCODE -ne 0) { throw "keytool 生成证书失败" }
     }
