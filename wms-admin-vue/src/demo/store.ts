@@ -6,7 +6,7 @@
  */
 
 /** 存储键带版本号，结构一变就换键，旧数据自动作废，避免脏数据把页面搞崩 */
-const STORAGE_KEY = 'xfwms:demo:admin:v1'
+const STORAGE_KEY = 'itxinfei-wms:demo:admin:v1'
 const SCHEMA_VERSION = 1
 
 /** 演示站全部可变数据，相当于一个放在浏览器里的迷你数据库 */

@@ -38,7 +38,7 @@ npm run build:app    # 输出 dist/build/app
 ### 方案一：HBuilderX 云打包
 
 1. HBuilderX 打开 `D:\MyCode\itxinfei-wms\wms-pda`。
-2. 登录 DCloud 账号，把 `src/manifest.json` 的 `appid` 从占位 `__UNI__XFWMS` 换成正式 Appid。
+2. 登录 DCloud 账号，把 `src/manifest.json` 的 `appid` 从占位 `__UNI__ITXINFEIWMS` 换成正式 Appid。
 3. 「发行 → 原生 App-云打包」，选 Android、自有证书或公共测试证书，勾选 arm64-v8a。
 4. 也可用 CLI：
 

@@ -1,7 +1,7 @@
 declare const plus: any
 
 const DB_NAME = 'itxinfei_wms'
-const DB_PATH = '_doc/xfwms.db'
+const DB_PATH = '_doc/itxinfei-wms.db'
 const STORE = 'kv'
 
 let appReady: Promise<void> | null = null
