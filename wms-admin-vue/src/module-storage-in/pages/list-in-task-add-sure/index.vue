@@ -440,7 +440,7 @@ export default class extends mixins(SinglePage) {
       .divLabel{
         height: 18px;
         font-size: 13px;
-        font-family: PingFangSC-Regular, PingFang SC;
+        font-family: 'Noto Sans SC', PingFangSC-Regular, PingFang SC;
         font-weight: 400;
         color: #332929;
         line-height: 18px;
@@ -490,13 +490,13 @@ export default class extends mixins(SinglePage) {
         }
         .pLable{
           font-size: 13px;
-          font-family: PingFangSC, PingFangSC-Medium;
+          font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Medium;
           font-weight: 500;
           color: #887e7e;
         }
         .pValue{
           font-size: 13px;
-          font-family: PingFangSC, PingFangSC-Regular;
+          font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Regular;
           font-weight: 400;
           color: #332929;
         }

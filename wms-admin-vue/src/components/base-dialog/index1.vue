@@ -52,7 +52,7 @@ export default class extends Vue {
 <style lang="scss" scoped>
 .divBaseListDialog{
   ::v-deep .el-dialog{
-        font-family: PingFangSC, PingFangSC-Medium;
+        font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Medium;
       .el-dialog__header{
         box-shadow:none
       }
@@ -67,7 +67,7 @@ export default class extends Vue {
         .spanSubTitle{
           height: 24px;
           font-size: 16px;
-          font-family: PingFangSC, PingFangSC-Regular;
+          font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Regular;
           font-weight: 400;
           text-align: center;
           color: #332929;
@@ -76,7 +76,7 @@ export default class extends Vue {
         .divMsg{
           height: 22px;
           font-size: 14px;
-          font-family: PingFangSC, PingFangSC-Regular;
+          font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Regular;
           font-weight: 400;
           text-align: left;
           color: #ffb200;
@@ -89,7 +89,7 @@ export default class extends Vue {
         .divFailureMsg{
           height: 22px;
           font-size: 14px;
-          font-family: PingFangSC, PingFangSC-Regular;
+          font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Regular;
           font-weight: 400;
           text-align: left;
           color: #d9021c;
@@ -104,7 +104,7 @@ export default class extends Vue {
         .divItemList{
           .divItems{
             font-size: 14px;
-            font-family: PingFangSC, PingFangSC-Regular;
+            font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Regular;
             font-weight: 400;
             text-align: center;
             color: #b5abab;

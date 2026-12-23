@@ -591,7 +591,7 @@ export default class extends mixins(SinglePage) {
       border: 1px solid #FFB200;
       height: 32px;
       font-size: 14px;
-      font-family: PingFangSC-Regular, PingFang SC;
+      font-family: 'Noto Sans SC', PingFangSC-Regular, PingFang SC;
       font-weight: 400;
       line-height: 32px;
       padding-left: 9px;

@@ -44,7 +44,7 @@ export default class extends Vue {
 .divBaseDialog{
   ::v-deep .el-dialog{
         font-size: 16px;
-        font-family: PingFangSC, PingFangSC-Medium;
+        font-family: 'Noto Sans SC', PingFangSC, PingFangSC-Medium;
         color: #332929;
           .el-dialog__title{
             text-align: left;
