@@ -90,7 +90,7 @@ export function buildPrintHtml(options: PrintOptions): string {
 <style>
   @page { size: ${pageSize}; margin: ${pageMargin}; }
   * { box-sizing: border-box; }
-  body { margin: 0; color: #111827; font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; font-size: 12px; line-height: 1.5; }
+  body { margin: 0; color: #111827; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 12px; line-height: 1.5; }
   .doc { width: 100%; }
   .head { display: flex; align-items: flex-start; justify-content: space-between; padding-bottom: 14px; border-bottom: 2px solid #111827; }
   .brand { display: flex; align-items: baseline; gap: 8px; }

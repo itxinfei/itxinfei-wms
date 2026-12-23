@@ -1,12 +1,3 @@
-@font-face {
-  font-family: 'DIN-Bold';
-  src: url('../assets/fonts/DIN-Bold.ttf');
-  font-weight: normal;
-  font-style: normal;
-}
-@font-face {
-  font-family: 'DIN-Medium';
-  src: url('../assets/fonts/DIN-Medium.ttf');
-  font-weight: normal;
-  font-style: normal;
-}
+/* DIN 为商业字体（Fontfont/DIN 授权），不可免费商用，已移除。
+ * 全站统一主字体栈：'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif
+ */

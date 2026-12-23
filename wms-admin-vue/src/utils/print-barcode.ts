@@ -91,7 +91,7 @@ export function buildBarcodeLabelHtml(items: BarcodeLabelItem[], options: Barcod
 <style>
   @page { size: ${size.widthMm}mm ${size.heightMm}mm; margin: 0; }
   * { box-sizing: border-box; }
-  body { margin: 0; color: #111827; font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; }
+  body { margin: 0; color: #111827; font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
   .label {
     width: ${size.widthMm}mm;
     height: ${size.heightMm}mm;
