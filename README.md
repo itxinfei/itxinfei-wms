@@ -9,10 +9,10 @@
 
 <p align="center">
   <b>GitHub Pages</b>　
-  <a href="https://itxinfei.github.io/itxinfei-wms/"><b>🌐 官网</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-wms/demo/admin/"><b>🖥 后台演示</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-wms/demo/pda/"><b>📟 PDA 手持端</b></a> ·
-  <a href="https://itxinfei.github.io/itxinfei-wms/demo/screen/"><b>📊 库存看板</b></a>
+  <a href="https://itxinfei-wms.pages.dev/"><b>🌐 官网</b></a> ·
+  <a href="https://itxinfei-wms.pages.dev/demo/admin/"><b>🖥 后台演示</b></a> ·
+  <a href="https://itxinfei-wms.pages.dev/demo/pda/"><b>📟 PDA 手持端</b></a> ·
+  <a href="https://itxinfei-wms.pages.dev/demo/screen/"><b>📊 库存看板</b></a>
 </p>
 
 <p align="center">
