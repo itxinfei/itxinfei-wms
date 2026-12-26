@@ -8,9 +8,14 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "lib": ["ES2020", "DOM"],
-    "types": ["@dcloudio/types"],
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "types": ["@dcloudio/types", "vite/client"],
+    "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.vue"]
+  "include": [
+    "env.d.ts",
+    "shims-uni.d.ts",
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.vue"
+  ]
 }
