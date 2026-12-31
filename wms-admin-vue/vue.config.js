@@ -1,6 +1,6 @@
 
 const path = require('path')
-const name = '元蜂-WMS'
+const name = 'ITXINFEI-WMS'
 
 module.exports = {
   publicPath: '/',
