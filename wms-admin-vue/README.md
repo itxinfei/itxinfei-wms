@@ -1,6 +1,4 @@
-```58xueke.cn
-```
-# 元蜂-WMS 后台 | admin vue ts
+# 心飞仓储 WMS 后台 | admin vue ts
 
 ## 外网地址:
 
