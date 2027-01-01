@@ -7,4 +7,8 @@ Copyright 2026 itxinfei（心飞为你飞）
 
 本项目包含源自 元蜂 的代码 / 设计元素。该部分原始著作权归原作者所有，许可以其上游发布时附带的许可证为准（原始许可尚待核实）；本仓 LICENSE 仅覆盖我方改写与新增部分，不构成对上游代码的再许可。
 
+文档站构建产物与字体：
+
+docs/_astro/ 为文档站（Astro）的已跟踪构建产物，随文档源码同步生成、非手工维护，其中含 Geist 字体子集（geist-*.woff2，SIL Open Font License 1.1，版权归 Geist 字体发布方 Vercel）。OFL 允许嵌入与再分发，须保留字体版权声明；完整许可见 https://geist-font.vercel.app/license 与 SIL OFL 1.1 文本。
+
 本 NOTICE 仅出于归属声明目的而提供，不替代、也不修改任何第三方的许可条款。
