@@ -11,4 +11,8 @@ Copyright 2026 itxinfei（心飞为你飞）
 
 docs/_astro/ 为文档站（Astro）的已跟踪构建产物，随文档源码同步生成、非手工维护，其中含 Geist 字体子集（geist-*.woff2，SIL Open Font License 1.1，版权归 Geist 字体发布方 Vercel）。OFL 允许嵌入与再分发，须保留字体版权声明；完整许可见 https://geist-font.vercel.app/license 与 SIL OFL 1.1 文本。
 
+iconfont 离线包：
+
+wms-admin-vue/src/assets/iconfont/** 为阿里 iconfont 平台生成的离线图标包（symbol 引用脚本、字体文件与 demo.css），图标授权以 iconfont.cn 平台条款及所选图标作者授权为准；demo.css 中 @author Lea Verou 等注释段落是该平台生成模板自带的示例样式说明，权利归相应原作者。
+
 本 NOTICE 仅出于归属声明目的而提供，不替代、也不修改任何第三方的许可条款。
